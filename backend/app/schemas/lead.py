@@ -1,11 +1,12 @@
 import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from typing import Optional
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.models.lead import LEAD_SOURCES, LEAD_STATUSES
+from app.models.lead import LEAD_LOST_REASONS, LEAD_SOURCES, LEAD_STATUSES
 
 # Deliberately plain: an address a person typed is kept if it has the shape
 # name@domain.tld. (EmailStr also refuses reserved domains such as .local,
@@ -83,6 +84,62 @@ def _url(value: Optional[str]) -> Optional[str]:
     return cleaned
 
 
+WON_ITEM_REQUIRED = "Enter what was won"
+WON_VALUE_REQUIRED = "Enter the value won"
+LOST_REASON_REQUIRED = "Choose why the lead was lost"
+LOST_NOTE_REQUIRED = "Add a note when the reason is Other"
+MAX_WON_VALUE = Decimal("99999999.99")
+
+
+def _long_text(limit: int, label: str):
+    def check(value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = str(value).strip()
+        if len(cleaned) > limit:
+            raise ValueError(f"{label} must be {limit:,} characters or fewer")
+        return cleaned or None
+    return check
+
+
+def _won_value(value) -> Optional[Decimal]:
+    """Dollars and cents, more than nothing: "12,400" -> 12400.00."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    try:
+        amount = Decimal(str(value).replace(",", "").replace("$", "").strip())
+    except (InvalidOperation, ValueError):
+        raise ValueError("Enter the value won as an amount, such as 12400.00")
+    if not amount.is_finite() or amount <= 0:
+        raise ValueError("The value won must be more than $0.00")
+    if amount > MAX_WON_VALUE:
+        raise ValueError("The value won is too large")
+    return amount.quantize(Decimal("0.01"))
+
+
+def _lost_reason(value: Optional[str]) -> Optional[str]:
+    if value is None or not str(value).strip():
+        return None
+    key = str(value).strip().lower()
+    if key not in LEAD_LOST_REASONS:
+        raise ValueError("Choose a lost reason from the list")
+    return key
+
+
+def check_outcome(status: str, won_item, won_value, lost_reason, lost_note) -> None:
+    """A won lead says what was won and its value; a lost lead says why."""
+    if status == "won":
+        if not won_item:
+            raise ValueError(WON_ITEM_REQUIRED)
+        if won_value is None:
+            raise ValueError(WON_VALUE_REQUIRED)
+    if status == "lost":
+        if not lost_reason:
+            raise ValueError(LOST_REASON_REQUIRED)
+        if lost_reason == "other" and not lost_note:
+            raise ValueError(LOST_NOTE_REQUIRED)
+
+
 def _source(value: Optional[str]) -> str:
     key = (value or "").strip().lower()
     if key not in LEAD_SOURCES:
@@ -107,6 +164,11 @@ class LeadCreate(BaseModel):
     source_url: Optional[str] = None
     status: str = "new"
     notes: Optional[str] = None
+    won_enquiry: Optional[str] = None
+    won_item: Optional[str] = None
+    won_value: Optional[Decimal] = None
+    lost_reason: Optional[str] = None
+    lost_note: Optional[str] = None
 
     _name = field_validator("name", mode="before")(_required_name)
     _company = field_validator("company", mode="before")(_optional_text(200, "Company"))
@@ -116,6 +178,11 @@ class LeadCreate(BaseModel):
     _source_v = field_validator("source", mode="before")(_source)
     _status_v = field_validator("status", mode="before")(_status)
     _url_v = field_validator("source_url", mode="before")(_url)
+    _enquiry_v = field_validator("won_enquiry", mode="before")(_long_text(1000, "What they asked for"))
+    _item_v = field_validator("won_item", mode="before")(_long_text(500, "What was won"))
+    _value_v = field_validator("won_value", mode="before")(_won_value)
+    _reason_v = field_validator("lost_reason", mode="before")(_lost_reason)
+    _lost_note_v = field_validator("lost_note", mode="before")(_long_text(1000, "Lost note"))
 
     @model_validator(mode="after")
     def _website_needs_its_url(self) -> "LeadCreate":
@@ -124,6 +191,16 @@ class LeadCreate(BaseModel):
             raise ValueError(URL_REQUIRED)
         if self.source != "website":
             self.source_url = None
+        return self
+
+    @model_validator(mode="after")
+    def _outcome(self) -> "LeadCreate":
+        # The outcome belongs to won and lost leads only.
+        check_outcome(self.status, self.won_item, self.won_value, self.lost_reason, self.lost_note)
+        if self.status != "won":
+            self.won_enquiry = self.won_item = self.won_value = None
+        if self.status != "lost":
+            self.lost_reason = self.lost_note = None
         return self
 
 
@@ -138,6 +215,11 @@ class LeadUpdate(BaseModel):
     source_url: Optional[str] = None
     status: Optional[str] = None
     notes: Optional[str] = None
+    won_enquiry: Optional[str] = None
+    won_item: Optional[str] = None
+    won_value: Optional[Decimal] = None
+    lost_reason: Optional[str] = None
+    lost_note: Optional[str] = None
 
     _name = field_validator("name", mode="before")(_required_name)
     _company = field_validator("company", mode="before")(_optional_text(200, "Company"))
@@ -147,6 +229,11 @@ class LeadUpdate(BaseModel):
     _source_v = field_validator("source", mode="before")(_source)
     _status_v = field_validator("status", mode="before")(_status)
     _url_v = field_validator("source_url", mode="before")(_url)
+    _enquiry_v = field_validator("won_enquiry", mode="before")(_long_text(1000, "What they asked for"))
+    _item_v = field_validator("won_item", mode="before")(_long_text(500, "What was won"))
+    _value_v = field_validator("won_value", mode="before")(_won_value)
+    _reason_v = field_validator("lost_reason", mode="before")(_lost_reason)
+    _lost_note_v = field_validator("lost_note", mode="before")(_long_text(1000, "Lost note"))
 
 
 class LeadResponse(BaseModel):
@@ -159,6 +246,12 @@ class LeadResponse(BaseModel):
     source_url: Optional[str] = None
     status: str
     notes: Optional[str] = None
+    won_enquiry: Optional[str] = None
+    won_item: Optional[str] = None
+    won_value: Optional[float] = None
+    lost_reason: Optional[str] = None
+    lost_note: Optional[str] = None
+    closed_at: Optional[datetime] = None
     created_by_id: Optional[int] = None
     created_by_name: Optional[str] = None
     created_at: datetime
@@ -171,3 +264,5 @@ class LeadListResponse(BaseModel):
     # How many leads match the search and source in each status (the status
     # filter itself left out), so the status tabs show their counts.
     status_counts: dict[str, int]
+    # The value of the won leads matching the search and source.
+    won_value_total: float = 0

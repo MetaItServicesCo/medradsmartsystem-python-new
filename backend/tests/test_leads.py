@@ -182,10 +182,53 @@ def names(**params) -> list[str]:
     return [item["name"] for item in listing(**params)["items"]]
 
 
+print("\nWon and lost: the outcome")
+from decimal import Decimal  # noqa: E402
+ok("Won without what was won is refused", "Enter what was won" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_value="10"))
+ok("Won without a value is refused", "Enter the value won" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="PM contract"))
+ok("a value of nothing is refused", "more than $0.00" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="0"))
+ok("a value that is not an amount is refused", "as an amount" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="lots"))
+won = LeadCreate(name="Ann", source="referral", status="won", won_enquiry=" 12 pumps PM ", won_item="8 pumps + 2 monitors", won_value="$12,400.5")
+ok("a won lead keeps its outcome, the value in dollars and cents", (won.won_enquiry, won.won_item, won.won_value) == ("12 pumps PM", "8 pumps + 2 monitors", Decimal("12400.50")), won.model_dump())
+ok("Lost without a reason is refused", "Choose why the lead was lost" in invalid(LeadCreate, name="Ann", source="referral", status="lost"))
+ok("an unknown reason is refused", "lost reason from the list" in invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="weather"))
+ok("Other needs a note", "Add a note" in invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="other"))
+ok("Other with a note is kept", not invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="other", lost_note="Closed the clinic"))
+open_one = LeadCreate(name="Ann", source="referral", status="new", won_item="x", won_value="5", lost_reason="price")
+ok("an open lead keeps no outcome", (open_one.won_item, open_one.won_value, open_one.lost_reason) == (None, None, None))
+
+deal = create_lead(LeadCreate(name="Outcome Lead", source="referral", status="proposal_sent"), db=db, current_user=admin)
+ok("moving to Won without the outcome is refused", refused(lambda: update_lead(deal["id"], LeadUpdate(status="won"), db=db, current_user=admin), 422))
+won_lead = update_lead(deal["id"], LeadUpdate(status="won", won_enquiry="Quote for 12 pumps", won_item="Service contract, 8 pumps", won_value="9800"), db=db, current_user=admin)
+ok("moving to Won with the outcome saves it, and when", won_lead["won_value"] == 9800.0 and won_lead["won_item"] == "Service contract, 8 pumps" and won_lead["closed_at"] is not None, won_lead)
+ok("a won lead can change its value alone", update_lead(deal["id"], LeadUpdate(won_value="10250.75"), db=db, current_user=admin)["won_value"] == 10250.75)
+ok("but not clear what was won", refused(lambda: update_lead(deal["id"], LeadUpdate(won_item=""), db=db, current_user=admin), 422))
+ok("a won lead can change its notes without restating the outcome", update_lead(deal["id"], LeadUpdate(notes="Signed"), db=db, current_user=admin)["notes"] == "Signed")
+lost_lead = update_lead(deal["id"], LeadUpdate(status="lost", lost_reason="competitor", lost_note="Acme, 15% cheaper"), db=db, current_user=admin)
+ok("Won to Lost: the won details go, the reason stays", lost_lead["won_item"] is None and lost_lead["won_value"] is None and lost_lead["won_enquiry"] is None and lost_lead["lost_reason"] == "competitor", lost_lead)
+reopened = update_lead(deal["id"], LeadUpdate(status="qualified"), db=db, current_user=admin)
+ok("reopening clears the outcome and when it closed", reopened["lost_reason"] is None and reopened["lost_note"] is None and reopened["closed_at"] is None, reopened)
+older_won = Lead(name="Older won lead", source="email", status="won", created_by_id=IDS["admin"], created_at=datetime(2026, 11, 2), updated_at=datetime(2026, 11, 2))
+db.add(older_won)
+db.commit()
+ok("a lead won before outcomes were kept can still change its notes", update_lead(older_won.id, LeadUpdate(notes="from the old system"), db=db, current_user=admin)["notes"] == "from the old system")
+ok("  and is asked for the outcome when it is edited", refused(lambda: update_lead(older_won.id, LeadUpdate(won_value="100"), db=db, current_user=admin), 422))
+audit_rows = db.query(AuditLog).filter(AuditLog.table_name == "leads", AuditLog.record_id == deal["id"], AuditLog.action == "UPDATE").all()
+ok("the audit log keeps the outcome that reopening cleared", any('"competitor"' in (row.changes_json or "") and '"before"' in (row.changes_json or "") for row in audit_rows))
+db.delete(db.get(Lead, deal["id"]))
+db.delete(db.get(Lead, older_won.id))
+db.commit()
+
 print("\nThe list: search, filters, counts, order, pages")
 everything = listing()
 ok("every lead, newest first", everything["total"] == 36 and everything["items"][0]["name"] == "Dana Jones", everything["items"][0]["name"])
 ok("counts per status", everything["status_counts"] == {"new": 31, "contacted": 1, "qualified": 1, "proposal_sent": 1, "won": 1, "lost": 1}, everything["status_counts"])
+cedar = db.query(Lead).filter(Lead.name == "Cedar Imaging").first()
+cedar.won_item, cedar.won_value = "Imaging service contract", 18500
+db.commit()
+ok("the list gives the value won", listing()["won_value_total"] == 18500.0, listing()["won_value_total"])
+ok("  for the search and source shown", listing(source="referral")["won_value_total"] == 0.0)
+ok("search finds what was won", names(search="imaging service contract") == ["Cedar Imaging"], names(search="imaging service contract"))
 ok("search: part of a name, any case", set(names(search="acme")) == {"Acme Hospital", "Brian Acme-Smith", "Dana Jones"}, names(search="acme"))
 ok("search: several words narrow together", names(search="acme dana") == ["Dana Jones"], names(search="acme dana"))
 ok("search: words may come from different fields", names(search="jones eve") == ["Eve Lee"], names(search="jones eve"))
@@ -271,6 +314,7 @@ if url:
 
     migration = load("c4d9e2f7a1b3_leads")
     url_migration = load("d7e3a9c5b2f1_lead_source_url")
+    outcome_migration = load("e8f4b1c6d2a7_lead_outcome")
 
     def run(step):
         with engine.begin() as connection:
@@ -287,6 +331,10 @@ if url:
     run(url_migration.upgrade)
     columns = {column["name"]: column for column in inspect(engine).get_columns("leads")}
     ok("the next upgrade adds source_url, empty and optional", "source_url" in columns and columns["source_url"]["nullable"], sorted(columns))
+    run(outcome_migration.upgrade)
+    columns = {column["name"]: column for column in inspect(engine).get_columns("leads")}
+    outcome = {"won_enquiry", "won_item", "won_value", "lost_reason", "lost_note", "closed_at"}
+    ok("the outcome upgrade adds its six columns, all optional", outcome <= set(columns) and all(columns[name]["nullable"] for name in outcome), sorted(columns))
     ok("the table matches the model", {c.name for c in Lead.__table__.columns} == set(columns))
     indexes = {index["name"] for index in inspect(engine).get_indexes("leads")}
     ok("its indexes", {"ix_leads_status", "ix_leads_source", "ix_leads_created_at", "ix_leads_status_created", "ix_leads_created_by_id"} <= indexes, sorted(indexes))
@@ -295,7 +343,11 @@ if url:
         ok("status defaults to new in the database", connection.execute(text("SELECT status FROM leads WHERE name = 'Raw'")).scalar() == "new")
     run(migration.upgrade)
     run(url_migration.upgrade)
+    run(outcome_migration.upgrade)
     ok("running upgrade twice is harmless", "leads" in inspect(engine).get_table_names())
+    run(outcome_migration.downgrade)
+    left = {c["name"] for c in inspect(engine).get_columns("leads")}
+    ok("the outcome downgrade removes only its columns", not ({"won_item", "won_value", "lost_reason", "closed_at"} & left) and "source_url" in left, sorted(left))
     run(url_migration.downgrade)
     names_left = {c["name"] for c in inspect(engine).get_columns("leads")}
     ok("its downgrade removes only source_url", "source_url" not in names_left and "name" in names_left, sorted(names_left))

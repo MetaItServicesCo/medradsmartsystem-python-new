@@ -5,7 +5,7 @@ invoice, only to the user who added it.
 """
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -17,6 +17,8 @@ LEAD_SOURCES: tuple[str, ...] = (
     "trade_show", "walk_in", "advertisement", "other",
 )
 LEAD_STATUSES: tuple[str, ...] = ("new", "contacted", "qualified", "proposal_sent", "won", "lost")
+# Why a lead was lost: one of these, so the reasons can be compared.
+LEAD_LOST_REASONS: tuple[str, ...] = ("price", "competitor", "no_budget", "no_response", "not_a_fit", "timing", "other")
 
 
 class Lead(Base):
@@ -32,6 +34,15 @@ class Lead(Base):
     source_url = Column(String(500), nullable=True)
     status = Column(String(24), nullable=False, default="new", server_default="new", index=True)
     notes = Column(Text, nullable=True)
+    # The outcome, kept only while the lead is won or lost (cleared when it reopens):
+    # won: what they asked for, what was won and its value; lost: why, and a note.
+    won_enquiry = Column(Text, nullable=True)
+    won_item = Column(Text, nullable=True)
+    won_value = Column(Numeric(12, 2), nullable=True)
+    lost_reason = Column(String(40), nullable=True)
+    lost_note = Column(Text, nullable=True)
+    # When the lead was last marked won or lost.
+    closed_at = Column(DateTime, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

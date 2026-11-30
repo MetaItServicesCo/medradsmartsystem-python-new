@@ -14,7 +14,7 @@ from app.core.deps import get_current_user
 from app.db.base import get_db
 from app.models.lead import LEAD_SOURCES, LEAD_STATUSES, Lead
 from app.models.user import User
-from app.schemas.lead import URL_REQUIRED, LeadCreate, LeadListResponse, LeadResponse, LeadUpdate
+from app.schemas.lead import URL_REQUIRED, LeadCreate, LeadListResponse, LeadResponse, LeadUpdate, check_outcome
 from app.utils.list_search import contains_ci, normalize_list_search
 from app.utils.logging import log_activity
 from app.utils.permission_deps import require_module_access
@@ -22,7 +22,9 @@ from app.utils.permission_deps import require_module_access
 router = APIRouter(dependencies=[Depends(require_module_access("leads"))])
 
 # The fields a search can be limited to; "all" (or anything else) searches every one.
-SEARCH_FIELDS = ("name", "company", "email", "phone", "notes", "source_url")
+SEARCH_FIELDS = ("name", "company", "email", "phone", "notes", "source_url", "won_item", "won_enquiry", "lost_note")
+WON_FIELDS = ("won_enquiry", "won_item", "won_value")
+LOST_FIELDS = ("lost_reason", "lost_note")
 SORTS = {
     "newest": (Lead.created_at.desc(), Lead.id.desc()),
     "oldest": (Lead.created_at.asc(), Lead.id.asc()),
@@ -42,6 +44,12 @@ def _response(lead: Lead) -> dict[str, Any]:
         "source_url": lead.source_url,
         "status": lead.status,
         "notes": lead.notes,
+        "won_enquiry": lead.won_enquiry,
+        "won_item": lead.won_item,
+        "won_value": float(lead.won_value) if lead.won_value is not None else None,
+        "lost_reason": lead.lost_reason,
+        "lost_note": lead.lost_note,
+        "closed_at": lead.closed_at,
         "created_by_id": lead.created_by_id,
         "created_by_name": (lead.created_by.full_name or lead.created_by.username) if lead.created_by else None,
         "created_at": lead.created_at,
@@ -103,6 +111,7 @@ def list_leads(
         base.with_entities(Lead.status, func.count(Lead.id)).group_by(Lead.status).all()
     )
     status_counts = {key: int(counted.get(key, 0)) for key in LEAD_STATUSES}
+    won_value_total = base.filter(Lead.status == "won").with_entities(func.coalesce(func.sum(Lead.won_value), 0)).scalar() or 0
 
     query = base.filter(Lead.status == chosen_status) if chosen_status else base
     total = query.count()
@@ -114,7 +123,12 @@ def list_leads(
         .limit(limit)
         .all()
     )
-    return {"items": [_response(lead) for lead in leads], "total": total, "status_counts": status_counts}
+    return {
+        "items": [_response(lead) for lead in leads],
+        "total": total,
+        "status_counts": status_counts,
+        "won_value_total": float(won_value_total),
+    }
 
 
 @router.get("/{lead_id}", response_model=LeadResponse)
@@ -133,7 +147,10 @@ def create_lead(
     current_user: User = Depends(get_current_user),
 ) -> Any:
     now = datetime.utcnow()
-    lead = Lead(**lead_in.model_dump(), created_by_id=current_user.id, created_at=now, updated_at=now)
+    lead = Lead(
+        **lead_in.model_dump(), created_by_id=current_user.id, created_at=now, updated_at=now,
+        closed_at=now if lead_in.status in ("won", "lost") else None,
+    )
     db.add(lead)
     db.flush()
     log_activity(db, "leads", lead.id, "CREATE", current_user, {"name": lead.name, "source": lead.source, "status": lead.status})
@@ -160,6 +177,28 @@ def update_lead(
     elif ("source" in changes and lead.source != "website") or "source_url" in changes:
         if not changes.get("source_url", lead.source_url):
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=URL_REQUIRED)
+
+    # The outcome belongs to won and lost leads only. Becoming won asks what was
+    # won and its value; becoming lost asks why. Reopening clears it (the audit
+    # log keeps it). A lead won or lost before outcomes were kept can still
+    # change its notes or contact details without one.
+    final_status = changes.get("status", lead.status)
+    for kept_for, fields in (("won", WON_FIELDS), ("lost", LOST_FIELDS)):
+        if final_status != kept_for:
+            for field in fields:
+                if getattr(lead, field) is not None or field in changes:
+                    changes[field] = None
+    entering = "status" in changes and changes["status"] != lead.status
+    kept = WON_FIELDS if final_status == "won" else LOST_FIELDS if final_status == "lost" else ()
+    touched = any(field in changes for field in kept)
+    if final_status in ("won", "lost") and (entering or touched):
+        merged = {field: changes.get(field, getattr(lead, field)) for field in WON_FIELDS + LOST_FIELDS}
+        try:
+            check_outcome(final_status, merged["won_item"], merged["won_value"], merged["lost_reason"], merged["lost_note"])
+        except ValueError as error:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error))
+    if entering:
+        changes["closed_at"] = datetime.utcnow() if final_status in ("won", "lost") else None
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
     for field, value in changes.items():

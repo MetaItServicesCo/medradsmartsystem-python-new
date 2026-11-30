@@ -1,6 +1,7 @@
 import apiClient from './client'
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'proposal_sent' | 'won' | 'lost'
+export type LeadLostReason = 'price' | 'competitor' | 'no_budget' | 'no_response' | 'not_a_fit' | 'timing' | 'other'
 export type LeadSource =
   | 'website' | 'referral' | 'phone_call' | 'email' | 'social_media'
   | 'trade_show' | 'walk_in' | 'advertisement' | 'other'
@@ -16,6 +17,13 @@ export interface Lead {
   source_url: string | null
   status: LeadStatus
   notes: string | null
+  /** The outcome, kept only while the lead is won (won_*) or lost (lost_*). */
+  won_enquiry: string | null
+  won_item: string | null
+  won_value: number | null
+  lost_reason: LeadLostReason | null
+  lost_note: string | null
+  closed_at: string | null
   created_by_id: number | null
   created_by_name: string | null
   created_at: string
@@ -27,6 +35,8 @@ export interface LeadListResponse {
   total: number
   /** Leads matching the search and source in each status (the status filter left out). */
   status_counts: Record<LeadStatus, number>
+  /** The value of the won leads matching the search and source. */
+  won_value_total: number
 }
 
 export interface LeadListParams {
@@ -48,6 +58,11 @@ export interface LeadPayload {
   source_url: string | null
   status: LeadStatus
   notes: string | null
+  won_enquiry: string | null
+  won_item: string | null
+  won_value: number | null
+  lost_reason: LeadLostReason | null
+  lost_note: string | null
 }
 
 export const fetchLeads = async (params: LeadListParams = {}): Promise<LeadListResponse> => {

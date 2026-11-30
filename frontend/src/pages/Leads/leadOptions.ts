@@ -1,4 +1,4 @@
-import type { LeadSource, LeadStatus } from '@/api/leads'
+import type { LeadLostReason, LeadSource, LeadStatus } from '@/api/leads'
 
 // The choices the server accepts (backend/app/models/lead.py), as people read them.
 export const LEAD_SOURCES: { value: LeadSource; label: string }[] = [
@@ -32,7 +32,33 @@ export const LEAD_SEARCH_FIELDS = [
   { value: 'phone', label: 'Phone' },
   { value: 'notes', label: 'Notes' },
   { value: 'source_url', label: 'Website URL' },
+  { value: 'won_item', label: 'What was won' },
 ]
+
+// Why a lead was lost (backend/app/models/lead.py LEAD_LOST_REASONS), as people read them.
+export const LEAD_LOST_REASONS: { value: LeadLostReason; label: string }[] = [
+  { value: 'price', label: 'Price' },
+  { value: 'competitor', label: 'Chose a competitor' },
+  { value: 'no_budget', label: 'No budget' },
+  { value: 'no_response', label: 'No response' },
+  { value: 'not_a_fit', label: 'Not a fit' },
+  { value: 'timing', label: 'Timing' },
+  { value: 'other', label: 'Other' },
+]
+export const lostReasonLabel = (value?: string | null) => LEAD_LOST_REASONS.find(item => item.value === value)?.label || value || '—'
+
+const MAX_WON_VALUE = 99_999_999.99
+/** A typed amount ("$12,400.5") as dollars and cents, or null when it is not one the server accepts. */
+export const parseLeadMoney = (value: string): number | null => {
+  const cleaned = value.replace(/[$,\s]/g, '')
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null
+  const amount = Math.round(Number(cleaned) * 100) / 100
+  return amount > 0 && amount <= MAX_WON_VALUE ? amount : null
+}
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const usdShort = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 })
+export const formatLeadMoney = (value?: number | null) => (value === null || value === undefined ? '—' : usd.format(value))
+export const formatLeadMoneyShort = (value?: number | null) => (value === null || value === undefined ? '$0' : usdShort.format(value))
 
 export const LEAD_SORTS = [
   { value: 'newest', label: 'Newest first' },

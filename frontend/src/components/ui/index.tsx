@@ -54,6 +54,8 @@ export interface StatTile {
   /** A coloured dot, or an icon in that colour. */
   color: string
   icon?: ReactNode
+  /** A second line under the label, such as a total. */
+  note?: string
 }
 
 interface StatTilesProps {
@@ -100,7 +102,10 @@ export const StatTiles = ({ ariaLabel, tiles, selected, onSelect, loading = fals
             ) : (
               <Box component="span" aria-hidden="true" sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: tile.color, flexShrink: 0 }} />
             )}
-            <Box component="span" sx={{ fontWeight: 800, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tile.label}</Box>
+            <Box component="span" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 }}>
+              <Box component="span" sx={{ fontWeight: 800, fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{tile.label}</Box>
+              {tile.note && <Box component="span" sx={{ fontWeight: 800, fontSize: 11.5, color: '#047857', lineHeight: 1.2 }}>{tile.note}</Box>}
+            </Box>
           </Box>
           <Box component="span" sx={{ fontWeight: 900, fontSize: 16, color: isSelected ? '#5B21B6' : '#344054' }}>
             {loading ? '…' : tile.count.toLocaleString()}

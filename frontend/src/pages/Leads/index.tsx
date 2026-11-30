@@ -14,7 +14,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, IconButton, ListItemIcon, Menu, MenuItem, Table, TableBody, TableCell, TableContainer,
+  Divider, IconButton, InputAdornment, ListItemIcon, Menu, MenuItem, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TextField, Typography, useMediaQuery,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -27,7 +27,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import { toast } from 'react-toastify'
 
-import { createLead, deleteLead, fetchLeads, updateLead, type Lead, type LeadPayload, type LeadSource, type LeadStatus } from '@/api/leads'
+import { createLead, deleteLead, fetchLeads, updateLead, type Lead, type LeadLostReason, type LeadPayload, type LeadSource, type LeadStatus } from '@/api/leads'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import ContextTableRow from '@/components/ContextTableRow'
 import DebouncedSearchField from '@/components/DebouncedSearchField'
@@ -40,8 +40,9 @@ import {
   primaryActionSx, rowIconButtonSx,
 } from '@/components/ui'
 import {
-  LEAD_SEARCH_FIELDS, LEAD_SORTS, LEAD_SOURCES, LEAD_STATUSES, displayLeadUrl, formatLeadDate, isLeadSource, isLeadStatus,
-  normalizeLeadUrl, safeLeadHref, sourceLabel, statusOption,
+  LEAD_LOST_REASONS, LEAD_SEARCH_FIELDS, LEAD_SORTS, LEAD_SOURCES, LEAD_STATUSES, displayLeadUrl, formatLeadDate,
+  formatLeadMoney, formatLeadMoneyShort, isLeadSource, isLeadStatus, lostReasonLabel, normalizeLeadUrl, parseLeadMoney,
+  safeLeadHref, sourceLabel, statusOption,
 } from './leadOptions'
 
 const PAGE_SIZE = 25
@@ -92,13 +93,38 @@ const SourceCell = ({ lead }: { lead: Lead }) => {
   )
 }
 
+/** The status, and under it the outcome: the value of a won lead, the reason a lead was lost. */
+const StatusWithOutcome = ({ lead }: { lead: Lead }) => (
+  <Box sx={{ minWidth: 0 }}>
+    <StatusChip status={lead.status} />
+    {lead.status === 'won' && lead.won_value != null && (
+      <Typography sx={{ mt: 0.4, fontSize: 12.5, fontWeight: 900, color: '#047857' }}>{formatLeadMoney(lead.won_value)}</Typography>
+    )}
+    {lead.status === 'lost' && lead.lost_reason && (
+      <Typography title={lead.lost_note || undefined} sx={{ mt: 0.4, fontSize: 12, fontWeight: 700, color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {lostReasonLabel(lead.lost_reason)}
+      </Typography>
+    )}
+  </Box>
+)
+
 // ─── The add / edit form ─────────────────────────────────────────────────────
 
-type FormState = { name: string; company: string; email: string; phone: string; source: LeadSource | ''; source_url: string; status: LeadStatus; notes: string }
-const emptyForm = (): FormState => ({ name: '', company: '', email: '', phone: '', source: '', source_url: '', status: 'new', notes: '' })
+type FormState = {
+  name: string; company: string; email: string; phone: string; source: LeadSource | ''; source_url: string; status: LeadStatus; notes: string
+  // The outcome: asked for only when the lead is won or lost.
+  won_enquiry: string; won_item: string; won_value: string; lost_reason: LeadLostReason | ''; lost_note: string
+}
+const emptyForm = (): FormState => ({
+  name: '', company: '', email: '', phone: '', source: '', source_url: '', status: 'new', notes: '',
+  won_enquiry: '', won_item: '', won_value: '', lost_reason: '', lost_note: '',
+})
 const formFromLead = (lead: Lead): FormState => ({
   name: lead.name, company: lead.company || '', email: lead.email || '', phone: lead.phone || '',
   source: lead.source, source_url: lead.source_url || '', status: lead.status, notes: lead.notes || '',
+  won_enquiry: lead.won_enquiry || '', won_item: lead.won_item || '',
+  won_value: lead.won_value !== null && lead.won_value !== undefined ? lead.won_value.toFixed(2) : '',
+  lost_reason: lead.lost_reason || '', lost_note: lead.lost_note || '',
 })
 
 /** A one-line field as the server keeps it: spaces collapsed, blank as empty. */
@@ -117,6 +143,18 @@ const fieldErrors = (form: FormState): Partial<Record<keyof FormState, string>> 
   if (form.company.trim().length > 200) errors.company = 'Company must be 200 characters or fewer'
   if (form.phone.trim().length > 40) errors.phone = 'Phone must be 40 characters or fewer'
   if (form.notes.length > 5000) errors.notes = 'Notes must be 5,000 characters or fewer'
+  if (form.status === 'won') {
+    if (!form.won_item.trim()) errors.won_item = 'Enter what was won'
+    else if (form.won_item.trim().length > 500) errors.won_item = 'What was won must be 500 characters or fewer'
+    if (!form.won_value.trim()) errors.won_value = 'Enter the value won'
+    else if (parseLeadMoney(form.won_value) === null) errors.won_value = 'Enter an amount more than $0.00, such as 12400.00'
+    if (form.won_enquiry.trim().length > 1000) errors.won_enquiry = 'What they asked for must be 1,000 characters or fewer'
+  }
+  if (form.status === 'lost') {
+    if (!form.lost_reason) errors.lost_reason = 'Choose why the lead was lost'
+    if (form.lost_reason === 'other' && !form.lost_note.trim()) errors.lost_note = 'Add a note when the reason is Other'
+    if (form.lost_note.trim().length > 1000) errors.lost_note = 'The note must be 1,000 characters or fewer'
+  }
   return errors
 }
 
@@ -130,17 +168,25 @@ const payloadFrom = (form: FormState): LeadPayload => ({
   source_url: form.source === 'website' ? normalizeLeadUrl(form.source_url) : null,
   status: form.status,
   notes: form.notes.trim() || null,
+  // The outcome belongs to won and lost leads only, as the server keeps it.
+  won_enquiry: form.status === 'won' ? form.won_enquiry.trim() || null : null,
+  won_item: form.status === 'won' ? form.won_item.trim() || null : null,
+  won_value: form.status === 'won' ? parseLeadMoney(form.won_value) : null,
+  lost_reason: form.status === 'lost' ? form.lost_reason || null : null,
+  lost_note: form.status === 'lost' ? form.lost_note.trim() || null : null,
 })
 
 interface LeadDialogProps {
   open: boolean
   lead: Lead | null
   readOnly: boolean
+  /** Opened from "Move to Won/Lost": the status chosen, the outcome asked for. */
+  presetStatus?: LeadStatus
   onClose: () => void
   onSaved: (lead: Lead, created: boolean) => void
 }
 
-const LeadDialog = ({ open, lead, readOnly, onClose, onSaved }: LeadDialogProps) => {
+const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: LeadDialogProps) => {
   const [form, setForm] = useState<FormState>(emptyForm)
   // A field shows its error once it was changed and left, or after Save.
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({})
@@ -150,12 +196,12 @@ const LeadDialog = ({ open, lead, readOnly, onClose, onSaved }: LeadDialogProps)
 
   useEffect(() => {
     if (!open) return
-    setForm(lead ? formFromLead(lead) : emptyForm())
+    setForm(lead ? { ...formFromLead(lead), ...(presetStatus ? { status: presetStatus } : {}) } : emptyForm())
     setTouched({})
     setDirty({})
     setSubmitted(false)
     setServerError('')
-  }, [open, lead])
+  }, [open, lead, presetStatus])
 
   const errors = fieldErrors(form)
   const shown = (key: keyof FormState) => (submitted || touched[key]) && !readOnly ? errors[key] : undefined
@@ -187,14 +233,14 @@ const LeadDialog = ({ open, lead, readOnly, onClose, onSaved }: LeadDialogProps)
     setSubmitted(true)
     setServerError('')
     if (Object.keys(errors).length) {
-      const first = (['name', 'source', 'source_url', 'email', 'company', 'phone', 'notes'] as const).find(key => errors[key])
+      const first = (['name', 'source', 'source_url', 'won_item', 'won_value', 'won_enquiry', 'lost_reason', 'lost_note', 'email', 'company', 'phone', 'notes'] as const).find(key => errors[key])
       if (first) document.getElementById(`lead-${first}`)?.focus()
       return
     }
     save.mutate()
   }
 
-  const title = readOnly ? 'Lead' : lead ? 'Edit lead' : 'Add lead'
+  const title = readOnly ? 'Lead' : presetStatus === 'won' ? 'Mark lead as won' : presetStatus === 'lost' ? 'Mark lead as lost' : lead ? 'Edit lead' : 'Add lead'
   const busy = save.isPending
   return (
     <Dialog
@@ -218,7 +264,7 @@ const LeadDialog = ({ open, lead, readOnly, onClose, onSaved }: LeadDialogProps)
       </DialogTitle>
       <DialogContent dividers sx={{ display: 'grid', gap: 2, pt: '20px !important' }}>
         {serverError && <Alert severity="error" role="alert" sx={{ borderRadius: '12px' }}>{serverError}</Alert>}
-        <TextField id="lead-name" label="Lead name" required fullWidth autoFocus={!readOnly} value={form.name}
+        <TextField id="lead-name" label="Lead name" required fullWidth autoFocus={!readOnly && !presetStatus} value={form.name}
           onChange={set('name')} onBlur={blur('name')} error={Boolean(shown('name'))}
           helperText={shown('name') || 'A person or a business'} InputProps={{ readOnly }} inputProps={{ maxLength: 200 }} />
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -237,6 +283,39 @@ const LeadDialog = ({ open, lead, readOnly, onClose, onSaved }: LeadDialogProps)
             ))}
           </TextField>
         </Box>
+        {form.status === 'won' && (
+          <Box component="section" aria-label="Won" sx={{ display: 'grid', gap: 2, p: 2, borderRadius: '14px', border: '1px solid #A7F3D0', bgcolor: '#F0FDF7' }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#047857' }}>Won</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 190px' }, gap: 2 }}>
+              <TextField id="lead-won_item" label="What was won" required fullWidth multiline maxRows={4} autoFocus={Boolean(presetStatus) && !readOnly}
+                value={form.won_item} onChange={set('won_item')} onBlur={blur('won_item')} error={Boolean(shown('won_item'))}
+                helperText={shown('won_item') || 'What they bought, for example a service contract'} InputProps={{ readOnly }} inputProps={{ maxLength: 500 }}
+                sx={{ bgcolor: '#fff' }} />
+              <TextField id="lead-won_value" label="Won value" required fullWidth value={form.won_value}
+                onChange={set('won_value')} onBlur={blur('won_value')} error={Boolean(shown('won_value'))}
+                helperText={shown('won_value') || 'In US dollars'} inputProps={{ inputMode: 'decimal', maxLength: 16 }}
+                InputProps={{ readOnly, startAdornment: <InputAdornment position="start">$</InputAdornment> }} sx={{ bgcolor: '#fff' }} />
+            </Box>
+            <TextField id="lead-won_enquiry" label="What they asked for" fullWidth multiline minRows={2} maxRows={6}
+              value={form.won_enquiry} onChange={set('won_enquiry')} onBlur={blur('won_enquiry')} error={Boolean(shown('won_enquiry'))}
+              helperText={shown('won_enquiry') || 'Optional: the original enquiry, when it differs from what was won'}
+              InputProps={{ readOnly }} inputProps={{ maxLength: 1000 }} sx={{ bgcolor: '#fff' }} />
+          </Box>
+        )}
+        {form.status === 'lost' && (
+          <Box component="section" aria-label="Lost" sx={{ display: 'grid', gap: 2, p: 2, borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: '#F9FAFB' }}>
+            <Typography sx={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#475467' }}>Lost</Typography>
+            <TextField id="lead-lost_reason" select label="Why was it lost?" required fullWidth value={form.lost_reason} autoFocus={Boolean(presetStatus) && !readOnly}
+              onChange={event => { set('lost_reason')(event); setTouched(current => ({ ...current, lost_reason: true })) }} error={Boolean(shown('lost_reason'))}
+              helperText={shown('lost_reason') || 'One reason, so reasons can be compared later'} InputProps={{ readOnly }} sx={{ bgcolor: '#fff' }}>
+              {LEAD_LOST_REASONS.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+            </TextField>
+            <TextField id="lead-lost_note" label="Lost note" required={form.lost_reason === 'other'} fullWidth multiline minRows={2} maxRows={6}
+              value={form.lost_note} onChange={set('lost_note')} onBlur={blur('lost_note')} error={Boolean(shown('lost_note'))}
+              helperText={shown('lost_note') || (form.lost_reason === 'other' ? 'Required for Other' : 'Optional, for example who they chose')}
+              InputProps={{ readOnly }} inputProps={{ maxLength: 1000 }} sx={{ bgcolor: '#fff' }} />
+          </Box>
+        )}
         {form.source === 'website' && (
           <TextField id="lead-source_url" label="Website URL" required fullWidth value={form.source_url}
             onChange={set('source_url')} onBlur={blur('source_url')} error={Boolean(shown('source_url'))}
@@ -356,7 +435,7 @@ const Leads = () => {
   }
 
   // Dialogs and the row menu
-  const [dialog, setDialog] = useState<{ open: boolean; lead: Lead | null; readOnly: boolean }>({ open: false, lead: null, readOnly: false })
+  const [dialog, setDialog] = useState<{ open: boolean; lead: Lead | null; readOnly: boolean; presetStatus?: LeadStatus }>({ open: false, lead: null, readOnly: false })
   const [menu, setMenu] = useState<{ anchor: HTMLElement; lead: Lead } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null)
   const openLead = (lead: Lead) => setDialog({ open: true, lead, readOnly: !canEdit })
@@ -390,8 +469,11 @@ const Leads = () => {
 
   const statusTiles = useMemo(() => ([
     { value: '', label: 'All', color: '#7C3AED', count: allCount },
-    ...LEAD_STATUSES.map(option => ({ value: option.value, label: option.label, color: option.dot, count: counts?.[option.value] ?? 0 })),
-  ]), [counts, allCount])
+    ...LEAD_STATUSES.map(option => ({
+      value: option.value, label: option.label, color: option.dot, count: counts?.[option.value] ?? 0,
+      note: option.value === 'won' && (leadsQ.data?.won_value_total || 0) > 0 ? formatLeadMoneyShort(leadsQ.data?.won_value_total) : undefined,
+    })),
+  ]), [counts, allCount, leadsQ.data?.won_value_total])
   const addLead = () => setDialog({ open: true, lead: null, readOnly: false })
 
   const renderList = (): ReactNode => {
@@ -422,7 +504,7 @@ const Leads = () => {
               lines={[
                 lead.company ? <ClippedTooltipText key="company" value={lead.company} variant="caption" color="#475467" fontWeight={700} /> : null,
                 <Box key="status" sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <StatusChip status={lead.status} />
+                  <StatusWithOutcome lead={lead} />
                   <Box sx={{ minWidth: 0, flex: '1 1 120px' }}><SourceCell lead={lead} /></Box>
                 </Box>,
                 <ClippedTooltipText key="contact" value={contactLine(lead)} variant="caption" color="#6B7280" fontWeight={600} />,
@@ -459,7 +541,7 @@ const Leads = () => {
                   {lead.phone && <ClippedTooltipText value={lead.phone} variant="caption" color="#6B7280" fontWeight={600} />}
                 </TableCell>
                 <TableCell><SourceCell lead={lead} /></TableCell>
-                <TableCell sx={{ overflow: 'hidden' }}><StatusChip status={lead.status} /></TableCell>
+                <TableCell sx={{ overflow: 'hidden' }}><StatusWithOutcome lead={lead} /></TableCell>
                 <TableCell sx={hideBelow('md')}>
                   <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#344054', whiteSpace: 'nowrap' }}>{formatLeadDate(lead.created_at)}</Typography>
                   {lead.created_by_name && <ClippedTooltipText value={`by ${lead.created_by_name}`} variant="caption" color="#8B95A7" fontWeight={600} />}
@@ -542,7 +624,14 @@ const Leads = () => {
         {canEdit && <Typography sx={{ px: 2, pt: 0.5, pb: 0.25, fontSize: 11.5, fontWeight: 900, color: '#8B95A7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Move to</Typography>}
         {canEdit && LEAD_STATUSES.filter(option => option.value !== menu?.lead.status).map(option => (
           <MenuItem key={option.value} disabled={statusMut.isPending}
-            onClick={() => { const lead = menu?.lead; setMenu(null); if (lead) statusMut.mutate({ lead, next: option.value }) }} sx={{ fontWeight: 700 }}>
+            onClick={() => {
+              const lead = menu?.lead
+              setMenu(null)
+              if (!lead) return
+              // Won and lost ask for the outcome first; the other moves are one click.
+              if (option.value === 'won' || option.value === 'lost') setDialog({ open: true, lead, readOnly: false, presetStatus: option.value })
+              else statusMut.mutate({ lead, next: option.value })
+            }} sx={{ fontWeight: 700 }}>
             <ListItemIcon><Box component="span" aria-hidden="true" sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: option.dot, ml: 0.5 }} /></ListItemIcon>
             {option.label}
           </MenuItem>
@@ -560,6 +649,7 @@ const Leads = () => {
         open={dialog.open}
         lead={dialog.lead}
         readOnly={dialog.readOnly}
+        presetStatus={dialog.presetStatus}
         onClose={() => setDialog(current => ({ ...current, open: false }))}
         onSaved={(saved, created) => {
           setDialog(current => ({ ...current, open: false }))
