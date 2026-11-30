@@ -134,5 +134,48 @@ ok("the 'waiting for HR' filter shows just that day", r.status_code == 200 and [
    and r.json()["items"][0]["needs_approval"] is True, r.text[:200])
 ok("  and keeps the month's totals", r.json()["summary"]["full_days"] == 3)
 
+print("\nForms that save")
+r = http.post("/hr/attendance-policies", json={"name": "Night crew", "shift_start_time": "9:00 PM"})
+ok("an attendance policy with a time that is not HH:MM is refused, not a server error",
+   r.status_code == 422 and "24-hour HH:MM" in r.text, f"{r.status_code} {r.text[:160]}")
+r = http.post("/hr/attendance-policies", json={"name": "Night crew", "shift_start_time": "21:00", "shift_end_time": "05:30:00",
+                                                "timezone": "America/Chicago", "overtime_rate_per_hour": ""})
+ok("  and one with proper times saves", r.status_code == 201 and r.json()["shift_end_time"] == "05:30", f"{r.status_code} {r.text[:160]}")
+ok("an unknown time zone is refused", http.post("/hr/attendance-policies", json={"name": "X", "timezone": "Mars/Base"}).status_code == 422)
+
+r = http.post("/hr/employee-documents", json={"title": "Code of conduct", "doc_type": "policy", "status": "published",
+                                               "requires_acknowledgment": True, "content": "Be kind."})
+ok("a company policy document needs no employee", r.status_code == 201, f"{r.status_code} {r.text[:160]}")
+policy_id = r.json().get("id")
+draft = http.post("/hr/employee-documents", json={"title": "Draft policy", "doc_type": "policy", "status": "draft"}).json()
+ok("an employee's own document still needs the employee",
+   http.post("/hr/employee-documents", json={"title": "W-4"}).status_code == 422)
+
+r = http.post("/hr/acknowledgments", json={"document_id": policy_id, "user_id": EMP})
+ok("HR records an acknowledgment for the employee, not for HR", r.status_code == 201 and r.json()["user_id"] == EMP, r.text[:160])
+ok("  only once", http.post("/hr/acknowledgments", json={"document_id": policy_id, "user_id": EMP}).status_code == 409)
+
+# The real permission check: an employee has only the view right on Policies & Notices.
+other = Session()
+reader = User(username="reader", email="reader@medrad.test", full_name="Reader", hashed_password="x",
+              user_type=UserType.EMPLOYEE, role=UserRole.EMPLOYEE, is_active=True)
+other.add(reader)
+other.commit()
+who["id"] = reader.id
+other.close()
+r = http.get("/hr/company/policies")
+docs = r.json().get("documents", []) if r.status_code == 200 else []
+ok("an employee sees published company policies only", r.status_code == 200 and [d["title"] for d in docs] == ["Code of conduct"]
+   and docs[0]["requires_acknowledgment"] and docs[0]["acknowledged_at"] is None, r.text[:200])
+ok("  with the attendance policies, leave types and holidays", {"attendance_policies", "leave_types", "holidays"} <= set(r.json()))
+ok("  and the attendance policy that applies to them marked", sum(1 for p in r.json()["attendance_policies"] if p["is_mine"]) <= 1)
+r = http.post(f"/hr/company/policies/{policy_id}/acknowledge")
+ok("the employee says they have read it", r.status_code == 200 and bool(r.json().get("acknowledged_at")), r.text[:160])
+again = http.post(f"/hr/company/policies/{policy_id}/acknowledge")
+ok("  saying it twice keeps the first time", again.status_code == 200 and again.json()["acknowledged_at"] == r.json()["acknowledged_at"])
+ok("  and the page now shows it read", http.get("/hr/company/policies").json()["documents"][0]["acknowledged_at"] is not None)
+ok("a draft cannot be acknowledged", http.post(f"/hr/company/policies/{draft['id']}/acknowledge").status_code == 404)
+who["id"] = BOSS
+
 print("\n" + ("ALL PASSED" if not failures else f"{len(failures)} FAILED: " + "; ".join(failures)))
 sys.exit(1 if failures else 0)

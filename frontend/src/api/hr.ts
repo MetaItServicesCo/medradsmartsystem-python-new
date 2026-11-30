@@ -67,6 +67,38 @@ export const fetchCompanyNotices = (includeExpired = false) =>
   apiClient.get(`${BASE}/company/notices`, { params: { include_expired: includeExpired } })
     .then(r => r.data)
 
+/** Everything HR has set as policy, as an employee reads it (Policies & Notices). */
+export interface CompanyPolicyDocument {
+  id: number; title: string; description: string | null; content: string | null; category: string | null
+  version: string | null; document_date: string | null; expires_at: string | null
+  has_file: boolean; file_name: string | null; requires_acknowledgment: boolean; acknowledged_at: string | null
+}
+export interface CompanyAttendancePolicy {
+  id: number; name: string; description: string | null; shift_start_time: string | null; shift_end_time: string | null
+  timezone: string; late_arrival_grace_minutes: number; early_departure_grace_minutes: number
+  work_hours_per_day: number; work_days_per_week: number; overtime_threshold: number; overtime_rate_per_hour: number | null
+  consecutive_late_limit: number; late_strike_action: 'none' | 'half_day' | 'full_day' | string; is_default: boolean; is_mine: boolean
+}
+export interface CompanyPolicies {
+  documents: CompanyPolicyDocument[]
+  attendance_policies: CompanyAttendancePolicy[]
+  leave_types: Array<{ id: number; name: string; description: string | null; max_days_per_year: number; is_paid: boolean; carry_forward_days: number; color: string }>
+  holidays: Array<{ id: number; name: string; date: string; type: string | null; description: string | null }>
+}
+export const fetchCompanyPolicies = (): Promise<CompanyPolicies> =>
+  apiClient.get(`${BASE}/company/policies`).then(r => r.data)
+export const acknowledgeCompanyPolicy = (id: number) =>
+  apiClient.post(`${BASE}/company/policies/${id}/acknowledge`).then(r => r.data)
+export const downloadCompanyPolicy = async (id: number, fileName?: string | null) => {
+  const res = await apiClient.get(`${BASE}/company/policies/${id}/download`, { responseType: 'blob' })
+  const url = URL.createObjectURL(res.data)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName || `policy-${id}`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export const fetchAnnouncements = (includeExpired = false) =>
   apiClient.get(`${BASE}/announcements`, { params: { include_expired: includeExpired } }).then(r => r.data)
 export const createAnnouncement = (data: any) =>

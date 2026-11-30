@@ -1,10 +1,11 @@
 """Pydantic schemas for the HR module."""
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, List, Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, field_validator
 
 from app.models.hr import (
     AnnouncementPriority, CandidateStatus, ContractStatus, DayStatus, HolidayType,
@@ -125,7 +126,84 @@ class LeaveRequestResponse(BaseModel):
 
 # ── Attendance Policy ─────────────────────────────────────────────────────────
 
-class AttendancePolicyCreate(BaseModel):
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def _shift_time(value):
+    """'' or None is no fixed time; otherwise 24-hour HH:MM, as the rules read it."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    text = str(value).strip()
+    if len(text) == 8 and text.endswith(":00"):
+        text = text[:5]                      # a browser time field can send HH:MM:SS
+    if not _HHMM.match(text):
+        raise ValueError("Enter the time as 24-hour HH:MM, such as 09:00 or 17:30")
+    return text
+
+
+def _time_zone(value):
+    if value is None:
+        return value
+    from zoneinfo import ZoneInfo
+    try:
+        ZoneInfo(str(value))
+    except Exception:
+        raise ValueError("Choose a time zone from the list")
+    return str(value)
+
+
+def _policy_name(value):
+    if value is None:
+        return value
+    text = " ".join(str(value).split())
+    if not text:
+        raise ValueError("Give the policy a name")
+    return text
+
+
+def _not_negative(value):
+    if value is not None and value < 0:
+        raise ValueError("Must be 0 or more")
+    return value
+
+
+class _AttendancePolicyChecks(BaseModel):
+    @field_validator("shift_start_time", "shift_end_time", mode="before", check_fields=False)
+    @classmethod
+    def _times(cls, value):
+        return _shift_time(value)
+
+    @field_validator("timezone", mode="before", check_fields=False)
+    @classmethod
+    def _zone(cls, value):
+        return _time_zone(value)
+
+    @field_validator("name", mode="before", check_fields=False)
+    @classmethod
+    def _name(cls, value):
+        return _policy_name(value)
+
+    @field_validator("overtime_rate_per_hour", mode="before", check_fields=False)
+    @classmethod
+    def _rate(cls, value):
+        return None if value == "" else value
+
+    @field_validator("late_arrival_grace_minutes", "early_departure_grace_minutes", "grace_period_minutes",
+                     "work_hours_per_day", "work_days_per_week", "overtime_threshold", "overtime_rate_per_hour",
+                     "consecutive_late_limit", check_fields=False)
+    @classmethod
+    def _counts(cls, value):
+        return _not_negative(value)
+
+    @field_validator("late_strike_action", check_fields=False)
+    @classmethod
+    def _strike(cls, value):
+        if value is not None and value not in ("none", "half_day", "full_day"):
+            raise ValueError("Choose what happens at the late limit")
+        return value
+
+
+class AttendancePolicyCreate(_AttendancePolicyChecks):
     name: str
     description: Optional[str] = None
     shift_start_time: Optional[str] = None
@@ -144,7 +222,7 @@ class AttendancePolicyCreate(BaseModel):
     is_default: bool = False
     applicable_roles: Optional[List[str]] = None
 
-class AttendancePolicyUpdate(BaseModel):
+class AttendancePolicyUpdate(_AttendancePolicyChecks):
     name: Optional[str] = None
     description: Optional[str] = None
     shift_start_time: Optional[str] = None
@@ -796,7 +874,9 @@ class ContractTemplateResponse(BaseModel):
 
 
 class EmployeeDocumentCreate(BaseModel):
-    user_id: int
+    # One employee's document; a company policy (doc_type "policy") is for
+    # everyone and needs no employee.
+    user_id: Optional[int] = None
     category_id: Optional[int] = None
     title: str
     description: Optional[str] = None
@@ -889,6 +969,8 @@ class EmployeeContractResponse(BaseModel):
 
 class EmployeeAcknowledgmentCreate(BaseModel):
     document_id: int
+    # HR recording an employee's acknowledgment; empty means the person signed in.
+    user_id: Optional[int] = None
     notes: Optional[str] = None
 
 class EmployeeAcknowledgmentResponse(BaseModel):

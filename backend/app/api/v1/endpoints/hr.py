@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, joinedload
 HR_DOC_UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "uploads", "hr_documents")
 
 from app.core.deps import get_current_user, require_roles
-from app.utils.permission_deps import require_module_access
+from app.utils.permission_deps import require_module_access, route_rule
 from app.utils.upload_security import protected_upload_path
 from app.db.base import get_db
 from app.utils.notifications import create_notification
@@ -631,6 +631,9 @@ def delete_holiday(
 # Publishing stays under "hr". This module only reads.
 
 require_company_notices = require_module_access("company-policies")
+# Saying "I have read this" is part of reading a policy: a POST, but it needs
+# only the view right that reading the page needs, not "add".
+require_policy_reader = require_module_access("company-policies", rules=[route_rule(("company-policies", "view"))])
 
 
 def _announcement_is_live(announcement: Announcement, now: datetime) -> bool:
@@ -679,6 +682,136 @@ def list_company_notices(
         if _announcement_targets(a, role)
         and (include_expired or _announcement_is_live(a, now))
     ]
+
+
+def _published_policies(db: Session):
+    today = date.today()
+    return (
+        db.query(EmployeeDocument)
+        .options(joinedload(EmployeeDocument.category))
+        .filter(
+            EmployeeDocument.doc_type == "policy",
+            EmployeeDocument.status == "published",
+            or_(EmployeeDocument.expires_at.is_(None), EmployeeDocument.expires_at >= today),
+        )
+        .order_by(EmployeeDocument.title)
+        .all()
+    )
+
+
+@router.get("/company/policies", response_model=dict)
+def company_policies(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_company_notices),
+):
+    """Everything HR has set as policy, as an employee reads it.
+
+    Company policy documents (published, with whether this person has
+    acknowledged each), the attendance policies with the one that applies to
+    this person marked, the leave allowances, and this year's holidays.
+    """
+    from app.utils.attendance_rules import resolve_policy
+
+    acknowledged = {
+        a.document_id: a.acknowledged_at
+        for a in db.query(EmployeeAcknowledgment).filter(EmployeeAcknowledgment.user_id == current_user.id).all()
+    }
+    documents = [{
+        "id": d.id,
+        "title": d.title,
+        "description": d.description,
+        "content": d.content,
+        "category": d.category.name if d.category else None,
+        "version": d.version,
+        "document_date": d.document_date,
+        "expires_at": d.expires_at,
+        "has_file": bool(d.file_url),
+        "file_name": d.file_name,
+        "requires_acknowledgment": bool(d.requires_acknowledgment),
+        "acknowledged_at": acknowledged.get(d.id),
+    } for d in _published_policies(db)]
+
+    policies = db.query(AttendancePolicy).filter(AttendancePolicy.is_active == True).order_by(AttendancePolicy.name).all()  # noqa: E712
+    assignment = db.query(EmployeePolicyAssignment).filter(EmployeePolicyAssignment.user_id == current_user.id).first()
+    mine = resolve_policy(policies, assignment.policy_id if assignment else None,
+                          current_user.role.value if current_user.role else None)
+    attendance = [{
+        "id": p.id,
+        "name": p.name,
+        "description": p.description,
+        "shift_start_time": p.shift_start_time,
+        "shift_end_time": p.shift_end_time,
+        "timezone": p.timezone,
+        "late_arrival_grace_minutes": p.late_arrival_grace_minutes,
+        "early_departure_grace_minutes": p.early_departure_grace_minutes,
+        "work_hours_per_day": p.work_hours_per_day,
+        "work_days_per_week": p.work_days_per_week,
+        "overtime_threshold": p.overtime_threshold,
+        "overtime_rate_per_hour": float(p.overtime_rate_per_hour) if p.overtime_rate_per_hour is not None else None,
+        "consecutive_late_limit": p.consecutive_late_limit,
+        "late_strike_action": p.late_strike_action,
+        "is_default": bool(p.is_default),
+        "is_mine": p.id == getattr(mine, "id", None),
+    } for p in policies]
+
+    leave_types = [{
+        "id": t.id, "name": t.name, "description": t.description, "max_days_per_year": t.max_days_per_year,
+        "is_paid": bool(t.is_paid), "carry_forward_days": t.carry_forward_days, "color": t.color,
+    } for t in db.query(LeaveType).filter(LeaveType.is_active == True).order_by(LeaveType.name).all()]  # noqa: E712
+
+    year = date.today().year
+    holidays = [{
+        "id": h.id, "name": h.name, "date": h.date, "type": h.type.value if h.type else None, "description": h.description,
+    } for h in db.query(Holiday).filter(Holiday.date >= date(year, 1, 1), Holiday.date <= date(year + 1, 1, 31)).order_by(Holiday.date).all()]
+
+    return {"documents": documents, "attendance_policies": attendance, "leave_types": leave_types, "holidays": holidays}
+
+
+@router.post("/company/policies/{doc_id}/acknowledge", response_model=dict)
+def acknowledge_company_policy(
+    doc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_policy_reader),
+):
+    """The signed-in employee confirms they have read a company policy."""
+    document = next((d for d in _published_policies(db) if d.id == doc_id), None)
+    if not document:
+        raise HTTPException(404, "Policy not found")
+    existing = db.query(EmployeeAcknowledgment).filter(
+        EmployeeAcknowledgment.document_id == doc_id, EmployeeAcknowledgment.user_id == current_user.id,
+    ).first()
+    if existing:
+        return {"document_id": doc_id, "acknowledged_at": existing.acknowledged_at}
+    ack = EmployeeAcknowledgment(document_id=doc_id, user_id=current_user.id)
+    db.add(ack)
+    log_activity(db, "hr_acknowledgments", doc_id, "POLICY_ACKNOWLEDGED", current_user, {"title": document.title})
+    db.commit()
+    db.refresh(ack)
+    return {"document_id": doc_id, "acknowledged_at": ack.acknowledged_at}
+
+
+@router.get("/company/policies/{doc_id}/download")
+def download_company_policy(
+    doc_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_company_notices),
+):
+    """A published company policy's file, for any employee who may read policies."""
+    document = next((d for d in _published_policies(db) if d.id == doc_id), None)
+    if not document or not document.file_url:
+        raise HTTPException(404, "File not found")
+    try:
+        file_path = protected_upload_path(HR_DOC_UPLOAD_DIR, document.file_url, "hr_documents")
+    except ValueError:
+        raise HTTPException(404, "File not found on server")
+    if not os.path.exists(file_path):
+        raise HTTPException(404, "File not found on server")
+    return FileResponse(
+        file_path,
+        filename=document.file_name or os.path.basename(file_path),
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.get("/announcements", response_model=List[AnnouncementResponse])
@@ -1913,7 +2046,13 @@ def create_employee_document(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_hr),
 ):
-    obj = EmployeeDocument(**payload.model_dump(), uploaded_by_id=current_user.id)
+    data = payload.model_dump()
+    if data.get("doc_type") == "policy":
+        # Everyone's: kept against the person who saved it, as the table needs an owner.
+        data["user_id"] = data.get("user_id") or current_user.id
+    elif not data.get("user_id"):
+        raise HTTPException(422, "Choose the employee this document belongs to")
+    obj = EmployeeDocument(**data, uploaded_by_id=current_user.id)
     db.add(obj)
     db.commit()
     db.refresh(obj)
@@ -2090,9 +2229,25 @@ def list_acknowledgments(
 def create_acknowledgment(
     payload: EmployeeAcknowledgmentCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_hr),
 ):
-    obj = EmployeeAcknowledgment(**payload.model_dump(), user_id=current_user.id)
+    """HR records that an employee has read a document.
+
+    It used to record the acknowledgment against whoever was signed in, so
+    HR recording one for an employee recorded HR's own. Employees acknowledge
+    a company policy themselves from Policies & Notices.
+    """
+    user_id = payload.user_id or current_user.id
+    if not db.query(EmployeeDocument.id).filter(EmployeeDocument.id == payload.document_id).first():
+        raise HTTPException(404, "Document not found")
+    if not db.query(User.id).filter(User.id == user_id).first():
+        raise HTTPException(404, "Employee not found")
+    if db.query(EmployeeAcknowledgment.id).filter(
+        EmployeeAcknowledgment.document_id == payload.document_id,
+        EmployeeAcknowledgment.user_id == user_id,
+    ).first():
+        raise HTTPException(409, "This employee has already acknowledged this document")
+    obj = EmployeeAcknowledgment(document_id=payload.document_id, notes=payload.notes, user_id=user_id)
     db.add(obj)
     db.commit()
     db.refresh(obj)

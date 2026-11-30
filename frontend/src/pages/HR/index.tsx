@@ -1,9 +1,10 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { localIsoDate } from '@/utils/localDate'
+import { apiErrorMessage } from '@/utils/apiError'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedNumber } from '@/components/motion'
 import {
-  Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
+  Alert, Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
   Dialog, DialogActions, DialogContent, DialogTitle, Divider,
   FormControl, Grid, IconButton, InputAdornment, InputLabel, List, MenuItem,
   Paper, Select, Tab, Table, TableBody, TableCell, TableContainer, TablePagination,
@@ -42,7 +43,6 @@ import { toast } from 'react-toastify'
 import {
   fetchHRDashboard, fetchHREmployees,
   fetchLeaveTypes, createLeaveType, updateLeaveType, deleteLeaveType,
-  fetchLeavePolicies, createLeavePolicy, updateLeavePolicy, deleteLeavePolicy,
   fetchLeaveRequests, createLeaveRequest, updateLeaveRequest, deleteLeaveRequest,
   fetchAttendancePolicies, createAttendancePolicy, updateAttendancePolicy, deleteAttendancePolicy,
   fetchHolidays, createHoliday, updateHoliday, deleteHoliday,
@@ -104,12 +104,24 @@ const NAV = [
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const fmt = (d?: string | null) => d ? new Date(d).toLocaleDateString() : '—'
+const fmt = (d?: string | null) => {
+  if (!d) return '—'
+  // "2026-12-15" is a calendar day; read as UTC it shows as the 14th in Texas.
+  const day = /^\d{4}-\d{2}-\d{2}$/.exec(d) ? new Date(`${d}T00:00:00`) : new Date(d)
+  return Number.isNaN(day.getTime()) ? '—' : day.toLocaleDateString()
+}
+const showError = (error: unknown) => toast.error(apiErrorMessage(error))
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 
-interface FieldDef { key: string; label: string; type?: 'text'|'number'|'date'|'select'|'textarea'; options?: string[] }
+interface FieldDef {
+  key: string
+  label: string
+  type?: 'text' | 'number' | 'date' | 'datetime' | 'select' | 'textarea' | 'employee'
+  options?: Array<string | { value: string | number; label: string }>
+  required?: boolean
+}
 
 function CrudDeleteBtn({ onDelete }: { onDelete: () => void }) {
   return <Tooltip title="Delete"><IconButton size="small" color="error" onClick={onDelete}><DeleteIcon fontSize="small" /></IconButton></Tooltip>
@@ -118,40 +130,117 @@ function CrudEditBtn({ onEdit }: { onEdit: () => void }) {
   return <Tooltip title="Edit"><IconButton size="small" onClick={onEdit}><EditIcon fontSize="small" /></IconButton></Tooltip>
 }
 
+/**
+ * The form behind most HR "Add" and "Edit" buttons.
+ *
+ * It used to close the moment Save was pressed, whatever the server said, so
+ * a refused save simply vanished; and it kept the first record it was opened
+ * with. It now starts fresh each time, checks the required fields, waits for
+ * the server, and shows the reason when a save is refused.
+ */
 function SimpleDialog({ open, title, fields, initial, onClose, onSave }: {
   open: boolean; title: string; fields: FieldDef[]
-  initial: Record<string, any>; onClose: () => void; onSave: (d: Record<string, any>) => void
+  initial: Record<string, any>; onClose: () => void; onSave: (d: Record<string, any>) => Promise<unknown> | void
 }) {
-  const [form, setForm] = useState<Record<string, any>>(initial)
+  const prepare = (source: Record<string, any>) => {
+    const next: Record<string, any> = { ...source }
+    for (const f of fields) {
+      const value = next[f.key]
+      if (typeof value !== 'string') continue
+      if (f.type === 'date') next[f.key] = value.slice(0, 10)
+      if (f.type === 'datetime') next[f.key] = value.slice(0, 16)
+    }
+    return next
+  }
+  const [form, setForm] = useState<Record<string, any>>(() => prepare(initial))
+  const [error, setError] = useState('')
+  const [tried, setTried] = useState(false)
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    setForm(prepare(initial)); setError(''); setTried(false); setSaving(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+  const needsEmployees = fields.some(f => f.type === 'employee')
+  const { data: empData } = useQuery({
+    queryKey: ['hr-employees', 'list', EMPLOYEE_PICKER_LIMIT],
+    queryFn: () => fetchHREmployees({ limit: EMPLOYEE_PICKER_LIMIT }),
+    enabled: open && needsEmployees,
+  })
+  const employees: any[] = (empData as any)?.items ?? (Array.isArray(empData) ? empData : [])
   const set = (k: string, v: any) => setForm(p => ({ ...p, [k]: v }))
+  const isEmpty = (v: any) => v === undefined || v === null || String(v).trim() === ''
+  const missing = fields.filter(f => f.required && isEmpty(form[f.key]))
+  const optionsOf = (f: FieldDef) => (f.options ?? []).map(o => (typeof o === 'string' ? { value: o, label: o } : o))
+
+  const save = async () => {
+    setTried(true)
+    if (missing.length) {
+      setError(`${missing.map(f => f.label).join(', ')} ${missing.length > 1 ? 'are' : 'is'} required`)
+      return
+    }
+    // An empty box is no value; a date and time is sent with its seconds.
+    const payload: Record<string, any> = {}
+    for (const [k, v] of Object.entries(form)) payload[k] = v === '' ? null : v
+    for (const f of fields) {
+      if (f.type === 'datetime' && typeof payload[f.key] === 'string' && payload[f.key].length === 16) payload[f.key] = `${payload[f.key]}:00`
+    }
+    setSaving(true); setError('')
+    try {
+      await onSave(payload)
+      onClose()
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not save. Check the fields and try again.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={saving ? undefined : onClose} fullWidth maxWidth="sm">
       <DialogTitle>{title}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
         {fields.map(f => {
+          const invalid = tried && f.required && isEmpty(form[f.key])
+          const helper = invalid ? `${f.label} is required` : undefined
+          if (f.type === 'employee') return (
+            <SearchableSelect<number>
+              key={f.key}
+              label={f.label}
+              required={f.required}
+              value={form[f.key] ?? ''}
+              options={employees.map((employee: any) => ({ value: employee.id, label: employee.full_name || employee.email, secondary: employee.email }))}
+              onChange={value => set(f.key, value === '' ? null : value)}
+              noOptionsText="No matching employees"
+              helperText={helper}
+            />
+          )
           if (f.type === 'select') return (
-            <FormControl key={f.key} fullWidth size="small">
-              <InputLabel>{f.label}</InputLabel>
-              <Select label={f.label} value={form[f.key] ?? ''} onChange={e => set(f.key, e.target.value)}>
-                {f.options?.map(o => <MenuItem key={o} value={o}>{o}</MenuItem>)}
+            <FormControl key={f.key} fullWidth size="small" required={f.required} error={invalid}>
+              <InputLabel id={`sd-${f.key}`}>{f.label}</InputLabel>
+              <Select labelId={`sd-${f.key}`} label={f.label} value={form[f.key] ?? ''} onChange={e => set(f.key, e.target.value)}>
+                {optionsOf(f).map(o => <MenuItem key={String(o.value)} value={o.value}>{o.label}</MenuItem>)}
               </Select>
+              {helper && <Typography variant="caption" color="error" sx={{ ml: 1.75, mt: 0.5 }}>{helper}</Typography>}
             </FormControl>
           )
           if (f.type === 'textarea') return (
-            <TextField key={f.key} label={f.label} multiline rows={3} size="small" fullWidth
+            <TextField key={f.key} label={f.label} multiline rows={3} size="small" fullWidth required={f.required}
+              error={invalid} helperText={helper}
               value={form[f.key] ?? ''} onChange={e => set(f.key, e.target.value)} />
           )
           return (
-            <TextField key={f.key} label={f.label} size="small" fullWidth
-              type={f.type ?? 'text'} value={form[f.key] ?? ''}
-              onChange={e => set(f.key, f.key.toLowerCase().includes('phone') ? formatUSPhoneInput(e.target.value) : f.type === 'number' ? Number(e.target.value) : e.target.value)}
-              InputLabelProps={f.type === 'date' ? { shrink: true } : undefined} />
+            <TextField key={f.key} label={f.label} size="small" fullWidth required={f.required} error={invalid} helperText={helper}
+              type={f.type === 'datetime' ? 'datetime-local' : f.type ?? 'text'} value={form[f.key] ?? ''}
+              onChange={e => set(f.key, f.key.toLowerCase().includes('phone') ? formatUSPhoneInput(e.target.value) : f.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)}
+              InputLabelProps={f.type === 'date' || f.type === 'datetime' ? { shrink: true } : undefined} />
           )
         })}
+        {error && <Alert severity="error">{error}</Alert>}
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={() => { onSave(form); onClose() }}>Save</Button>
+        <Button onClick={onClose} disabled={saving}>Cancel</Button>
+        <Button variant="contained" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
       </DialogActions>
     </Dialog>
   )
@@ -658,8 +747,8 @@ function HolidaysTab() {
   const { data: holidays = [] } = useQuery({ queryKey: ['hr-holidays', year], queryFn: () => fetchHolidays(year) })
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
-    { key: 'name', label: 'Holiday Name' },
-    { key: 'date', label: 'Date', type: 'date' },
+    { key: 'name', label: 'Holiday Name', required: true },
+    { key: 'date', label: 'Date', type: 'date', required: true },
     { key: 'type', label: 'Type', type: 'select', options: ['public', 'optional', 'company'] },
     { key: 'description', label: 'Description', type: 'textarea' },
   ]
@@ -667,7 +756,7 @@ function HolidaysTab() {
     mutationFn: (d: any) => dlg.item ? updateHoliday(dlg.item.id, d) : createHoliday(d),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-holidays'] }); toast.success('Saved'); setDlg({ open: false }) },
   })
-  const del = useMutation({ mutationFn: deleteHoliday, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-holidays'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteHoliday, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-holidays'] }); toast.success('Deleted') } })
   const list: any[] = Array.isArray(holidays) ? holidays : (holidays as any).items ?? []
   return (
     <Box>
@@ -709,7 +798,7 @@ function HolidaysTab() {
       )}
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Holiday' : 'Add Holiday'}
         fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })}
-        onSave={d => mut.mutate(d)} />
+        onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
 }
@@ -726,16 +815,19 @@ function AnnouncementsTab() {
   const { data: announcements = [] } = useQuery({ queryKey: ['hr-announcements'], queryFn: () => fetchAnnouncements() })
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
-    { key: 'title', label: 'Title' },
-    { key: 'content', label: 'Body', type: 'textarea' },
+    { key: 'title', label: 'Title', required: true },
+    { key: 'content', label: 'Body', type: 'textarea', required: true },
     { key: 'priority', label: 'Priority', type: 'select', options: ['low', 'normal', 'high', 'urgent'] },
-    { key: 'expires_at', label: 'Expires At', type: 'date' },
+    { key: 'expires_at', label: 'Expires on', type: 'date' },
   ]
   const mut = useMutation({
-    mutationFn: (d: any) => dlg.item ? updateAnnouncement(dlg.item.id, d) : createAnnouncement(d),
+    mutationFn: (d: any) => {
+      const data = { ...d, expires_at: d.expires_at ? `${String(d.expires_at).slice(0, 10)}T23:59:59` : null }
+      return dlg.item ? updateAnnouncement(dlg.item.id, data) : createAnnouncement(data)
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-announcements'] }); toast.success('Saved'); setDlg({ open: false }) },
   })
-  const del = useMutation({ mutationFn: deleteAnnouncement, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-announcements'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteAnnouncement, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-announcements'] }); toast.success('Deleted') } })
   const list: any[] = Array.isArray(announcements) ? announcements : (announcements as any).items ?? []
   const today = localIsoDate()
   return (
@@ -782,7 +874,7 @@ function AnnouncementsTab() {
       )}
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Announcement' : 'Add Announcement'}
         fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })}
-        onSave={d => mut.mutate(d)} />
+        onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
 }
@@ -1303,11 +1395,11 @@ function AttendancePoliciesTab() {
   const openEdit = (p: any) => { setForm({ ...p, overtime_rate_per_hour: p.overtime_rate_per_hour ?? '' }); setDlg({ open: true, item: p }) }
   const set = (k: string, v: any) => setForm((prev: any) => ({ ...prev, [k]: v }))
 
-  const mut = useMutation({
+  const mut = useMutation({ onError: showError,
     mutationFn: (d: any) => dlg.item ? updateAttendancePolicy(dlg.item.id, d) : createAttendancePolicy(d),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-attendance-policies'] }); toast.success('Saved'); setDlg({ open: false }) },
   })
-  const del = useMutation({ mutationFn: deleteAttendancePolicy, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-attendance-policies'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteAttendancePolicy, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-attendance-policies'] }); toast.success('Deleted') } })
   const setAsDefault = (p: any) => {
     updateAttendancePolicy(p.id, { is_default: true }).then(() => {
       qc.invalidateQueries({ queryKey: ['hr-attendance-policies'] })
@@ -1449,8 +1541,8 @@ function AttendancePoliciesTab() {
           )}
 
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <TextField label="Shift Start (HH:MM)" size="small" sx={{ flex: 1 }} value={form.shift_start_time} onChange={e => set('shift_start_time', e.target.value)} placeholder="09:00" />
-            <TextField label="Shift End (HH:MM)" size="small" sx={{ flex: 1 }} value={form.shift_end_time} onChange={e => set('shift_end_time', e.target.value)} placeholder="17:00" />
+            <TextField label="Shift Start" type="time" size="small" sx={{ flex: 1 }} value={form.shift_start_time ?? ''} onChange={e => set('shift_start_time', e.target.value)} InputLabelProps={{ shrink: true }} helperText="Leave empty for no fixed start" />
+            <TextField label="Shift End" type="time" size="small" sx={{ flex: 1 }} value={form.shift_end_time ?? ''} onChange={e => set('shift_end_time', e.target.value)} InputLabelProps={{ shrink: true }} helperText="Leave empty for no fixed end" />
           </Box>
           <FormControl size="small" fullWidth>
             <InputLabel>Timezone</InputLabel>
@@ -1509,11 +1601,11 @@ function PolicyAssignmentsTab() {
   const [dlg, setDlg] = useState(false)
   const [form, setForm] = useState<any>({ user_id: '', policy_id: '', effective_from: localIsoDate() })
 
-  const mut = useMutation({
+  const mut = useMutation({ onError: showError,
     mutationFn: (d: any) => createEmployeePolicyAssignment(d),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-employee-policy-assignments'] }); toast.success('Policy assigned'); setDlg(false) },
   })
-  const del = useMutation({
+  const del = useMutation({ onError: showError,
     mutationFn: deleteEmployeePolicyAssignment,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-employee-policy-assignments'] }); toast.success('Removed — employee will use global policy') },
   })
@@ -1831,11 +1923,11 @@ function LeaveTypesTab() {
   const openEdit = (t: any) => { setForm({ ...t }); setDlg({ open: true, item: t }) }
   const set = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }))
 
-  const mut = useMutation({
+  const mut = useMutation({ onError: showError,
     mutationFn: (d: any) => dlg.item ? updateLeaveType(dlg.item.id, d) : createLeaveType(d),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-leave-types'] }); qc.invalidateQueries({ queryKey: ['leave-types'] }); toast.success('Saved'); setDlg({ open: false }) },
   })
-  const del = useMutation({ mutationFn: deleteLeaveType, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-leave-types'] }); qc.invalidateQueries({ queryKey: ['leave-types'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteLeaveType, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-leave-types'] }); qc.invalidateQueries({ queryKey: ['leave-types'] }); toast.success('Deleted') } })
 
   return (
     <Box>
@@ -1948,64 +2040,16 @@ function LeaveTypesTab() {
   )
 }
 
-function LeavePoliciesTab() {
-  const qc = useQueryClient()
-  const { data: policies = [] } = useQuery({ queryKey: ['hr-leave-policies'], queryFn: fetchLeavePolicies })
-  const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
-  const FIELDS: FieldDef[] = [
-    { key: 'name', label: 'Policy Name' },
-    { key: 'days_allowed', label: 'Days Allowed', type: 'number' },
-    { key: 'description', label: 'Description', type: 'textarea' },
-  ]
-  const mut = useMutation({
-    mutationFn: (d: any) => dlg.item ? updateLeavePolicy(dlg.item.id, d) : createLeavePolicy(d),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-leave-policies'] }); toast.success('Saved') },
-  })
-  const del = useMutation({ mutationFn: deleteLeavePolicy, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-leave-policies'] }); toast.success('Deleted') } })
-  const list: any[] = Array.isArray(policies) ? policies : (policies as any).items ?? []
-  return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
-        <Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setDlg({ open: true })}>Add Policy</Button>
-      </Box>
-      <TableContainer component={Paper}>
-        <Table size="small">
-          <TableHead><TableRow>
-            {['Name','Days Allowed','Description',''].map(h => <Th key={h}>{h}</Th>)}
-          </TableRow></TableHead>
-          <TableBody>
-            {list.map((p: any) => (
-              <TableRow key={p.id} hover>
-                <TableCell>{p.name}</TableCell>
-                <TableCell>{p.days_allowed}</TableCell>
-                <TableCell>{p.description ?? '—'}</TableCell>
-                <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                  <CrudEditBtn onEdit={() => setDlg({ open: true, item: p })} />
-                  <CrudDeleteBtn onDelete={() => del.mutate(p.id)} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Policy' : 'Add Policy'}
-        fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })}
-        onSave={d => mut.mutate(d)} />
-    </Box>
-  )
-}
-
 function LeaveSection() {
   const [tab, setTab] = useState(0)
   return (
     <Box>
       <Typography variant="h6" fontWeight={700} gutterBottom>Leave Management</Typography>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="Requests" /><Tab label="Leave Types" /><Tab label="Policies" />
+        <Tab label="Requests" /><Tab label="Leave Types" />
       </Tabs>
       {tab === 0 && <LeaveRequestsTab />}
       {tab === 1 && <LeaveTypesTab />}
-      {tab === 2 && <LeavePoliciesTab />}
     </Box>
   )
 }
@@ -2274,7 +2318,7 @@ function AttendanceTimesheetsTab() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-timesheets'] }); toast.success('Saved'); setDlg({ open: false }) },
     onError: () => toast.error('Save failed'),
   })
-  const del = useMutation({
+  const del = useMutation({ onError: showError,
     mutationFn: deleteTimesheet,
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-timesheets'] }); toast.success('Deleted') },
   })
@@ -2527,13 +2571,13 @@ function JobOpeningsTab() {
   const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
-    { key: 'title', label: 'Job Title' }, { key: 'department', label: 'Department' }, { key: 'location', label: 'Location' },
+    { key: 'title', label: 'Job Title', required: true }, { key: 'department', label: 'Department' }, { key: 'location', label: 'Location' },
     { key: 'status', label: 'Status', type: 'select', options: ['open','closed','on_hold','filled'] },
     { key: 'description', label: 'Description', type: 'textarea' },
     { key: 'closes_at', label: 'Closing Date', type: 'date' },
   ]
   const mut = useMutation({ mutationFn: (d: any) => dlg.item ? updateJobOpening(dlg.item.id, d) : createJobOpening(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-job-openings'] }); toast.success('Saved') } })
-  const del = useMutation({ mutationFn: deleteJobOpening, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-job-openings'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteJobOpening, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-job-openings'] }); toast.success('Deleted') } })
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
@@ -2550,7 +2594,7 @@ function JobOpeningsTab() {
           </TableRow>
         ))}</TableBody>
       </Table></TableContainer>
-      <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Opening' : 'Add Opening'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutate(d)} />
+      <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Opening' : 'Add Opening'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
 }
@@ -2558,31 +2602,35 @@ function JobOpeningsTab() {
 function CandidatesTab() {
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['hr-candidates'], queryFn: () => fetchCandidates() })
+  const { data: openingsData } = useQuery({ queryKey: ['hr-job-openings'], queryFn: () => fetchJobOpenings() })
+  const openings: any[] = (openingsData as any)?.items ?? (Array.isArray(openingsData) ? openingsData : [])
+  const openingTitle = (id: number) => openings.find((o: any) => o.id === id)?.title ?? '—'
   const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
-    { key: 'first_name', label: 'First Name' }, { key: 'last_name', label: 'Last Name' },
-    { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' },
+    { key: 'job_opening_id', label: 'Job opening', type: 'select', required: true, options: openings.map((o: any) => ({ value: o.id, label: o.title })) },
+    { key: 'first_name', label: 'First Name', required: true }, { key: 'last_name', label: 'Last Name', required: true },
+    { key: 'email', label: 'Email', required: true }, { key: 'phone', label: 'Phone' },
     { key: 'status', label: 'Status', type: 'select', options: ['applied','screening','interview','offered','hired','rejected'] },
     { key: 'notes', label: 'Notes', type: 'textarea' },
   ]
   const mut = useMutation({ mutationFn: (d: any) => dlg.item ? updateCandidate(dlg.item.id, d) : createCandidate(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-candidates'] }); toast.success('Saved') } })
-  const del = useMutation({ mutationFn: deleteCandidate, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-candidates'] }); toast.success('Deleted') } })
+  const del = useMutation({ onError: showError, mutationFn: deleteCandidate, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-candidates'] }); toast.success('Deleted') } })
   const sColor = (s: string) => s === 'hired' ? 'success' : s === 'rejected' ? 'error' : 'default'
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setDlg({ open: true })}>Add Candidate</Button></Box>
       <TableContainer component={Paper}><Table size="small">
-        <TableHead><TableRow>{['Name','Email','Phone','Status',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
+        <TableHead><TableRow>{['Name','Job opening','Email','Phone','Status',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
         <TableBody>{list.map((c: any) => (
           <TableRow key={c.id} hover>
-            <TableCell>{c.first_name} {c.last_name}</TableCell><TableCell>{c.email}</TableCell><TableCell>{formatUSPhone(c.phone) || '—'}</TableCell>
+            <TableCell>{c.first_name} {c.last_name}</TableCell><TableCell>{openingTitle(c.job_opening_id)}</TableCell><TableCell>{c.email}</TableCell><TableCell>{formatUSPhone(c.phone) || '—'}</TableCell>
             <TableCell><Chip size="small" label={c.status} color={sColor(c.status) as any} /></TableCell>
             <TableCell sx={{ whiteSpace: 'nowrap' }}><CrudEditBtn onEdit={() => setDlg({ open: true, item: c })} /><CrudDeleteBtn onDelete={() => del.mutate(c.id)} /></TableCell>
           </TableRow>
         ))}</TableBody>
       </Table></TableContainer>
-      <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Candidate' : 'Add Candidate'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutate(d)} />
+      <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Candidate' : 'Add Candidate'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
 }
@@ -2617,7 +2665,7 @@ function mkLifecycleTab(
     const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
     const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
     const mut = useMutation({ mutationFn: (d: any) => dlg.item ? updater(dlg.item.id, d) : creator(d), onSuccess: () => { qc.invalidateQueries({ queryKey: [queryKey] }); toast.success('Saved') } })
-    const del = useMutation({ mutationFn: deleter, onSuccess: () => { qc.invalidateQueries({ queryKey: [queryKey] }); toast.success('Deleted') } })
+    const del = useMutation({ onError: showError, mutationFn: deleter, onSuccess: () => { qc.invalidateQueries({ queryKey: [queryKey] }); toast.success('Deleted') } })
     return (
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setDlg({ open: true })}>Add {label}</Button></Box>
@@ -2630,29 +2678,29 @@ function mkLifecycleTab(
             </TableRow>
           ))}</TableBody>
         </Table></TableContainer>
-        <SimpleDialog open={dlg.open} title={dlg.item ? `Edit ${label}` : `Add ${label}`} fields={fields} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutate(d)} />
+        <SimpleDialog open={dlg.open} title={dlg.item ? `Edit ${label}` : `Add ${label}`} fields={fields} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
       </Box>
     )
   }
 }
 
 const AwardsTab = mkLifecycleTab('Award', 'hr-awards', () => fetchAwards(), createAward, updateAward, deleteAward,
-  [{ key: 'title', label: 'Award Name' }, { key: 'award_date', label: 'Award Date', type: 'date' }, { key: 'description', label: 'Description', type: 'textarea' }],
+  [{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'title', label: 'Award Name', required: true }, { key: 'award_date', label: 'Award Date', type: 'date', required: true }, { key: 'description', label: 'Description', type: 'textarea' }],
   [{ key: 'emp', label: 'Employee', render: (r) => r.user?.full_name ?? r.user?.email ?? r.user_id }, { key: 'title', label: 'Award' }, { key: 'award_date', label: 'Date', render: (r) => fmt(r.award_date) }]
 )
 
 const PromotionsTab = mkLifecycleTab('Promotion', 'hr-promotions', () => fetchPromotions(), createPromotion, updatePromotion, deletePromotion,
-  [{ key: 'previous_title', label: 'Previous Title' }, { key: 'new_title', label: 'New Title' }, { key: 'effective_date', label: 'Effective Date', type: 'date' }],
+  [{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'previous_title', label: 'Previous Title' }, { key: 'new_title', label: 'New Title', required: true }, { key: 'effective_date', label: 'Effective Date', type: 'date', required: true }],
   [{ key: 'emp', label: 'Employee', render: (r) => r.user?.full_name ?? r.user?.email ?? r.user_id }, { key: 'previous_title', label: 'From' }, { key: 'new_title', label: 'To' }, { key: 'effective_date', label: 'Effective', render: (r) => fmt(r.effective_date) }]
 )
 
 const ResignationsTab = mkLifecycleTab('Resignation', 'hr-resignations', () => fetchResignations(), createResignation, updateResignation, deleteResignation,
-  [{ key: 'last_working_day', label: 'Last Working Day', type: 'date' }, { key: 'reason', label: 'Reason', type: 'textarea' }, { key: 'status', label: 'Status', type: 'select', options: ['submitted','accepted','rejected','withdrawn'] }],
+  [{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'last_working_day', label: 'Last Working Day', type: 'date' }, { key: 'reason', label: 'Reason', type: 'textarea' }, { key: 'status', label: 'Status', type: 'select', options: ['submitted','accepted','rejected','withdrawn'] }],
   [{ key: 'emp', label: 'Employee', render: (r) => r.user?.full_name ?? r.user?.email ?? r.user_id }, { key: 'submitted_at', label: 'Submitted', render: (r) => fmt(r.submitted_at) }, { key: 'last_working_day', label: 'Last Day', render: (r) => fmt(r.last_working_day) }, { key: 'status', label: 'Status', render: (r) => <Chip size="small" label={r.status} /> }]
 )
 
 const TerminationsTab = mkLifecycleTab('Termination', 'hr-terminations', () => fetchTerminations(), createTermination, updateTermination, deleteTermination,
-  [{ key: 'termination_date', label: 'Date', type: 'date' }, { key: 'termination_type', label: 'Type', type: 'select', options: ['voluntary','involuntary','retirement','redundancy'] }, { key: 'reason', label: 'Reason', type: 'textarea' }],
+  [{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'termination_date', label: 'Date', type: 'date', required: true }, { key: 'termination_type', label: 'Type', type: 'select', options: ['voluntary','involuntary','retirement','redundancy'] }, { key: 'reason', label: 'Reason', type: 'textarea' }],
   [{ key: 'emp', label: 'Employee', render: (r) => r.user?.full_name ?? r.user?.email ?? r.user_id }, { key: 'termination_date', label: 'Date', render: (r) => fmt(r.termination_date) }, { key: 'termination_type', label: 'Type', render: (r) => <Chip size="small" label={r.termination_type} /> }]
 )
 
@@ -2680,11 +2728,18 @@ function PayrollSection() {
   const qc = useQueryClient()
   const { data: runsData } = useQuery({ queryKey: ['hr-payroll-runs'], queryFn: () => fetchPayrollRuns() })
   const [runDlg, setRunDlg] = useState<{ open: boolean; item?: any }>({ open: false })
+  const [runForm, setRunForm] = useState<any>({})
   const [slipRun, setSlipRun] = useState<any>(null)
 
   const runs: any[] = (runsData as any)?.items ?? (Array.isArray(runsData) ? runsData : [])
 
-  const runMut = useMutation({ mutationFn: (d: any) => runDlg.item ? updatePayrollRun(runDlg.item.id, d) : createPayrollRun(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-payroll-runs'] }); toast.success('Saved'); setRunDlg({ open: false }) } })
+  const runMut = useMutation({ onError: showError, mutationFn: (d: any) => runDlg.item?.id ? updatePayrollRun(runDlg.item.id, d) : createPayrollRun(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-payroll-runs'] }); toast.success('Saved'); setRunDlg({ open: false }) } })
+  const openRun = (item?: any) => { setRunForm(item ? { period_start: item.period_start, period_end: item.period_end, notes: item.notes ?? '' } : { period_start: '', period_end: '', notes: '' }); setRunDlg({ open: true, item }) }
+  const saveRun = () => {
+    if (!runForm.period_start || !runForm.period_end) return toast.error('Choose the period start and end')
+    if (runForm.period_end < runForm.period_start) return toast.error('The period ends before it starts')
+    runMut.mutate({ period_start: runForm.period_start, period_end: runForm.period_end, notes: runForm.notes || null })
+  }
   const processMut = useMutation({
     mutationFn: processPayrollRun,
     onSuccess: (updated: any) => {
@@ -2702,7 +2757,7 @@ function PayrollSection() {
       <Typography variant="h6" fontWeight={700} gutterBottom>Payroll</Typography>
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setRunDlg({ open: true })}>New Payroll Run</Button>
+        <Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => openRun()}>New Payroll Run</Button>
       </Box>
 
       <TableContainer component={Paper}>
@@ -2756,19 +2811,16 @@ function PayrollSection() {
       <Dialog open={runDlg.open} onClose={() => setRunDlg({ open: false })} maxWidth="xs" fullWidth>
         <DialogTitle>{runDlg.item ? 'Edit Payroll Run' : 'New Payroll Run'}</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '16px !important' }}>
-          <TextField label="Period Start" type="date" size="small" InputLabelProps={{ shrink: true }}
-            defaultValue={runDlg.item?.period_start ?? ''}
-            onChange={e => setRunDlg(p => ({ ...p, item: { ...p.item, period_start: e.target.value } }))} />
-          <TextField label="Period End" type="date" size="small" InputLabelProps={{ shrink: true }}
-            defaultValue={runDlg.item?.period_end ?? ''}
-            onChange={e => setRunDlg(p => ({ ...p, item: { ...p.item, period_end: e.target.value } }))} />
+          <TextField label="Period Start" type="date" size="small" required InputLabelProps={{ shrink: true }}
+            value={runForm.period_start ?? ''} onChange={e => setRunForm((p: any) => ({ ...p, period_start: e.target.value }))} />
+          <TextField label="Period End" type="date" size="small" required InputLabelProps={{ shrink: true }}
+            value={runForm.period_end ?? ''} onChange={e => setRunForm((p: any) => ({ ...p, period_end: e.target.value }))} />
           <TextField label="Notes" size="small" multiline rows={2}
-            defaultValue={runDlg.item?.notes ?? ''}
-            onChange={e => setRunDlg(p => ({ ...p, item: { ...p.item, notes: e.target.value } }))} />
+            value={runForm.notes ?? ''} onChange={e => setRunForm((p: any) => ({ ...p, notes: e.target.value }))} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setRunDlg({ open: false })}>Cancel</Button>
-          <Button variant="contained" onClick={() => runMut.mutate({ period_start: runDlg.item?.period_start, period_end: runDlg.item?.period_end, notes: runDlg.item?.notes })} disabled={runMut.isPending}>Save</Button>
+          <Button variant="contained" onClick={saveRun} disabled={runMut.isPending}>Save</Button>
         </DialogActions>
       </Dialog>
 
@@ -2854,8 +2906,8 @@ function MeetingsSection() {
   const [minDlg, setMinDlg] = useState<{ open: boolean; meeting?: any }>({ open: false })
   const [minText, setMinText] = useState('')
   const mut = useMutation({ mutationFn: (d: any) => dlg.item ? updateMeeting(dlg.item.id, d) : createMeeting(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-meetings'] }); toast.success('Saved') } })
-  const del = useMutation({ mutationFn: deleteMeeting, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-meetings'] }); toast.success('Deleted') } })
-  const minMut = useMutation({ mutationFn: ({ id, content }: any) => upsertMeetingMinutes(id, { content }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-meetings'] }); toast.success('Minutes saved'); setMinDlg({ open: false }) } })
+  const del = useMutation({ onError: showError, mutationFn: deleteMeeting, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-meetings'] }); toast.success('Deleted') } })
+  const minMut = useMutation({ onError: showError, mutationFn: ({ id, content }: any) => upsertMeetingMinutes(id, { content }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-meetings'] }); toast.success('Minutes saved'); setMinDlg({ open: false }) } })
   const sColor = (s: string) => s === 'completed' ? 'success' : s === 'cancelled' ? 'error' : 'default'
   return (
     <Box>
@@ -2877,8 +2929,8 @@ function MeetingsSection() {
         ))}</TableBody>
       </Table></TableContainer>
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Meeting' : 'Schedule Meeting'}
-        fields={[{ key: 'title', label: 'Title' }, { key: 'scheduled_at', label: 'Scheduled At', type: 'date' }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Status', type: 'select', options: ['scheduled','in_progress','completed','cancelled'] }, { key: 'description', label: 'Description', type: 'textarea' }]}
-        initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutate(d)} />
+        fields={[{ key: 'title', label: 'Title', required: true }, { key: 'scheduled_at', label: 'Date and time', type: 'datetime', required: true }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Status', type: 'select', options: ['scheduled','in_progress','completed','cancelled'] }, { key: 'description', label: 'Description', type: 'textarea' }]}
+        initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
       <Dialog open={minDlg.open} onClose={() => setMinDlg({ open: false })} fullWidth maxWidth="md">
         <DialogTitle>Meeting Minutes — {minDlg.meeting?.title}</DialogTitle>
         <DialogContent sx={{ pt: '16px !important' }}>
@@ -2944,27 +2996,31 @@ function DocumentsSection() {
 
   const invalidateDocs = () => qc.invalidateQueries({ queryKey: ['hr-employee-documents'] })
 
-  const docMut = useMutation({
+  const docMut = useMutation({ onError: showError,
     mutationFn: (d: any) => docDlg.item ? updateEmployeeDocument(docDlg.item.id, d) : createEmployeeDocument(d),
     onSuccess: () => { invalidateDocs(); setDocDlg({ open: false }); toast.success('Saved') }
   })
-  const docDel = useMutation({ mutationFn: deleteEmployeeDocument, onSuccess: () => { invalidateDocs(); toast.success('Deleted') } })
+  const docDel = useMutation({ onError: showError, mutationFn: deleteEmployeeDocument, onSuccess: () => { invalidateDocs(); toast.success('Deleted') } })
   const uploadMut = useMutation({
     mutationFn: ({ id, file }: { id: number; file: File }) => uploadEmployeeDocumentFile(id, file),
     onSuccess: () => { invalidateDocs(); toast.success('File uploaded') },
     onError: () => toast.error('Upload failed'),
   })
   const ctrMut = useMutation({ mutationFn: (d: any) => ctrDlg.item ? updateEmployeeContract(ctrDlg.item.id, d) : createEmployeeContract(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-employee-contracts'] }); setCtrDlg({ open: false }); toast.success('Saved') } })
-  const ctrDel = useMutation({ mutationFn: deleteEmployeeContract, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-employee-contracts'] }); toast.success('Deleted') } })
+  const ctrDel = useMutation({ onError: showError, mutationFn: deleteEmployeeContract, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-employee-contracts'] }); toast.success('Deleted') } })
   const ackMut = useMutation({ mutationFn: createAcknowledgment, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-acknowledgments'] }); setAckDlg(false); toast.success('Saved') } })
-  const catMut = useMutation({ mutationFn: () => createDocumentCategory({ name: catName }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-doc-categories'] }); setCatDlg(false); setCatName('') } })
-  const catDel = useMutation({ mutationFn: deleteDocumentCategory, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-doc-categories'] }); toast.success('Deleted') } })
-  const ctMut = useMutation({ mutationFn: () => createContractType({ name: ctName }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-contract-types'] }); setCtDlg(false); setCtName('') } })
-  const ctDel = useMutation({ mutationFn: deleteContractType, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-contract-types'] }); toast.success('Deleted') } })
+  const catMut = useMutation({ onError: showError, mutationFn: () => createDocumentCategory({ name: catName }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-doc-categories'] }); setCatDlg(false); setCatName('') } })
+  const catDel = useMutation({ onError: showError, mutationFn: deleteDocumentCategory, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-doc-categories'] }); toast.success('Deleted') } })
+  const ctMut = useMutation({ onError: showError, mutationFn: () => createContractType({ name: ctName }), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-contract-types'] }); setCtDlg(false); setCtName('') } })
+  const ctDel = useMutation({ onError: showError, mutationFn: deleteContractType, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-contract-types'] }); toast.success('Deleted') } })
 
   const openCreate = () => { setDocForm({ status: 'draft', version: '1.0', doc_type: 'document', requires_acknowledgment: false }); setDocDlg({ open: true }) }
   const openEdit = (item: any) => { setDocForm({ ...item }); setDocDlg({ open: true, item }) }
-  const saveDoc = () => docMut.mutate(docForm)
+  const saveDoc = () => {
+    if (!String(docForm.title ?? '').trim()) return toast.error('Give the document a title')
+    if (docForm.doc_type !== 'policy' && !docForm.user_id) return toast.error('Choose the employee this document belongs to')
+    docMut.mutate(docForm.doc_type === 'policy' ? { ...docForm, user_id: null } : docForm)
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -3129,8 +3185,10 @@ function DocumentsSection() {
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <SearchableSelect<number>
-                    label="Employee"
-                    value={docForm.user_id ?? ''}
+                    label={docForm.doc_type === 'policy' ? 'Employee (not needed for a company policy)' : 'Employee'}
+                    required={docForm.doc_type !== 'policy'}
+                    disabled={docForm.doc_type === 'policy'}
+                    value={docForm.doc_type === 'policy' ? '' : docForm.user_id ?? ''}
                     options={employees.map((employee: any) => ({
                       value: employee.id,
                       label: employee.full_name || employee.email,
@@ -3156,8 +3214,8 @@ function DocumentsSection() {
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Status</InputLabel>
-                    <Select value={docForm.status ?? 'draft'} label="Status" onChange={e => setDocForm((f: any) => ({ ...f, status: e.target.value }))}>
+                    <InputLabel id="doc-status-label">Status</InputLabel>
+                    <Select labelId="doc-status-label" value={docForm.status ?? 'draft'} label="Status" onChange={e => setDocForm((f: any) => ({ ...f, status: e.target.value }))}>
                       <MenuItem value="draft">Draft</MenuItem>
                       <MenuItem value="published">Published</MenuItem>
                       <MenuItem value="expired">Expired</MenuItem>
@@ -3166,9 +3224,10 @@ function DocumentsSection() {
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Type</InputLabel>
-                    <Select value={docForm.doc_type ?? 'document'} label="Type" onChange={e => setDocForm((f: any) => ({ ...f, doc_type: e.target.value }))}>
+                    <InputLabel id="doc-type-label">Type</InputLabel>
+                    <Select labelId="doc-type-label" value={docForm.doc_type ?? 'document'} label="Type" onChange={e => setDocForm((f: any) => ({ ...f, doc_type: e.target.value }))}>
                       <MenuItem value="document">Document</MenuItem>
+                      <MenuItem value="policy">Company policy (everyone)</MenuItem>
                       <MenuItem value="template">Template</MenuItem>
                     </Select>
                   </FormControl>
@@ -3180,8 +3239,9 @@ function DocumentsSection() {
                   <TextField fullWidth size="small" label="Description" multiline rows={2} value={docForm.description ?? ''} onChange={e => setDocForm((f: any) => ({ ...f, description: e.target.value }))} />
                 </Grid>
                 <Grid item xs={12}>
-                  <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }}>Document Content (editor)</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: 'block' }} id="doc-content-label">Document Content (editor)</Typography>
                   <TextField
+                    inputProps={{ 'aria-labelledby': 'doc-content-label' }}
                     fullWidth multiline rows={10} size="small"
                     placeholder="Write your document content here…"
                     value={docForm.content ?? ''}
@@ -3192,8 +3252,8 @@ function DocumentsSection() {
                 <Grid item xs={12}>
                   <FormControl fullWidth size="small">
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="caption">Requires Acknowledgment</Typography>
-                      <Select value={docForm.requires_acknowledgment ? 'yes' : 'no'} size="small" sx={{ minWidth: 80 }}
+                      <Typography variant="caption" id="doc-ack-label">Requires Acknowledgment</Typography>
+                      <Select labelId="doc-ack-label" inputProps={{ 'aria-labelledby': 'doc-ack-label' }} value={docForm.requires_acknowledgment ? 'yes' : 'no'} size="small" sx={{ minWidth: 80 }}
                         onChange={e => setDocForm((f: any) => ({ ...f, requires_acknowledgment: e.target.value === 'yes' }))}>
                         <MenuItem value="no">No</MenuItem>
                         <MenuItem value="yes">Yes</MenuItem>
@@ -3263,8 +3323,8 @@ function DocumentsSection() {
             ))}</TableBody>
           </Table></TableContainer>
           <SimpleDialog open={ctrDlg.open} title={ctrDlg.item ? 'Edit Contract' : 'New Contract'}
-            fields={[{ key: 'title', label: 'Title' }, { key: 'start_date', label: 'Start Date', type: 'date' }, { key: 'end_date', label: 'End Date', type: 'date' }, { key: 'status', label: 'Status', type: 'select', options: ['draft','active','expired','terminated'] }, { key: 'notes', label: 'Notes', type: 'textarea' }]}
-            initial={ctrDlg.item ?? {}} onClose={() => setCtrDlg({ open: false })} onSave={d => ctrMut.mutate(d)} />
+            fields={[{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'title', label: 'Title', required: true }, { key: 'contract_type_id', label: 'Contract type', type: 'select', options: ctypes.map((c: any) => ({ value: c.id, label: c.name })) }, { key: 'start_date', label: 'Start Date', type: 'date' }, { key: 'end_date', label: 'End Date', type: 'date' }, { key: 'status', label: 'Status', type: 'select', options: ['draft','active','expired','terminated'] }, { key: 'notes', label: 'Notes', type: 'textarea' }]}
+            initial={ctrDlg.item ?? {}} onClose={() => setCtrDlg({ open: false })} onSave={d => ctrMut.mutateAsync(d)} />
         </Box>
       )}
 
@@ -3281,8 +3341,12 @@ function DocumentsSection() {
             ))}</TableBody>
           </Table></TableContainer>
           <SimpleDialog open={ackDlg} title="Record Acknowledgment"
-            fields={[{ key: 'document_id', label: 'Document ID', type: 'number' }, { key: 'notes', label: 'Notes', type: 'textarea' }]}
-            initial={{}} onClose={() => setAckDlg(false)} onSave={d => ackMut.mutate(d)} />
+            fields={[
+              { key: 'user_id', label: 'Employee', type: 'employee', required: true }, 
+              { key: 'document_id', label: 'Document', type: 'select', required: true, options: docs.map((d: any) => ({ value: d.id, label: `${d.title}${d.doc_type === 'policy' ? ' (company policy)' : d.user?.full_name ? ` - ${d.user.full_name}` : ''}` })) },
+              { key: 'notes', label: 'Notes', type: 'textarea' },
+            ]}
+            initial={{}} onClose={() => setAckDlg(false)} onSave={d => ackMut.mutateAsync(d)} />
         </Box>
       )}
 
