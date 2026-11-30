@@ -364,6 +364,8 @@ export interface RegisterDay {
   needs_review: boolean
   note: string | null
   event_count: number
+  /** Work on a weekend or holiday: counted, and paid once HR approves it. */
+  off_day?: 'weekend' | 'holiday' | null
 }
 
 export interface RegisterTotals {

@@ -829,7 +829,7 @@ def list_candidates(
         q = q.filter(Candidate.status == status)
     total = q.count()
     items = q.order_by(desc(Candidate.applied_at)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [CandidateResponse.model_validate(i) for i in items]}
 
 
 @router.post("/candidates", response_model=CandidateResponse, status_code=201)
@@ -1016,7 +1016,7 @@ def list_awards(
         q = q.filter(EmployeeAward.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeeAward.award_date)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeeAwardResponse.model_validate(i) for i in items]}
 
 
 @router.post("/awards", response_model=EmployeeAwardResponse, status_code=201)
@@ -1083,7 +1083,7 @@ def list_promotions(
         q = q.filter(EmployeePromotion.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeePromotion.effective_date)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeePromotionResponse.model_validate(i) for i in items]}
 
 
 @router.post("/promotions", response_model=EmployeePromotionResponse, status_code=201)
@@ -1150,7 +1150,7 @@ def list_resignations(
         q = q.filter(EmployeeResignation.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeeResignation.submitted_at)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeeResignationResponse.model_validate(i) for i in items]}
 
 
 @router.post("/resignations", response_model=EmployeeResignationResponse, status_code=201)
@@ -1217,7 +1217,7 @@ def list_terminations(
         q = q.filter(EmployeeTermination.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeeTermination.termination_date)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeeTerminationResponse.model_validate(i) for i in items]}
 
 
 @router.post("/terminations", response_model=EmployeeTerminationResponse, status_code=201)
@@ -1378,7 +1378,7 @@ def list_payroll_runs(
     )
     total = q.count()
     items = q.order_by(desc(PayrollRun.period_start)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [PayrollRunResponse.model_validate(i) for i in items]}
 
 
 @router.post("/payroll-runs", response_model=PayrollRunResponse, status_code=201)
@@ -1466,6 +1466,10 @@ def process_payroll_run(
             Timesheet.work_date >= run.period_start,
             Timesheet.work_date <= run.period_end,
             Timesheet.source == "attendance",
+            # A day HR rejected is not paid, and work on a weekend or holiday
+            # is paid only once HR has approved it.
+            Timesheet.status != TimesheetStatus.REJECTED,
+            or_(Timesheet.needs_approval.is_(False), Timesheet.status == TimesheetStatus.APPROVED),
         ).all()
 
         if not timesheets:
@@ -1576,7 +1580,7 @@ def list_meetings(
         q = q.filter(Meeting.status == status)
     total = q.count()
     items = q.order_by(desc(Meeting.scheduled_at)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [MeetingResponse.model_validate(i) for i in items]}
 
 
 @router.post("/meetings", response_model=MeetingResponse, status_code=201)
@@ -1900,7 +1904,7 @@ def list_employee_documents(
         ).count(),
         "needs_acknowledgment": all_docs.filter(EmployeeDocument.requires_acknowledgment == True).count(),
     }
-    return {"total": total, "items": items, "kpi": kpi}
+    return {"total": total, "items": [EmployeeDocumentResponse.model_validate(i) for i in items], "kpi": kpi}
 
 
 @router.post("/employee-documents", response_model=EmployeeDocumentResponse, status_code=201)
@@ -2018,7 +2022,7 @@ def list_employee_contracts(
         q = q.filter(EmployeeContract.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeeContract.created_at)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeeContractResponse.model_validate(i) for i in items]}
 
 
 @router.post("/employee-contracts", response_model=EmployeeContractResponse, status_code=201)
@@ -2079,7 +2083,7 @@ def list_acknowledgments(
         q = q.filter(EmployeeAcknowledgment.user_id == user_id)
     total = q.count()
     items = q.order_by(desc(EmployeeAcknowledgment.acknowledged_at)).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [EmployeeAcknowledgmentResponse.model_validate(i) for i in items]}
 
 
 @router.post("/acknowledgments", response_model=EmployeeAcknowledgmentResponse, status_code=201)
@@ -2198,12 +2202,17 @@ def generate_timesheets(
     ).order_by(PayrollConfig.effective_from.asc()).all():
         payroll_configs[config.user_id] = config      # latest effective wins
 
+    # Only the rows generated from attendance. A task an employee logged
+    # themselves on the same day is a separate row: it used to be found here
+    # and make the generator skip the day, so that day's attendance - and its
+    # pay - was never written.
     existing_rows = {
         (t.user_id, t.work_date): t
         for t in db.query(Timesheet).filter(
             Timesheet.user_id.in_(employee_ids or [0]),
             Timesheet.work_date >= month_start,
             Timesheet.work_date <= month_end,
+            Timesheet.source == "attendance",
         ).all()
     }
 
@@ -2259,6 +2268,8 @@ def generate_timesheets(
                 early_departure_minutes=verdict.early_departure_minutes,
                 policy_deduction=deduction,
                 deduction_reason=reason,
+                # Work on a weekend or holiday is paid once HR approves it.
+                needs_approval=bool(verdict.off_day),
             )
 
             existing = existing_rows.get((emp.id, verdict.day))
@@ -2271,11 +2282,16 @@ def generate_timesheets(
                     continue
                 for key, value in row_data.items():
                     setattr(existing, key, value)
+                if verdict.off_day and existing.status == TimesheetStatus.DRAFT:
+                    existing.status = TimesheetStatus.SUBMITTED
+                    existing.submitted_at = datetime.utcnow()
                 updated += 1
             else:
                 db.add(Timesheet(
                     user_id=emp.id, work_date=verdict.day, source="attendance",
-                    status=TimesheetStatus.DRAFT, **row_data,
+                    status=TimesheetStatus.SUBMITTED if verdict.off_day else TimesheetStatus.DRAFT,
+                    submitted_at=datetime.utcnow() if verdict.off_day else None,
+                    **row_data,
                 ))
                 created += 1
 
@@ -2289,23 +2305,51 @@ def list_timesheets(
     date_from: Optional[date] = None,
     date_to: Optional[date] = None,
     status: Optional[TimesheetStatus] = None,
-    skip: int = 0,
-    limit: int = 100,
+    # Only the weekend and holiday work still waiting for HR.
+    awaiting_approval: bool = False,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_hr),
 ):
-    q = _timesheet_query(db)
+    filters = []
     if user_id:
-        q = q.filter(Timesheet.user_id == user_id)
+        filters.append(Timesheet.user_id == user_id)
     if date_from:
-        q = q.filter(Timesheet.work_date >= date_from)
+        filters.append(Timesheet.work_date >= date_from)
     if date_to:
-        q = q.filter(Timesheet.work_date <= date_to)
+        filters.append(Timesheet.work_date <= date_to)
     if status:
-        q = q.filter(Timesheet.status == status)
+        filters.append(Timesheet.status == status)
+    waiting = and_(Timesheet.needs_approval.is_(True), Timesheet.status == TimesheetStatus.SUBMITTED)
+    q = _timesheet_query(db).filter(*filters, *((waiting,) if awaiting_approval else ()))
     total = q.count()
-    items = q.order_by(desc(Timesheet.work_date)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    items = q.order_by(desc(Timesheet.work_date), Timesheet.id).offset(skip).limit(limit).all()
+
+    # The whole filtered range, not just this page: a month is often more rows
+    # than one page, and its totals used to be added up from the first page.
+    # "paid" is what payroll pays: no rejected day, and work on a weekend or
+    # holiday only once HR has approved it.
+    paid = and_(
+        Timesheet.status != TimesheetStatus.REJECTED,
+        or_(Timesheet.needs_approval.is_(False), Timesheet.status == TimesheetStatus.APPROVED),
+    )
+    attendance = Timesheet.source == "attendance"
+    from sqlalchemy import case
+    row = db.query(
+        func.count(case((and_(attendance, Timesheet.day_status == DayStatus.FULL_DAY), 1))),
+        func.count(case((and_(attendance, Timesheet.day_status == DayStatus.HALF_DAY), 1))),
+        func.count(case((and_(attendance, Timesheet.day_status == DayStatus.EARLY_LEAVE), 1))),
+        func.count(case((and_(attendance, Timesheet.day_status == DayStatus.ABSENT), 1))),
+        func.coalesce(func.sum(func.coalesce(Timesheet.hours_worked, Timesheet.hours)), 0),
+        func.coalesce(func.sum(case((and_(attendance, paid), Timesheet.daily_wage_earned), else_=0)), 0),
+        func.count(case((waiting, 1))),
+    ).filter(*filters).one()
+    summary = {
+        "full_days": row[0], "half_days": row[1], "early_leave": row[2], "absent": row[3],
+        "hours": round(float(row[4] or 0), 2), "paid_wages": round(float(row[5] or 0), 2), "awaiting_approval": row[6],
+    }
+    return {"total": total, "items": [TimesheetResponse.model_validate(i) for i in items], "summary": summary}
 
 
 @router.post("/timesheets", response_model=TimesheetResponse, status_code=201)
@@ -2390,7 +2434,7 @@ def list_my_timesheets(
         q = q.filter(Timesheet.status == status)
     total = q.count()
     items = q.order_by(desc(Timesheet.work_date)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [TimesheetResponse.model_validate(i) for i in items]}
 
 
 class TimesheetDispute(BaseModel):
@@ -2546,7 +2590,7 @@ def list_employee_submissions(
         q = q.filter(Timesheet.work_date <= date_to)
     total = q.count()
     items = q.order_by(desc(Timesheet.submitted_at)).offset(skip).limit(limit).all()
-    return {"total": total, "items": items}
+    return {"total": total, "items": [TimesheetResponse.model_validate(i) for i in items]}
 
 
 @router.post("/employee-submissions/{ts_id}/review", response_model=TimesheetResponse)

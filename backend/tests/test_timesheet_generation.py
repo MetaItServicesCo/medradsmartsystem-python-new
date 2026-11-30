@@ -285,10 +285,11 @@ db.add(Timesheet(user_id=emp.id, work_date=date(2026, 10, 8), hours=8, hours_wor
 db.commit()
 run(db)
 written = rows(db, emp)
+own = db.query(Timesheet).filter(Timesheet.user_id == emp.id, Timesheet.work_date == date(2026, 10, 6),
+                                 Timesheet.source == "manual").one()
 ok("an employee's own manual entry survives",
-   written["2026-10-06"].hours_worked == 3 and written["2026-10-06"].source == "manual",
-   "{} {}".format(written["2026-10-06"].hours_worked, written["2026-10-06"].source))
-ok("  and keeps its title", written["2026-10-06"].task_title == "Wrote the report")
+   own.hours_worked == 3 and own.status == TimesheetStatus.SUBMITTED, "{} {}".format(own.hours_worked, own.status))
+ok("  and keeps its title", own.task_title == "Wrote the report")
 ok("an approved row is not rewritten", written["2026-10-07"].hours_worked == 8)
 ok("  and stays approved", written["2026-10-07"].status == TimesheetStatus.APPROVED)
 ok("a rejected row is not rewritten either", written["2026-10-08"].hours_worked == 8)
@@ -353,6 +354,88 @@ ok("five hours clears a four hour policy",
    written["2026-10-05"].day_status.value)
 ok("  and the assigned policy is the one recorded",
    written["2026-10-05"].policy_id == short_policy.id)
+
+print()
+print("Work on a weekend or holiday waits for HR, then is paid")
+print("-" * 72)
+from app.api.v1.endpoints.hr import process_payroll_run  # noqa: E402
+from app.models.hr import PayrollRun, Payslip, TimesheetStatus  # noqa: E402
+
+db = fresh()
+karachi_policy(db)
+emp = add_employee(db, 9, enrolled_on=datetime(2026, 9, 1))
+db.add(PayrollConfig(user_id=emp.id, hourly_rate=20, effective_from=date(2026, 1, 1)))
+db.add(Holiday(name="National day", date=date(2026, 10, 22)))
+db.commit()
+for utc in ("2026-10-05", "2026-10-06", "2026-10-24", "2026-10-22"):   # Mon, Tue, Sat, holiday (Thu)
+    scan(db, emp, utc + "T04:00:00", AttendanceEventType.CHECK_IN)
+    scan(db, emp, utc + "T12:30:00", AttendanceEventType.CHECK_OUT)
+run(db)
+written = rows(db, emp)
+saturday, holiday = written["2026-10-24"], written["2026-10-22"]
+ok("the Saturday worked is written, waiting for HR",
+   saturday.needs_approval and saturday.status == TimesheetStatus.SUBMITTED and saturday.hours_worked == 8.5
+   and saturday.daily_wage_earned == 160 and "weekend" in (saturday.deduction_reason or ""),
+   str((saturday.needs_approval, saturday.status, saturday.hours_worked, saturday.daily_wage_earned)))
+ok("  the holiday worked too", holiday.needs_approval and holiday.status == TimesheetStatus.SUBMITTED,
+   str((holiday.needs_approval, holiday.status)))
+ok("  the Sunday not worked is not written", "2026-10-25" not in written)
+ok("  a weekday is not held", not written["2026-10-05"].needs_approval and written["2026-10-05"].status == TimesheetStatus.DRAFT)
+run(db)
+ok("  generating again keeps it waiting", rows(db, emp)["2026-10-24"].status == TimesheetStatus.SUBMITTED)
+
+payroll = PayrollRun(period_start=date(2026, 10, 1), period_end=date(2026, 10, 31))
+db.add(payroll)
+db.commit()
+
+
+def paid():
+    process_payroll_run(payroll.id, db=db, current_user=ADMIN)
+    slip = db.query(Payslip).filter(Payslip.payroll_run_id == payroll.id, Payslip.user_id == emp.id).first()
+    return float(slip.gross_pay) if slip else 0.0
+
+
+weekdays_pay = sum(row.daily_wage_earned or 0 for day, row in rows(db, emp).items() if not row.needs_approval)
+ok("payroll pays the weekdays and holds the weekend and holiday", round(paid(), 2) == round(weekdays_pay, 2),
+   str((paid(), weekdays_pay)))
+saturday = rows(db, emp)["2026-10-24"]
+saturday.status = TimesheetStatus.APPROVED
+db.commit()
+ok("  once HR approves the Saturday, it is paid", round(paid(), 2) == round(weekdays_pay + 160, 2), str(paid()))
+monday = rows(db, emp)["2026-10-05"]
+monday_wage = monday.daily_wage_earned
+monday.status = TimesheetStatus.REJECTED
+db.commit()
+ok("a day HR rejected is not paid", round(paid(), 2) == round(weekdays_pay + 160 - monday_wage, 2), str(paid()))
+run(db)
+ok("  and generating again does not undo HR's decisions",
+   rows(db, emp)["2026-10-24"].status == TimesheetStatus.APPROVED and rows(db, emp)["2026-10-05"].status == TimesheetStatus.REJECTED)
+
+print()
+print("A task the employee logged does not cost them the day")
+print("-" * 72)
+db = fresh()
+karachi_policy(db)
+emp = add_employee(db, 11, enrolled_on=datetime(2026, 9, 1))
+db.add(PayrollConfig(user_id=emp.id, hourly_rate=20, effective_from=date(2026, 1, 1)))
+db.add(Timesheet(user_id=emp.id, work_date=date(2026, 10, 7), hours=3, source="manual", task_title="PM visit",
+                 status=TimesheetStatus.SUBMITTED))
+db.commit()
+scan(db, emp, "2026-10-07T04:00:00", AttendanceEventType.CHECK_IN)
+scan(db, emp, "2026-10-07T12:30:00", AttendanceEventType.CHECK_OUT)
+run(db)
+same_day = db.query(Timesheet).filter(Timesheet.user_id == emp.id, Timesheet.work_date == date(2026, 10, 7)).all()
+attendance_row = next((r for r in same_day if r.source == "attendance"), None)
+manual_row = next((r for r in same_day if r.source == "manual"), None)
+ok("the attendance row is written beside the employee's own task", attendance_row is not None
+   and attendance_row.day_status == DayStatus.FULL_DAY and attendance_row.daily_wage_earned == 160,
+   str([(r.source, r.day_status, r.daily_wage_earned) for r in same_day]))
+ok("  and the task is left as the employee wrote it", manual_row is not None and manual_row.hours == 3
+   and manual_row.status == TimesheetStatus.SUBMITTED and manual_row.day_status is None)
+run(db)
+ok("  generating again does not add a second attendance row",
+   db.query(Timesheet).filter(Timesheet.user_id == emp.id, Timesheet.work_date == date(2026, 10, 7),
+                              Timesheet.source == "attendance").count() == 1)
 
 print()
 print("=" * 72)

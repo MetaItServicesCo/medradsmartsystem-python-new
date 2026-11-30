@@ -967,6 +967,7 @@ class TimesheetResponse(BaseModel):
     reviewed_by_id: Optional[int]
     reviewed_at: Optional[datetime]
     review_notes: Optional[str]
+    needs_approval: bool = False
     created_at: datetime
     updated_at: datetime
     user: Optional[UserMini] = None

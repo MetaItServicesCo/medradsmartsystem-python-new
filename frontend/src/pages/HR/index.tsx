@@ -1,11 +1,12 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
+import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedNumber } from '@/components/motion'
 import {
   Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
   Dialog, DialogActions, DialogContent, DialogTitle, Divider,
   FormControl, Grid, IconButton, InputAdornment, InputLabel, List, MenuItem,
-  Paper, Select, Tab, Table, TableBody, TableCell, TableContainer,
+  Paper, Select, Tab, Table, TableBody, TableCell, TableContainer, TablePagination,
   TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -287,7 +288,7 @@ function CalendarSection() {
     setViewDate(d)
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localIsoDate()
 
   // Build calendar grid for month view
   const firstDay = new Date(year, month, 1).getDay()
@@ -306,7 +307,7 @@ function CalendarSection() {
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart)
     d.setDate(weekStart.getDate() + i)
-    return d.toISOString().slice(0, 10)
+    return localIsoDate(d)
   })
 
   const titleStr = view === 'month'
@@ -421,9 +422,9 @@ function CalendarSection() {
       {/* Day view */}
       {view === 'day' && (
         <Paper variant="outlined" sx={{ p: 2 }}>
-          {eventsForDate(viewDate.toISOString().slice(0, 10)).length === 0
+          {eventsForDate(localIsoDate(viewDate)).length === 0
             ? <Typography color="text.secondary">No events this day</Typography>
-            : eventsForDate(viewDate.toISOString().slice(0, 10)).map(e => (
+            : eventsForDate(localIsoDate(viewDate)).map(e => (
               <Box key={e.id} sx={{ p: 1.5, mb: 1, bgcolor: e.color, color: 'white', borderRadius: 1 }}>
                 <Typography variant="body2" fontWeight={700}>{e.label}</Typography>
                 <Typography variant="caption">{e.type}</Typography>
@@ -448,7 +449,7 @@ const currencySymbol = (code: string | null | undefined) => {
   return CURRENCIES.find(c => c.code === code)?.symbol ?? code
 }
 
-const EMPTY_WAGE_FORM = { currency: 'USD', base_salary: '', hourly_rate: '', tax_percentage: '', pay_frequency: 'monthly', effective_from: new Date().toISOString().slice(0, 10) }
+const EMPTY_WAGE_FORM = { currency: 'USD', base_salary: '', hourly_rate: '', tax_percentage: '', pay_frequency: 'monthly', effective_from: localIsoDate() }
 
 function EmployeesSection() {
   const qc = useQueryClient()
@@ -736,7 +737,7 @@ function AnnouncementsTab() {
   })
   const del = useMutation({ mutationFn: deleteAnnouncement, onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-announcements'] }); toast.success('Deleted') } })
   const list: any[] = Array.isArray(announcements) ? announcements : (announcements as any).items ?? []
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localIsoDate()
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
@@ -1180,8 +1181,8 @@ function EmployeeAttendanceSheetTab() {
               </Typography>
               <Typography variant="body2" sx={{ color: '#92400E', mt: 0.5 }}>
                 Nothing was captured, which is not the same as having been marked absent.
-                Days before they were enrolled, weekends, and shifts still in progress
-                are not listed at all.
+                Days before they were enrolled, weekends nobody worked, and shifts still in
+                progress are not listed at all. Weekend and holiday work is paid once HR approves it.
               </Typography>
             </Paper>
           )}
@@ -1238,7 +1239,12 @@ function EmployeeAttendanceSheetTab() {
                               <Chip label="review" size="small" color="warning" variant="outlined" />
                             </Tooltip>
                           )}
-                          {row.note && (
+                          {row.off_day && (
+                            <Tooltip title={row.note || 'Paid once HR approves it'}>
+                              <Chip label={row.off_day === 'holiday' ? 'holiday work' : 'weekend work'} size="small" color="warning" variant="outlined" />
+                            </Tooltip>
+                          )}
+                          {row.note && !row.off_day && (
                             <Tooltip title={row.note}>
                               <Chip label="check this" size="small" color="info" variant="outlined" />
                             </Tooltip>
@@ -1501,7 +1507,7 @@ function PolicyAssignmentsTab() {
   const globalPolicy = policies.find((p: any) => p.is_default)
 
   const [dlg, setDlg] = useState(false)
-  const [form, setForm] = useState<any>({ user_id: '', policy_id: '', effective_from: new Date().toISOString().slice(0, 10) })
+  const [form, setForm] = useState<any>({ user_id: '', policy_id: '', effective_from: localIsoDate() })
 
   const mut = useMutation({
     mutationFn: (d: any) => createEmployeePolicyAssignment(d),
@@ -1525,7 +1531,7 @@ function PolicyAssignmentsTab() {
         </Box>
       )}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => { setForm({ user_id: '', policy_id: '', effective_from: new Date().toISOString().slice(0, 10) }); setDlg(true) }}>Assign Policy</Button>
+        <Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => { setForm({ user_id: '', policy_id: '', effective_from: localIsoDate() }); setDlg(true) }}>Assign Policy</Button>
       </Box>
       <TableContainer component={Paper}>
         <Table size="small">
@@ -1567,7 +1573,7 @@ function PolicyAssignmentsTab() {
                           <IconButton size="small" sx={{ color: 'error.main' }} onClick={() => del.mutate(a.id)}><DeleteIcon fontSize="small" /></IconButton>
                         </Tooltip>
                       : <Button size="small" variant="outlined" sx={{ fontSize: 11 }}
-                          onClick={() => { setForm({ user_id: emp.id, policy_id: '', effective_from: new Date().toISOString().slice(0, 10) }); setDlg(true) }}>
+                          onClick={() => { setForm({ user_id: emp.id, policy_id: '', effective_from: localIsoDate() }); setDlg(true) }}>
                           Override
                         </Button>}
                   </TableCell>
@@ -2232,13 +2238,25 @@ function AttendanceTimesheetsTab() {
   const [filterMonth, setFilterMonth] = useState(now.getMonth() + 1)
 
   const dateFrom = `${filterYear}-${String(filterMonth).padStart(2,'0')}-01`
-  const dateTo   = new Date(filterYear, filterMonth, 0).toISOString().slice(0,10)
+  const dateTo   = localIsoDate(new Date(filterYear, filterMonth, 0))
 
+  // A month is often more rows than one page: the table pages through them,
+  // and the totals come from the server for the whole month.
+  const TS_PAGE_SIZE = 100
+  const [tsPage, setTsPage] = useState(0)
+  // Just the weekend and holiday work still waiting for HR.
+  const [onlyAwaiting, setOnlyAwaiting] = useState(false)
+  useEffect(() => { setTsPage(0) }, [filterYear, filterMonth, onlyAwaiting])
   const { data: tsData, isLoading } = useQuery({
-    queryKey: ['hr-timesheets', filterYear, filterMonth],
-    queryFn: () => fetchTimesheets({ date_from: dateFrom, date_to: dateTo, limit: 500 }),
+    queryKey: ['hr-timesheets', filterYear, filterMonth, tsPage, onlyAwaiting],
+    queryFn: () => fetchTimesheets({
+      date_from: dateFrom, date_to: dateTo, skip: tsPage * TS_PAGE_SIZE, limit: TS_PAGE_SIZE,
+      ...(onlyAwaiting ? { awaiting_approval: true } : {}),
+    }),
   })
   const list: any[] = (tsData as any)?.items ?? (Array.isArray(tsData) ? tsData : [])
+  const tsTotal: number = (tsData as any)?.total ?? list.length
+  const tsSummary = (tsData as any)?.summary
 
   // Manual add/edit dialog
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
@@ -2276,12 +2294,15 @@ function AttendanceTimesheetsTab() {
   const reviewColor = (s: string) => s === 'approved' ? 'success' : s === 'rejected' ? 'error' : s === 'submitted' ? 'warning' : 'default'
 
   // Monthly totals
-  const totalWage    = list.reduce((s, t) => s + (t.daily_wage_earned ?? 0), 0)
-  const totalHours   = list.reduce((s, t) => s + (t.hours_worked ?? t.hours ?? 0), 0)
-  const fullDays     = list.filter(t => t.day_status === 'full_day').length
-  const halfDays     = list.filter(t => t.day_status === 'half_day').length
-  const earlyLeaves  = list.filter(t => t.day_status === 'early_leave').length
-  const absences     = list.filter(t => t.day_status === 'absent').length
+  // The whole month, from the server. "Earned" is what payroll pays: not a
+  // rejected day, and weekend or holiday work only once HR approves it.
+  const totalWage    = Number(tsSummary?.paid_wages ?? 0)
+  const awaiting     = Number(tsSummary?.awaiting_approval ?? 0)
+  const totalHours   = Number(tsSummary?.hours ?? 0)
+  const fullDays     = Number(tsSummary?.full_days ?? 0)
+  const halfDays     = Number(tsSummary?.half_days ?? 0)
+  const earlyLeaves  = Number(tsSummary?.early_leave ?? 0)
+  const absences     = Number(tsSummary?.absent ?? 0)
 
   return (
     <Box>
@@ -2321,6 +2342,16 @@ function AttendanceTimesheetsTab() {
             <Chip size="small" label={`✗ ${absences} Absent`} color="error" />
             <Chip size="small" label={`${totalHours.toFixed(1)}h total`} sx={{ bgcolor: 'primary.main', color: 'white' }} />
             <Chip size="small" label={`$${totalWage.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} earned`} sx={{ bgcolor: 'secondary.main', color: 'white' }} />
+            {(awaiting > 0 || onlyAwaiting) && (
+              <Chip
+                size="small"
+                color="warning"
+                variant={onlyAwaiting ? 'filled' : 'outlined'}
+                label={onlyAwaiting ? `Showing ${awaiting} that need approval · show all` : `${awaiting} need approval`}
+                onClick={() => setOnlyAwaiting(value => !value)}
+                aria-pressed={onlyAwaiting}
+              />
+            )}
           </Box>
         )}
       </Box>
@@ -2335,10 +2366,11 @@ function AttendanceTimesheetsTab() {
               {list.length === 0
                 ? <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4 }}>No timesheet records for this month. Use "Generate from Attendance" to auto-populate.</TableCell></TableRow>
                 : list.map((ts: any, i: number) => {
+                  const rowNumber = tsPage * TS_PAGE_SIZE + i + 1
                   const ds = DAY_STATUS_META[ts.day_status] ?? { label: ts.day_status ?? '—', color: 'default' }
                   return (
                     <TableRow key={ts.id} hover>
-                      <TableCell>{i + 1}</TableCell>
+                      <TableCell>{rowNumber}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: 'linear-gradient(135deg,#7161D8,#F05D92)' }}>
@@ -2367,7 +2399,13 @@ function AttendanceTimesheetsTab() {
                           : '—'}
                       </TableCell>
                       <TableCell>
-                        <Chip size="small" label={ts.status} color={reviewColor(ts.status) as any} />
+                        {ts.needs_approval && ts.status === 'submitted'
+                          ? (
+                            <Tooltip title={ts.deduction_reason || 'Work on a weekend or holiday is paid once approved'}>
+                              <Chip size="small" label="Needs approval" color="warning" />
+                            </Tooltip>
+                          )
+                          : <Chip size="small" label={ts.status} color={reviewColor(ts.status) as any} />}
                       </TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>
                         <Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(ts)}><EditIcon fontSize="small" /></IconButton></Tooltip>
@@ -2384,6 +2422,16 @@ function AttendanceTimesheetsTab() {
                 })}
             </TableBody>
           </Table>
+          {tsTotal > TS_PAGE_SIZE && (
+            <TablePagination
+              component="div"
+              count={tsTotal}
+              page={tsPage}
+              onPageChange={(_, page) => setTsPage(page)}
+              rowsPerPage={TS_PAGE_SIZE}
+              rowsPerPageOptions={[TS_PAGE_SIZE]}
+            />
+          )}
         </TableContainer>
       )}
 

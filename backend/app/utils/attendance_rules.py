@@ -255,6 +255,13 @@ ATTENDED_STATUSES = frozenset({FULL_DAY, EARLY_LEAVE, HALF_DAY})
 MAX_SHIFT = timedelta(hours=16)
 
 NO_CHECK_OUT_NOTE = "No check-out recorded; hours could not be verified"
+# Work on a day off counts its hours, and is paid once HR approves it.
+WEEKEND = "weekend"
+HOLIDAY_WORK = "holiday"
+OFF_DAY_NOTES = {
+    WEEKEND: "Worked on a weekend; HR approves before it is paid",
+    HOLIDAY_WORK: "Worked on a holiday; HR approves before it is paid",
+}
 
 
 @dataclass(frozen=True)
@@ -274,6 +281,8 @@ class DayVerdict:
     event_count: int
     needs_review: bool
     note: Optional[str]
+    # "weekend" or "holiday" when this is work on a day off, held for HR approval.
+    off_day: Optional[str] = None
 
     @property
     def attended(self) -> bool:
@@ -357,8 +366,6 @@ def classify_range(
     late_run = 0
 
     for day in ordered:
-        if day.weekday() in weekend_weekdays:
-            continue
         if day > today:
             continue
         if enrolled_from and day < enrolled_from:
@@ -371,9 +378,18 @@ def classify_range(
         check_out = own_out or borrowed_out
         attended = check_in is not None or check_out is not None
 
+        # A weekend or holiday is a day off, unless someone worked it: then it
+        # counts its hours like any day, held for HR to approve before pay.
+        off_day: Optional[str] = None
+        if day.weekday() in weekend_weekdays:
+            if not attended:
+                continue
+            off_day = WEEKEND
         if day in holidays:
-            verdicts.append(_plain(day, HOLIDAY, day_events))
-            continue
+            if not attended:
+                verdicts.append(_plain(day, HOLIDAY, day_events))
+                continue
+            off_day = HOLIDAY_WORK
         if day in leave_days:
             verdicts.append(_plain(day, ON_LEAVE, day_events))
             continue
@@ -427,9 +443,16 @@ def classify_range(
         is_late, late_minutes = _lateness(check_in_local, shift_start_minutes,
                                           policy.late_grace_minutes)
         is_early, early_minutes = _early_departure(check_out, policy)
+        if off_day:
+            # No shift on a day off: nobody is late or early, and the late run
+            # carries on untouched to the next working day.
+            is_late, late_minutes, is_early, early_minutes = False, 0.0, False, 0.0
+            note = "; ".join(n for n in (note, OFF_DAY_NOTES[off_day]) if n)
 
         late_strike = False
-        if is_late:
+        if off_day:
+            pass
+        elif is_late:
             late_run += 1
             if late_run >= policy.consecutive_late_limit and policy.late_strike_action != "none":
                 late_strike = True
@@ -464,6 +487,7 @@ def classify_range(
                 for e in day_events
             ),
             note=note,
+            off_day=off_day,
         ))
 
     return verdicts

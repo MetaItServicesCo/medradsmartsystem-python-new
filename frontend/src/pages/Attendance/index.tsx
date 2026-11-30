@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedNumber } from '@/components/motion'
 import {
@@ -108,7 +109,7 @@ const FACE_STATUS: Record<string, { label: string; bg: string; color: string }> 
   not_enrolled: { label: 'Not Enrolled', bg: '#FEE2E2', color: '#DC2626' },
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10)
+const todayIso = () => localIsoDate()
 
 // asUtc lives in utils/attendanceTime: this page and the HR sheet both read
 // the same naive-UTC timestamps, and a second copy of that rule is exactly

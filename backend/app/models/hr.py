@@ -6,7 +6,7 @@ import enum
 
 from sqlalchemy import (
     Boolean, Column, Date, DateTime, Enum as SQLEnum,
-    Float, ForeignKey, Integer, JSON, Numeric, String, Text,
+    Float, ForeignKey, Integer, JSON, Numeric, String, Text, false,
 )
 from sqlalchemy.orm import relationship
 
@@ -681,6 +681,8 @@ class Timesheet(Base):
     reviewed_by_id          = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     reviewed_at             = Column(DateTime, nullable=True)
     review_notes            = Column(Text, nullable=True)
+    # Work on a weekend or holiday: paid only once HR approves the row.
+    needs_approval          = Column(Boolean, default=False, server_default=false(), nullable=False)
     created_at              = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at              = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 

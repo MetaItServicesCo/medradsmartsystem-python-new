@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions,
@@ -32,7 +33,7 @@ const STATUS_META: Record<string, { label: string; color: 'default' | 'warning' 
 }
 
 const TABS = ['all', 'draft', 'submitted', 'approved', 'rejected'] as const
-const EMPTY_FORM = { work_date: new Date().toISOString().slice(0, 10), task_title: '', project: '', hours: '', description: '' }
+const EMPTY_FORM = { work_date: localIsoDate(), task_title: '', project: '', hours: '', description: '' }
 
 const ACTION_MENU_PAPER = {
   elevation: 12,

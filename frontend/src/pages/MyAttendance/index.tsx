@@ -178,7 +178,12 @@ const MyAttendance = () => {
                               <Chip label="late" size="small" color="warning" variant="outlined" />
                             </Tooltip>
                           )}
-                          {day.note && (
+                          {day.off_day && (
+                            <Tooltip title={day.note || 'Paid once HR approves it'}>
+                              <Chip label={day.off_day === 'holiday' ? 'holiday work' : 'weekend work'} size="small" color="warning" variant="outlined" />
+                            </Tooltip>
+                          )}
+                          {day.note && !day.off_day && (
                             <Tooltip title={day.note}>
                               <Chip label="check this" size="small" color="info" variant="outlined" />
                             </Tooltip>
@@ -212,8 +217,9 @@ const MyAttendance = () => {
           </TableContainer>
 
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-            Times are shown where they were recorded. Weekends and days before you were enrolled
-            are not listed. If something here looks wrong, raise it with HR.
+            Times are shown where they were recorded. Days before you were enrolled, and weekends
+            you did not work, are not listed. Weekend and holiday work is paid once HR approves it.
+            If something here looks wrong, raise it with HR.
           </Typography>
         </>
       )}

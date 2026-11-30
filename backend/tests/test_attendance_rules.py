@@ -217,6 +217,24 @@ ok("  and on the enrolment day itself it does",
                   enrolled_from=date(2026, 10, 5))[0].status == ABSENT)
 ok("a weekend is skipped entirely",
    classify_range(days("2026-10-03", "2026-10-04"), [], rules(), today=LATE_OCT) == [])
+# Saturday 3 Oct 2026: 09:00-17:30 Karachi is 04:00-12:30 UTC.
+weekend = classify_range(days("2026-10-03", "2026-10-04"),
+                         [Event("2026-10-03T04:00:00", "check_in"), Event("2026-10-03T12:30:00", "check_out")],
+                         rules(), today=LATE_OCT)
+ok("work on a weekend counts its hours, held for HR",
+   len(weekend) == 1 and weekend[0].status == FULL_DAY and weekend[0].hours_worked == 8.5
+   and weekend[0].off_day == "weekend" and "HR approves" in (weekend[0].note or ""), str(weekend))
+ok("  and the empty Sunday is still skipped", all(v.day == date(2026, 10, 3) for v in weekend))
+late_saturday = classify_range(days("2026-10-03"),
+                               [Event("2026-10-03T07:00:00", "check_in"), Event("2026-10-03T12:30:00", "check_out")],
+                               rules(), today=LATE_OCT)
+ok("  nobody is late on a day off", not late_saturday[0].is_late and not late_saturday[0].late_strike)
+worked_holiday = classify_range(days("2026-10-05"),
+                                [Event("2026-10-05T04:00:00", "check_in"), Event("2026-10-05T08:00:00", "check_out")],
+                                rules(), today=LATE_OCT, holidays={date(2026, 10, 5)})
+ok("work on a holiday counts its hours, held for HR",
+   worked_holiday[0].status == HALF_DAY and worked_holiday[0].off_day == "holiday", str(worked_holiday))
+ok("a working day is not a day off", classify_range(days("2026-10-05"), [], rules(), today=LATE_OCT)[0].off_day is None)
 ok("a holiday is a holiday, not an absence",
    classify_range(days("2026-10-05"), [], rules(), today=LATE_OCT,
                   holidays={date(2026, 10, 5)})[0].status == HOLIDAY)

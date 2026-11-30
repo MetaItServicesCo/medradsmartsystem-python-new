@@ -1008,6 +1008,7 @@ def _register_payload(
             "needs_review": v.needs_review,
             "note": v.note,
             "event_count": v.event_count,
+            "off_day": v.off_day,
         } for v in verdicts]
 
         # A half day is half a day present. Counting it as a whole one is how
@@ -1039,7 +1040,8 @@ def _register_payload(
             "days": days,
             "totals": {
                 "present": round(present, 1),
-                "expected": sum(1 for v in verdicts if v.status != "holiday" and v.status != "on_leave"),
+                "expected": sum(1 for v in verdicts if v.status != "holiday" and v.status != "on_leave" and not v.off_day),
+                "off_day_work": sum(1 for v in verdicts if v.off_day),
                 "full_days": sum(1 for v in verdicts if v.status == FULL_DAY),
                 "early_leave": sum(1 for v in verdicts if v.status == EARLY_LEAVE),
                 "half_days": sum(1 for v in verdicts if v.status == HALF_DAY),

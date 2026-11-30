@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions,
@@ -77,7 +78,7 @@ function LeaveCalendar({ approvedLeaves }: { approvedLeaves: any[] }) {
       const start = new Date(l.start_date + 'T00:00:00')
       const end   = new Date(l.end_date   + 'T00:00:00')
       for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        set.add(d.toISOString().slice(0, 10))
+        set.add(localIsoDate(d))
       }
     }
     return set
