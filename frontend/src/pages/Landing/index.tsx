@@ -11,7 +11,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BulkPanel, FlowDiagram, PauseButton, PayLinkPanel, PdfPanel, PlatformApp, ReceiptPanel, RentalPanel, RoleScreen, SquarePanel, TechnicianPhone } from './mocks'
-import { useHeroEntrance, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage } from './motion'
+import { useHeroEntrance, useHeroVideo, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage } from './motion'
 import './landing.css'
 
 /** Where "Request a demo" leads. There is no demo-request inbox yet, so it opens sign-in as before. */
@@ -107,6 +107,7 @@ export default function Landing() {
   const menuButton = useRef<HTMLButtonElement>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const heroRef = useRef<HTMLElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const storyRef = useRef<HTMLElement>(null)
   const stackRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -114,6 +115,7 @@ export default function Landing() {
   const [indicator, setIndicator] = useState<{ x: number; y: number; w: number } | null>(null)
   const mega = useHoverIntent(150)
   const payLoop = usePausableLoop()
+  const film = useHeroVideo(videoRef)
   const storyStep = useStoryStage(storyRef, STORY.length)
 
   useHeroEntrance(heroRef)
@@ -206,6 +208,23 @@ export default function Landing() {
 
       <main id="top" ref={mainRef} tabIndex={-1}>
         <section ref={heroRef} className="lp-hero hero" aria-labelledby="lp-hero-h" data-enter>
+          <div className="lp-hero__media" aria-hidden="true">
+            <video
+              ref={videoRef}
+              className="lp-hero__video"
+              src="/landing-kit/media/circuit-glow.mp4"
+              poster="/landing-kit/media/circuit-glow-poster.jpg"
+              muted
+              loop
+              playsInline
+              preload="auto"
+              tabIndex={-1}
+            />
+            <div className="lp-hero__tint" />
+            <div className="lp-hero__glow" />
+            <div className="lp-hero__scrim" />
+            <div className="lp-grain" />
+          </div>
           <div className="lp-wrap wrap lp-hero__inner hero-text">
             <MaskedHeading
               id="lp-hero-h"
@@ -220,16 +239,13 @@ export default function Landing() {
               <a className="lp-btn lp-btn--secondary" href="#platform">See the platform</a>
             </div>
           </div>
-          {/* The finished job, rising from the hero's bottom edge: what the headline promises. */}
-          <div className="lp-hero__product" data-enter-follow>
-            <PlatformApp stage={4} />
-          </div>
           <div className="lp-wrap wrap lp-hero__foot">
             <ul className="lp-stats" aria-label="MedRad at a glance">
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="currentColor" opacity=".45" /><rect x="13.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="currentColor" opacity=".8" /><rect x="9.2" y="10.9" width="5.6" height="2.2" rx="1.1" fill="currentColor" /></svg></span>7 roles on one record</li>
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.4" y="5" width="19.2" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M2.4 9.5h19.2" stroke="currentColor" strokeWidth="1.6" /><path d="M6 15h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></span>Card, ACH and cheque on every invoice</li>
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.4" width="11" height="19.2" rx="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 18.4h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></span>Works in any phone browser</li>
             </ul>
+            {!film.still && <PauseButton paused={film.paused} onToggle={film.toggle} label="the background film" />}
           </div>
         </section>
 
