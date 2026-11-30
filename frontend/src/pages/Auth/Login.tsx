@@ -1,11 +1,11 @@
 /*
-  Sign-in page, redesigned to match the public landing page: the same "Circuit Glow" film tinted
-  in MedRad's violet and pink, a deep indigo ground, liquid-glass card, the violet-to-pink action
-  and the serif accent (MotionSites: split hero, blur-rise entrance, frosted rows, grain; taste-skill
+  Sign-in page, matching the public landing page: a deep indigo ground, liquid-glass card, the
+  violet-to-pink action and the serif accent in solid violet (no film, glows or gradient text since
+  the unslop polish; MotionSites: split hero, blur-rise entrance, frosted rows; taste-skill
   form rules: visible labels, 48px fields at 16px, one filled action, a status line; ui-ux-pro-max:
   autofill, paste, password toggle, focus rings, persistent errors). The sign-in logic is unchanged.
 */
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Box, TextField, Button, Typography, InputAdornment,
@@ -20,7 +20,6 @@ import { takeSessionPlace } from '@/utils/sessionResume'
 import apiClient from '@/api/client'
 import './login.css'
 
-const prefersReducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** What a signed-in team finds inside: three real parts of MedRad. */
 const INSIDE = [
@@ -41,9 +40,6 @@ const Login = () => {
   const [success, setSuccess] = useState('')
   const navigate = useNavigate()
   const { login, isAuthenticated } = useAuthStore()
-  const filmRef = useRef<HTMLVideoElement>(null)
-  const [filmStill] = useState(prefersReducedMotion)
-  const [filmPaused, setFilmPaused] = useState(false)
 
   // The landing page's faces, and the page's head, while this page is open.
   useEffect(() => {
@@ -58,16 +54,6 @@ const Login = () => {
     }
     return () => { document.title = previousTitle }
   }, [])
-
-  // The background film plays muted and looping; reduced motion keeps its still poster; it can be paused.
-  useEffect(() => {
-    const film = filmRef.current
-    if (!film) return
-    if (filmStill || filmPaused) { film.pause(); return }
-    film.muted = true
-    const playing = film.play()
-    if (playing && typeof playing.catch === 'function') playing.catch(() => setFilmPaused(true))
-  }, [filmStill, filmPaused])
 
   useEffect(() => {
     // Back to where the system signed this user out, if it did; else the dashboard.
@@ -115,23 +101,7 @@ const Login = () => {
 
   return (
     <Box className="medrad-auth">
-      <div className="auth-film" aria-hidden="true">
-        <video
-          ref={filmRef}
-          className="auth-film__video"
-          src="/landing-kit/media/circuit-glow.mp4"
-          poster="/landing-kit/media/circuit-glow-poster.jpg"
-          muted
-          loop
-          playsInline
-          preload="auto"
-          tabIndex={-1}
-        />
-        <div className="auth-film__tint" />
-        <div className="auth-film__glow" />
-        <div className="auth-film__scrim" />
-        <div className="auth-film__grain" />
-      </div>
+      <div className="auth-film" aria-hidden="true" />
 
       <header className="auth-header auth-in" style={{ ['--d' as string]: '0ms' }}>
         <Link className="auth-brand" to="/" aria-label="MedRad home">
@@ -148,7 +118,7 @@ const Login = () => {
         <section className="auth-intro" aria-label="What is inside MedRad">
           <p className="auth-eyebrow auth-in" style={{ ['--d' as string]: '120ms' }}>MedRad workspace</p>
           <p className="auth-headline auth-in" style={{ ['--d' as string]: '220ms' }}>
-            Welcome back to your <span className="auth-accent">service workspace</span>
+            From request to <span className="auth-accent">paid invoice</span>
           </p>
           <p className="auth-lead auth-in" style={{ ['--d' as string]: '360ms' }}>
             Requests, inspections, invoices and payments for your biomedical team, in one record.
@@ -280,7 +250,7 @@ const Login = () => {
             >
               {loading
                 ? <CircularProgress size={22} color="inherit" aria-label={isSignUp ? 'Creating account' : 'Signing in'} />
-                : isSignUp ? 'Create Account' : 'Sign In'}
+                : isSignUp ? 'Create account' : 'Sign in'}
             </Button>
           </form>
 
@@ -300,13 +270,6 @@ const Login = () => {
 
       <footer className="auth-footer auth-in" style={{ ['--d' as string]: '700ms' }}>
         <span>© {new Date().getFullYear()} MedRad Systems · All rights reserved</span>
-        {!filmStill && (
-          <button type="button" className="auth-film-toggle" onClick={() => setFilmPaused(value => !value)} aria-pressed={filmPaused} aria-label={filmPaused ? 'Play the background film' : 'Pause the background film'}>
-            {filmPaused
-              ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
-              : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5h2.5v9H4.5zM9 3.5h2.5v9H9z" fill="currentColor" /></svg>}
-          </button>
-        )}
       </footer>
     </Box>
   )

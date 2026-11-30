@@ -31,10 +31,10 @@
 .medrad-auth *, .medrad-auth *::before, .medrad-auth *::after { box-sizing: border-box; }
 .medrad-auth ::selection { background: rgba(113, 97, 216, .45); color: #fff; }
 .medrad-auth :is(a, button, input):focus-visible { outline: 2px solid var(--violet-light); outline-offset: 3px; }
-.medrad-auth .auth-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -.02em; color: transparent; background: linear-gradient(100deg, #b9afff 0%, #d9a6ff 55%, #f7a3c4 100%); -webkit-background-clip: text; background-clip: text; padding-right: .06em; }
+.medrad-auth .auth-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -.02em; color: #c4bcff; padding-right: .06em; }
 
 /* ---------------------------------------------------------------- the film, fixed behind everything */
-.medrad-auth .auth-film { position: fixed; inset: 0; z-index: -1; background: var(--bg) url("/landing-kit/media/circuit-glow-poster.jpg") center / cover no-repeat; }
+.medrad-auth .auth-film { position: fixed; inset: 0; z-index: -1; background: var(--bg); }
 .medrad-auth .auth-film__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; transform: scale(1.05); }
 .medrad-auth .auth-film__tint { position: absolute; inset: 0; mix-blend-mode: color; opacity: .62; background: linear-gradient(125deg, #7161d8 0%, #8a5bd6 45%, #f05d92 100%); }
 .medrad-auth .auth-film__glow { position: absolute; inset: 0; mix-blend-mode: screen; opacity: .5; background: radial-gradient(55% 50% at 78% 30%, rgba(var(--glow), .4), transparent 70%), radial-gradient(40% 40% at 12% 80%, rgba(var(--glow-pink), .18), transparent 70%); }
@@ -55,7 +55,7 @@
 
 /* ---------------------------------------------------------------- the split: what is inside, and the card */
 .medrad-auth .auth-main { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 460px); align-items: center; gap: clamp(40px, 7vw, 120px); width: min(100%, 1280px); margin-inline: auto; padding: clamp(16px, 4vh, 48px) 0; }
-.medrad-auth .auth-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; font-family: var(--font-mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+.medrad-auth .auth-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--faint); }
 .medrad-auth .auth-eyebrow::before { content: ''; width: 28px; height: 1px; background: currentColor; }
 .medrad-auth .auth-headline { margin: 0; max-width: 13ch; font-size: clamp(40px, 4.6vw, 72px); font-weight: 500; line-height: 1.02; letter-spacing: -.05em; }
 .medrad-auth .auth-lead { margin: 22px 0 0; max-width: 44ch; font-size: 17px; line-height: 1.6; color: var(--text); }
@@ -73,7 +73,7 @@
   border-radius: 26px;
   background: linear-gradient(180deg, rgba(23, 20, 58, .78), rgba(14, 12, 38, .82));
   -webkit-backdrop-filter: blur(28px) saturate(140%); backdrop-filter: blur(28px) saturate(140%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .08), 0 50px 100px -40px rgba(0, 0, 0, .9), 0 0 90px -30px rgba(var(--glow), .45);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .08), 0 50px 100px -40px rgba(0, 0, 0, .9);
 }
 .medrad-auth .auth-card::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.2px; pointer-events: none;
@@ -95,7 +95,7 @@
 .medrad-auth .auth-field .MuiOutlinedInput-root { min-height: 50px; color: var(--ink); font-family: var(--font-display); font-size: 16px; border-radius: 12px; background: rgba(255, 255, 255, .04); box-shadow: none; transition: background-color .2s var(--ease), box-shadow .2s var(--ease); }
 .medrad-auth .auth-field .MuiOutlinedInput-notchedOutline { border-color: var(--line-strong); }
 .medrad-auth .auth-field .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: rgba(196, 188, 255, .42); }
-.medrad-auth .auth-field .MuiOutlinedInput-root.Mui-focused { background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 4px rgba(var(--glow), .22); }
+.medrad-auth .auth-field .MuiOutlinedInput-root.Mui-focused { background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 3px rgba(155, 142, 240, .35); }
 .medrad-auth .auth-field .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--violet-light); border-width: 1px; }
 .medrad-auth .auth-field input { color: var(--ink); }
 /* the field itself shows focus (its violet ring above); no second outline on the input inside it */
@@ -117,12 +117,12 @@
   background: linear-gradient(135deg, #7161d8 0%, #9a5fd0 52%, #f05d92 100%);
   color: #fff; font-family: var(--font-display); font-size: 16px; font-weight: 500; letter-spacing: -.01em; text-transform: none;
   border: 1px solid rgba(255, 255, 255, .18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 12px 32px -12px rgba(var(--glow), .8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28);
   transition: box-shadow .35s ease, transform .2s ease, background .35s ease;
 }
 .medrad-auth .auth-submit::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .3) 48%, transparent 76%); transform: translateX(-130%); transition: transform .65s ease; }
 @media (hover: hover) and (pointer: fine) {
-  .medrad-auth .auth-submit:hover { background: linear-gradient(135deg, #6151c7 0%, #8b51c2 52%, #e14a83 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), 0 0 30px rgba(var(--glow), .55), 0 0 60px -10px rgba(var(--glow-pink), .45); transform: none; }
+  .medrad-auth .auth-submit:hover { background: linear-gradient(135deg, #6151c7 0%, #8b51c2 52%, #e14a83 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32); transform: none; }
   .medrad-auth .auth-submit:hover::after { transform: translateX(130%); }
 }
 .medrad-auth .auth-submit:active { transform: scale(.985); }
@@ -176,3 +176,6 @@
   .medrad-auth .auth-film__video { transform: none; }
   .medrad-auth .MuiButton-root, .medrad-auth .MuiIconButton-root, .medrad-auth .MuiOutlinedInput-root, .medrad-auth .auth-submit::after { transition: none; }
 }
+
+/* polish (unslop): no light sweep on the button */
+.medrad-auth .auth-submit::after { content: none; }

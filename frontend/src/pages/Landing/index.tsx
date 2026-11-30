@@ -11,7 +11,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BulkPanel, FlowDiagram, PauseButton, PayLinkPanel, PdfPanel, PlatformApp, ReceiptPanel, RentalPanel, RoleScreen, SquarePanel, TechnicianPhone } from './mocks'
-import { useCursorLight, useHeroEntrance, useHeroVideo, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage } from './motion'
+import { useHeroEntrance, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage } from './motion'
 import './landing.css'
 
 /** Where "Request a demo" leads. There is no demo-request inbox yet, so it opens sign-in as before. */
@@ -107,7 +107,6 @@ export default function Landing() {
   const menuButton = useRef<HTMLButtonElement>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const heroRef = useRef<HTMLElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
   const storyRef = useRef<HTMLElement>(null)
   const stackRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -115,14 +114,12 @@ export default function Landing() {
   const [indicator, setIndicator] = useState<{ x: number; y: number; w: number } | null>(null)
   const mega = useHoverIntent(150)
   const payLoop = usePausableLoop()
-  const film = useHeroVideo(videoRef)
   const storyStep = useStoryStage(storyRef, STORY.length)
 
   useHeroEntrance(heroRef)
   useKitMoments(mainRef)
   useScrollMotion(pageRef)
   useStackCards(stackRef)
-  useCursorLight(pageRef, '.lp-stack__card, .lp-glass-card')
   // The tab indicator travels to the chosen tab by transform; it takes the tab's width at once.
   useLayoutEffect(() => {
     const measure = () => {
@@ -209,28 +206,7 @@ export default function Landing() {
 
       <main id="top" ref={mainRef} tabIndex={-1}>
         <section ref={heroRef} className="lp-hero hero" aria-labelledby="lp-hero-h" data-enter>
-          <div className="lp-hero__media" aria-hidden="true">
-            <video
-              ref={videoRef}
-              className="lp-hero__video"
-              src="/landing-kit/media/circuit-glow.mp4"
-              poster="/landing-kit/media/circuit-glow-poster.jpg"
-              muted
-              loop
-              playsInline
-              preload="auto"
-              tabIndex={-1}
-            />
-            <div className="lp-hero__tint" />
-            <div className="lp-hero__glow" />
-            <div className="lp-hero__scrim" />
-            <div className="lp-grain" />
-          </div>
           <div className="lp-wrap wrap lp-hero__inner hero-text">
-            <p className="lp-badge" data-enter-follow>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c.55 0 .88.55 1.08 2.1.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22.2-1.55.53-2.1 1.08-2.1Z" fill="currentColor" /></svg>
-              Built for biomedical service teams
-            </p>
             <MaskedHeading
               id="lp-hero-h"
               lines={[
@@ -244,13 +220,16 @@ export default function Landing() {
               <a className="lp-btn lp-btn--secondary" href="#platform">See the platform</a>
             </div>
           </div>
+          {/* The finished job, rising from the hero's bottom edge: what the headline promises. */}
+          <div className="lp-hero__product" data-enter-follow>
+            <PlatformApp stage={4} />
+          </div>
           <div className="lp-wrap wrap lp-hero__foot">
             <ul className="lp-stats" aria-label="MedRad at a glance">
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="currentColor" opacity=".45" /><rect x="13.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="currentColor" opacity=".8" /><rect x="9.2" y="10.9" width="5.6" height="2.2" rx="1.1" fill="currentColor" /></svg></span>7 roles on one record</li>
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.4" y="5" width="19.2" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M2.4 9.5h19.2" stroke="currentColor" strokeWidth="1.6" /><path d="M6 15h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></span>Card, ACH and cheque on every invoice</li>
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.4" width="11" height="19.2" rx="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 18.4h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></span>Works in any phone browser</li>
             </ul>
-            {!film.still && <PauseButton paused={film.paused} onToggle={film.toggle} label="the background film" />}
           </div>
         </section>
 
