@@ -1,8 +1,9 @@
 import { Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from './stores/authStore'
 import Layout from './components/Layout'
-import { canAccessModule, getVisibleModules, type Module } from './config/permissions'
+import { canAccessModule, getVisibleModules, isModuleLocked, moduleLabel, type Module } from './config/permissions'
+import LockedModule from './components/LockedModule'
 import { lazyWithReload } from './utils/lazyWithReload'
 
 const Landing = lazyWithReload(() => import('./pages/Landing'))
@@ -94,7 +95,23 @@ const fallbackPathFor = (user: ReturnType<typeof useAuthStore.getState>['user'],
 
 const ProtectedPage = ({ module, children }: { module: Module; children: JSX.Element }) => {
   const user = useAuthStore((state) => state.user)
+  const location = useLocation()
   if (!canAccessModule(user, module)) {
+    // A module locked for this person, opened on purpose (from the menu or its
+    // address), says it is locked. The automatic landing after sign-in on a
+    // locked Dashboard goes to their first open module instead, as before.
+    const openedOnPurpose = module !== 'dashboard' || Boolean((location.state as { openedLocked?: boolean } | null)?.openedLocked)
+    if (isModuleLocked(user, module) && openedOnPurpose) {
+      const fallbackPath = fallbackPathFor(user, module)
+      const fallbackModule = (Object.keys(modulePath) as Module[]).find((key) => modulePath[key] === fallbackPath && getVisibleModules(user).includes(key))
+      return (
+        <LockedModule
+          label={moduleLabel(module)}
+          fallbackPath={fallbackPath}
+          fallbackLabel={fallbackModule ? moduleLabel(fallbackModule) : 'your profile'}
+        />
+      )
+    }
     return <Navigate to={fallbackPathFor(user, module)} replace />
   }
   return children

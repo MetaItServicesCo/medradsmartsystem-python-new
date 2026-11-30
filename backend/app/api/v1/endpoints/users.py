@@ -50,6 +50,10 @@ PERMISSION_MODULES = [
     {"key": "billing", "label": "Billing"},
     {"key": "hr", "label": "HR"},
     {"key": "attendance", "label": "Smart Attendance"},
+    # Self-service surfaces every role has by default; listed so they can be
+    # granted or taken away per person like any other module.
+    {"key": "my-attendance", "label": "My Attendance"},
+    {"key": "company-policies", "label": "Policies & Notices"},
     {"key": "my-timesheets", "label": "My Timesheets"},
     {"key": "my-leave", "label": "My Leave"},
     {"key": "calendar", "label": "Calendar"},
@@ -531,6 +535,11 @@ def update_user_permissions(
         rule_data = rule.model_dump()
         if rule_data["scope"] not in PERMISSION_SCOPES:
             rule_data["scope"] = "own"
+        if rule_data.get("locked"):
+            # Locked: the module shows in the person's menu with a lock and
+            # opens a "subscription required" page. It grants nothing, so
+            # every check on the module keeps refusing them.
+            rule_data.update(index=False, view=False, add=False, edit=False, delete=False, scope="none")
         sanitized[module_key] = rule_data
 
     before = db_user.permissions or {}

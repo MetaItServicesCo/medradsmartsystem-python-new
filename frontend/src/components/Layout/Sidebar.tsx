@@ -25,9 +25,10 @@ import AppsRoundedIcon from '@mui/icons-material/AppsRounded'
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
+import LockRoundedIcon from '@mui/icons-material/LockRounded'
 import { useAuthStore } from '@/stores/authStore'
 import { forgetSessionPlace } from '@/utils/sessionResume'
-import { getVisibleModules, type Module } from '@/config/permissions'
+import { getLockedModules, getVisibleModules, type Module } from '@/config/permissions'
 
 type ModuleGroup = 'Overview' | 'Operations' | 'Commerce' | 'People' | 'Workspace'
 
@@ -38,6 +39,8 @@ interface SidebarItem {
   path: string
   module: Module
   group: ModuleGroup
+  /** In the menu with a lock: opens the "subscription required" page. */
+  locked?: boolean
   subItems?: { text: string; path: string }[]
 }
 
@@ -92,9 +95,13 @@ const Sidebar = () => {
   const [search, setSearch] = useState('')
 
   const visibleModules = getVisibleModules(user)
+  const lockedModules = getLockedModules(user)
+  // The modules this person may use, and those locked for them, shown with a lock.
   const menuItems = useMemo(
-    () => allMenuItems.filter((item) => visibleModules.includes(item.module)),
-    [visibleModules],
+    () => allMenuItems
+      .filter((item) => visibleModules.includes(item.module) || lockedModules.includes(item.module))
+      .map((item) => (lockedModules.includes(item.module) && !visibleModules.includes(item.module) ? { ...item, locked: true } : item)),
+    [visibleModules.join(','), lockedModules.join(',')],
   )
 
   const isActive = (item: SidebarItem) => {
@@ -123,9 +130,9 @@ const Sidebar = () => {
     setSearch('')
   }
 
-  const openModule = (path: string) => {
+  const openModule = (path: string, locked = false) => {
     closeLauncher()
-    navigate(path)
+    navigate(path, locked ? { state: { openedLocked: true } } : undefined)
   }
 
   useEffect(() => {
@@ -329,8 +336,9 @@ const Sidebar = () => {
                       const active = isActive(item)
                       return (
                         <Box
-                          key={item.module} component="button" type="button" onClick={() => openModule(item.path)}
+                          key={item.module} component="button" type="button" onClick={() => openModule(item.path, item.locked)}
                           aria-current={active ? 'page' : undefined}
+                          aria-label={item.locked ? `${item.text} (locked)` : undefined}
                           sx={{
                             minWidth: 0, minHeight: 72, display: 'flex', alignItems: 'center', gap: 1.25,
                             p: 1.15, textAlign: 'left', borderRadius: '16px',
@@ -348,22 +356,24 @@ const Sidebar = () => {
                           <Box
                             sx={{
                               width: 42, height: 42, borderRadius: '14px', flexShrink: 0, display: 'grid', placeItems: 'center',
-                              color: active ? '#fff' : '#6D5BD0',
-                              background: active ? 'linear-gradient(135deg, #7161D8, #F05D92)' : '#EEEAFE',
+                              color: active ? '#fff' : item.locked ? '#9AA2B2' : '#6D5BD0',
+                              background: active ? 'linear-gradient(135deg, #7161D8, #F05D92)' : item.locked ? '#F1F2F6' : '#EEEAFE',
                               boxShadow: active ? '0 10px 22px rgba(113,97,216,0.24)' : 'none', '& svg': { fontSize: 21 },
                             }}
                           >
                             {item.icon}
                           </Box>
                           <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography sx={{ fontSize: '0.84rem', fontWeight: 850, color: '#24204E', lineHeight: 1.25 }} noWrap>
+                            <Typography sx={{ fontSize: '0.84rem', fontWeight: 850, color: item.locked ? '#6B7280' : '#24204E', lineHeight: 1.25 }} noWrap>
                               {item.text}
                             </Typography>
                             <Typography sx={{ mt: 0.25, fontSize: '0.67rem', fontWeight: 600, color: '#8992A4', lineHeight: 1.35 }} noWrap>
-                              {item.description}
+                              {item.locked ? 'Locked · subscription required' : item.description}
                             </Typography>
                           </Box>
-                          <ArrowForwardRoundedIcon sx={{ fontSize: 17, color: active ? '#7867D8' : '#C0C5D0', flexShrink: 0 }} />
+                          {item.locked
+                            ? <LockRoundedIcon aria-hidden="true" sx={{ fontSize: 17, color: '#9AA2B2', flexShrink: 0 }} />
+                            : <ArrowForwardRoundedIcon sx={{ fontSize: 17, color: active ? '#7867D8' : '#C0C5D0', flexShrink: 0 }} />}
                         </Box>
                       )
                     })}
@@ -383,7 +393,9 @@ const Sidebar = () => {
             </Box>
 
             <Box sx={{ px: 2.5, py: 1.25, borderTop: '1px solid #EEF0F6', bgcolor: '#FBFBFE', display: { xs: 'none', sm: 'flex' }, justifyContent: 'space-between' }}>
-              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 650 }}>Showing permitted modules only</Typography>
+              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 650 }}>
+                {lockedModules.length ? 'Modules with a lock need a subscription' : 'Showing permitted modules only'}
+              </Typography>
               <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 650 }}>Esc to close</Typography>
             </Box>
           </Box>

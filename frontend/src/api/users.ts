@@ -12,6 +12,8 @@ export interface UserPermissionRule {
   edit: boolean
   delete: boolean
   scope: string
+  /** Shown in the person's menu with a lock; grants nothing. */
+  locked?: boolean
 }
 
 export type UserPermissionMatrix = Record<string, UserPermissionRule>

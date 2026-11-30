@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, FormControl, IconButton, InputLabel, MenuItem,
-  Paper, Select, Table, TableBody, TableCell, TableContainer, TableHead,
-  TableRow, Typography,
+  Paper, Select, Switch, Table, TableBody, TableCell, TableContainer, TableHead,
+  TableRow, Tooltip, Typography,
 } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close'
+import LockRoundedIcon from '@mui/icons-material/LockRounded'
 import SecurityIcon from '@mui/icons-material/Security'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
@@ -16,8 +17,9 @@ import {
 } from '@/api/users'
 import { buildDefaultPermissionMatrix, emptyRule, normalizePermissionMatrix } from '@/config/permissions'
 
-const ACTION_LABELS: Array<keyof Omit<UserPermissionRule, 'scope'>> = ['index', 'view', 'add', 'edit', 'delete']
-const CHILD_ACTIONS: Array<keyof Omit<UserPermissionRule, 'scope'>> = ['view', 'add', 'edit', 'delete']
+type PermissionAction = 'index' | 'view' | 'add' | 'edit' | 'delete'
+const ACTION_LABELS: PermissionAction[] = ['index', 'view', 'add', 'edit', 'delete']
+const CHILD_ACTIONS: PermissionAction[] = ['view', 'add', 'edit', 'delete']
 
 const SCOPE_OPTIONS = [
   { value: 'all', label: 'All Records' },
@@ -99,11 +101,22 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
     }))
   }
 
-  const toggleAction = (moduleKey: string, action: keyof Omit<UserPermissionRule, 'scope'>) => {
+  // Locked: shown in the person's menu with a lock, opening a "subscription
+  // required" page. It grants nothing, so locking clears the actions; granting
+  // any action unlocks it.
+  const toggleLocked = (moduleKey: string) => {
+    const current = matrix[moduleKey] || emptyRule()
+    setRule(moduleKey, current.locked
+      ? { locked: false }
+      : { locked: true, index: false, view: false, add: false, edit: false, delete: false, scope: 'none' })
+  }
+
+  const toggleAction = (moduleKey: string, action: PermissionAction) => {
     const current = matrix[moduleKey] || emptyRule()
     if (action === 'index') {
       const enabled = !current.index
       setRule(moduleKey, {
+        locked: enabled ? false : current.locked,
         index: enabled,
         view: enabled ? true : false,
         add: enabled ? current.add : false,
@@ -130,6 +143,7 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
       [action]: nextValue,
       index: nextRule.index,
       scope: nextRule.scope,
+      locked: nextValue ? false : current.locked,
     } as Partial<UserPermissionRule>)
   }
 
@@ -143,6 +157,7 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
       edit: !allSelected,
       delete: !allSelected,
       scope: allSelected ? 'none' : current.scope === 'none' ? 'own' : current.scope,
+      locked: allSelected ? current.locked : false,
     })
   }
 
@@ -158,6 +173,7 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
         edit: !allSelected,
         delete: !allSelected,
         scope: allSelected ? 'none' : 'all',
+        locked: allSelected ? prev[module.key]?.locked : false,
       },
     }), {}))
   }
@@ -206,6 +222,13 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
                         {action}
                       </TableCell>
                     ))}
+                    <TableCell align="center" sx={{ fontWeight: 900, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                      <Tooltip describeChild title="Shown in this person's menu with a lock. Opening it says a subscription is required. Gives no access.">
+                        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                          <LockRoundedIcon sx={{ fontSize: 15 }} /> Locked
+                        </Box>
+                      </Tooltip>
+                    </TableCell>
                     <TableCell sx={{ minWidth: 210, fontWeight: 900 }}>Scope Of Records</TableCell>
                   </TableRow>
                 </TableHead>
@@ -218,6 +241,7 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
                         <TableCell>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Typography sx={{ fontWeight: 900, color: '#111827' }}>{module.label}</Typography>
+                            {rule.locked && <Chip size="small" icon={<LockRoundedIcon />} label="Locked" sx={{ height: 22, fontWeight: 800, bgcolor: '#F1F2F6', color: '#4B5563', '& .MuiChip-icon': { fontSize: 14 } }} />}
                             <Button size="small" onClick={() => selectAllForModule(module.key)} sx={{ minWidth: 0, px: 0.5, fontSize: '0.7rem', fontWeight: 800 }}>
                               Select All
                             </Button>
@@ -233,8 +257,21 @@ const PermissionEditorModal = ({ open, user, onClose }: Props) => {
                             />
                           </TableCell>
                         ))}
+                        <TableCell align="center">
+                          <Switch
+                            size="small"
+                            checked={Boolean(rule.locked)}
+                            onChange={() => toggleLocked(module.key)}
+                            inputProps={{ 'aria-label': `Lock ${module.label}` }}
+                            sx={{
+                              '& .MuiSwitch-track': { backgroundColor: '#94A3B8', opacity: 1 },
+                              '& .Mui-checked': { color: '#7C3AED' },
+                              '& .Mui-checked + .MuiSwitch-track': { backgroundColor: '#A78BFA', opacity: 1 },
+                            }}
+                          />
+                        </TableCell>
                         <TableCell>
-                          <FormControl fullWidth size="small">
+                          <FormControl fullWidth size="small" disabled={Boolean(rule.locked)}>
                             <InputLabel>Scope</InputLabel>
                             <Select
                               label="Scope"

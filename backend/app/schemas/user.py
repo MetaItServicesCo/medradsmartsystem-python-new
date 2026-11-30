@@ -69,6 +69,9 @@ class UserPermissionRule(BaseModel):
     edit: bool = False
     delete: bool = False
     scope: str = "own"
+    # Shown in the person's menu with a lock, opening a "subscription required"
+    # page; never grants an action (the save clears them all when set).
+    locked: bool = False
 
 
 class UserPermissionsUpdate(BaseModel):

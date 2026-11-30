@@ -12,7 +12,7 @@ from sqlalchemy import and_, desc, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.deps import get_current_user, require_roles
-from app.utils.permission_deps import require_module_access
+from app.utils.permission_deps import require_module_access, route_rule
 from app.db.base import get_db
 from app.models.attendance import (
     AttendanceEvent,
@@ -46,6 +46,13 @@ from app.core.config import settings
 
 
 router = APIRouter()
+
+# A person's own attendance (the My Attendance page): allowed by the
+# "my-attendance" row of the permission matrix, which every staff role has by
+# default. View is enough for every method, as checking in and disputing one's
+# own record is part of using the page; a person whose My Attendance is turned
+# off or locked is refused.
+require_my_attendance = require_module_access("my-attendance", rules=[route_rule(("my-attendance", "view"))])
 
 ATTENDANCE_UPLOAD_DIR = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
@@ -1099,7 +1106,7 @@ def read_my_register(
     date_from: date = Query(...),
     date_to: date = Query(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_my_attendance),
 ) -> Any:
     """The caller's own attendance, and nobody else's.
 
@@ -1126,7 +1133,7 @@ def dispute_my_attendance_event(
     event_id: int,
     payload: AttendanceDispute,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_my_attendance),
 ) -> Any:
     """Flag one of your own scans as wrong.
 
@@ -1209,7 +1216,7 @@ def _checked_location(latitude: Optional[float], longitude: Optional[float], acc
 @router.get("/me/status")
 def read_my_attendance_status(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_my_attendance),
 ) -> Any:
     """Whether my face is enrolled, and my last attendance mark in the past day."""
     _require_staff_member(current_user)
@@ -1242,7 +1249,7 @@ def mark_my_attendance(
     device_timezone: Optional[str] = Form(None),
     device_label: Optional[str] = Form(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_my_attendance),
 ) -> Any:
     """Mark my own check-in, break or check-out.
 

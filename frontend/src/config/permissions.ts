@@ -41,6 +41,11 @@ export interface PermissionRule {
   edit: boolean
   delete: boolean
   scope: string
+  /**
+   * Shown in the person's menu with a lock, opening a "subscription required"
+   * page. It grants nothing: the server clears every action when it is saved.
+   */
+  locked?: boolean
 }
 
 export type PermissionMatrix = Record<string, PermissionRule>
@@ -284,14 +289,18 @@ export const normalizePermissionMatrix = (matrix?: PermissionMatrix): Permission
     const module = canonicalModule(rawKey)
     if (!module) return
     const current = normalized[module] || emptyRule(rule.scope || 'own')
-    normalized[module] = {
-      index: Boolean(current.index || rule.index),
-      view: Boolean(current.view || rule.view),
-      add: Boolean(current.add || rule.add),
-      edit: Boolean(current.edit || rule.edit),
-      delete: Boolean(current.delete || rule.delete),
-      scope: rule.scope || current.scope || 'own',
-    }
+    const locked = Boolean(current.locked || rule.locked)
+    normalized[module] = locked
+      // A lock grants nothing, as the server saves it.
+      ? { ...emptyRule('none'), locked: true }
+      : {
+        index: Boolean(current.index || rule.index),
+        view: Boolean(current.view || rule.view),
+        add: Boolean(current.add || rule.add),
+        edit: Boolean(current.edit || rule.edit),
+        delete: Boolean(current.delete || rule.delete),
+        scope: rule.scope || current.scope || 'own',
+      }
   })
   return normalized
 }
@@ -337,6 +346,20 @@ export function hasPermission(
 export function canAccessModule(user: PermissionUser | null | undefined, module: Module | string): boolean {
   return hasPermission(user, module, 'index')
 }
+
+/** Locked for this person: in their menu with a lock, opening the "subscription required" page. */
+export function isModuleLocked(user: PermissionUser | null | undefined, module: Module | string): boolean {
+  const canonical = canonicalModule(module)
+  if (!canonical) return false
+  const saved = normalizePermissionMatrix(user?.permissions)[canonical]
+  return Boolean(saved?.locked) && !saved?.index
+}
+
+export function getLockedModules(user: PermissionUser | null | undefined): Module[] {
+  return MODULES.map((module) => module.key).filter((module) => isModuleLocked(user, module))
+}
+
+export const moduleLabel = (module: Module | string): string => MODULES.find((item) => item.key === module)?.label || String(module)
 
 export function getVisibleModules(userOrRole: PermissionUser | string | null | undefined): Module[] {
   const user = typeof userOrRole === 'string' ? { role: userOrRole } : userOrRole
