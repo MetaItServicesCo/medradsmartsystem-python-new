@@ -11,7 +11,8 @@ const NON_TAXABLE_CODES = new Set(['DEPOSIT', 'LABOR', 'WORKED-HOURS', 'SERVICE-
 
 export const rentalLineTaxable = (itemNumber: unknown): boolean => {
   const code = String(itemNumber ?? '').trim().toUpperCase()
-  return !(NON_TAXABLE_CODES.has(code) || code.startsWith('DEP-'))
+  // An other charge not marked taxable is coded OTHER-NT-<id>.
+  return !(NON_TAXABLE_CODES.has(code) || code.startsWith('DEP-') || code.startsWith('OTHER-NT-'))
 }
 
 type Line = { item_number?: unknown; total_amount?: unknown }

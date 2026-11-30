@@ -1,3 +1,4 @@
+import type { OtherCharge, OtherChargeBillOn } from '@/utils/otherCharges'
 import apiClient from './client'
 import type { CardCharge } from './cardPayments'
 
@@ -25,6 +26,8 @@ export interface RentalBillingPeriod {
   billing_date: string
   period_end: string
   rental_amount: number
+  /** Other charges billed in this period (on top of the rent). */
+  other_charges?: number
   discount: number
   tax: number
   total: number
@@ -81,6 +84,7 @@ export interface RentalItem {
   setup_fee: number
   labor_fee: number
   removal_fee: number
+  other_charges?: OtherCharge[]
   security_deposit: number
   deposit_status: RentalDepositStatus | null
   deposit_settled_amount: number | null
@@ -269,6 +273,7 @@ export interface RentalItemPayload {
   setup_fee?: number
   labor_fee?: number
   removal_fee?: number
+  other_charges?: OtherCharge[]
   security_deposit?: number
   initial_condition?: string | null
   initial_meter_reading?: string | null
@@ -467,6 +472,11 @@ export interface RentalFinalInvoicePreview {
   rent_per_period: string
   rent: string
   fees: Array<{ kind: 'shipping' | 'setup' | 'removal' | 'labor'; code: string; description: string; amount: string; already_billed: boolean }>
+  /** Each other charge: billed now unless already billed; "every invoice" ones once per period billed. */
+  other_charges?: Array<{
+    id: string; code: string; label: string; item: string; amount: string; taxable: boolean
+    bill_on: OtherChargeBillOn; period: number | null; quantity: number; already_billed: boolean
+  }>
 }
 
 export const fetchRentalFinalInvoicePreview = async (id: number): Promise<RentalFinalInvoicePreview> => {
@@ -583,6 +593,7 @@ export interface RentalPortalItem {
   setup_fee: number
   labor_fee: number
   removal_fee: number
+  other_charges?: OtherCharge[]
   security_deposit: number
   deposit_status: RentalDepositStatus | null
   deposit_settled_amount: number | null

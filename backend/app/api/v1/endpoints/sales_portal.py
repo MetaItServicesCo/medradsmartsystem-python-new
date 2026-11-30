@@ -39,6 +39,7 @@ from app.api.v1.endpoints.sales import (
     _token_hash,
 )
 from app.utils.invoice_editing import editable_line_items
+from app.utils.other_charges import other_charge_cells, other_charges_response
 from app.utils.invoice_approval import approval_response
 from app.utils.invoice_ledger import (
     add_invoice_transaction,
@@ -601,6 +602,8 @@ def _payment_authorization_response(authorization: SalesPaymentAuthorization) ->
             "shipping_fee": line.shipping_fee,
             "setup_fee": line.setup_fee,
             "labor_fee": line.labor_fee,
+            "other_charges": other_charges_response(line),
+            "custom_cells": other_charge_cells(line, str(line.id)),
             "condition": line.condition,
             "total": line.total,
         }

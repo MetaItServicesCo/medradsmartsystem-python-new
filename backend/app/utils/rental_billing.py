@@ -27,7 +27,15 @@ from app.models.invoice import Invoice, InvoiceStatus, InvoiceType
 from app.models.payment_operation import PaymentOperation
 from app.models.rental import Rental, RentalStatus, RentalItemStatus, RentalDiscountType
 from app.utils.email import send_html_email
-from app.utils.invoice_editing import compose_invoice_edit_notes
+from app.utils.invoice_editing import compose_invoice_edit_notes, editable_line_items, parse_invoice_edit_metadata
+from app.utils.other_charges import (
+    charge_code,
+    charge_id_from_code,
+    charge_totals,
+    is_untaxed_charge_code,
+    rental_charges_for_period,
+    rental_item_label,
+)
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_payment_delta
 from app.utils.logging import log_activity
 from app.utils.card_fee import apply_card_fee, card_charge, remember_card_charge, succeeded_response
@@ -245,13 +253,19 @@ def _recurring_invoice_amounts(rental: Rental, period_index: int, *, include_con
     by ``_period_amounts`` and remain unchanged.
     """
     rental_total, discount, conditional = _period_amounts(rental, period_index, include_conditional=include_conditional)
+    # Other charges billed in this period ("every", or numbered for it); the
+    # taxable ones are taxed with the rent. The discount stays on the rent.
+    other, other_taxable = charge_totals(rental_charges_for_period(rental, period_index))
     taxable_rental = max(Decimal("0"), rental_total)
-    tax = (taxable_rental * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    pre_discount_total = max(Decimal("0"), rental_total + tax)
+    tax = ((taxable_rental + other_taxable) * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    subtotal = rental_total + other
+    pre_discount_total = max(Decimal("0"), subtotal + tax)
     discount = min(max(Decimal("0"), discount), pre_discount_total)
     total = pre_discount_total - discount
     return {
         "rental": rental_total,
+        "other": other,
+        "subtotal": subtotal,
         "discount": discount,
         "taxable_rental": taxable_rental,
         "tax": tax,
@@ -302,6 +316,7 @@ def projected_billing_schedule(
             "billing_date": billing_period_date(rental, period_index),
             "period_end": billing_period_end(rental, period_index),
             "rental_amount": amounts["rental"],
+            "other_charges": amounts.get("other", Decimal("0")),
             "discount": amounts["discount"],
             "tax": amounts["tax"],
             "total": amounts["total"],
@@ -320,6 +335,7 @@ def projected_period(rental: Rental, period_index: int) -> Optional[dict[str, An
         "billing_date": billing_period_date(rental, period_index),
         "period_end": billing_period_end(rental, period_index),
         "rental_amount": amounts["rental"],
+        "other_charges": amounts.get("other", Decimal("0")),
         "discount": amounts["discount"],
         "tax": amounts["tax"],
         "total": amounts["total"],
@@ -347,11 +363,14 @@ def _initial_invoice_amounts(rental: Rental, *, include_conditional: bool = Fals
     setup_total = sum((_money(getattr(item, "setup_fee", 0)) for item in rental.items or []), Decimal("0"))
     labor_total = sum((_money(getattr(item, "labor_fee", 0)) for item in rental.items or []), Decimal("0"))
     removal_total = sum((_money(getattr(item, "removal_fee", 0)) for item in rental.items or []), Decimal("0"))
+    # Other charges billed on the first invoice ("first" and "every"); the
+    # ones marked taxable are taxed like shipping.
+    other_total, other_taxable = charge_totals(rental_charges_for_period(rental, 1))
     taxable_rental = max(Decimal("0"), rental_total)
     # Removal/pickup is a logistics charge and is taxed like shipping & delivery/setup.
-    taxable_total = taxable_rental + shipping_total + setup_total + removal_total
+    taxable_total = taxable_rental + shipping_total + setup_total + removal_total + other_taxable
     tax = (taxable_total * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    subtotal = rental_total + deposit + shipping_total + setup_total + labor_total + removal_total
+    subtotal = rental_total + deposit + shipping_total + setup_total + labor_total + removal_total + other_total
     pre_discount_total = max(Decimal("0"), subtotal + tax)
     discount = min(max(Decimal("0"), discount), pre_discount_total)
     total = pre_discount_total - discount
@@ -362,6 +381,7 @@ def _initial_invoice_amounts(rental: Rental, *, include_conditional: bool = Fals
         "setup": setup_total,
         "labor": labor_total,
         "removal": removal_total,
+        "other": other_total,
         "discount": discount,
         "tax": tax,
         "subtotal": subtotal,
@@ -391,9 +411,28 @@ NON_TAXABLE_RENTAL_CODES = frozenset({"DEPOSIT", "LABOR", "WORKED-HOURS", "SERVI
 
 def rental_line_is_taxable(item_number: Any) -> bool:
     code = str(item_number or "").strip().upper()
-    if code in NON_TAXABLE_RENTAL_CODES or code.startswith("DEP-"):
+    # An other charge not marked taxable is coded OTHER-NT-<id>.
+    if code in NON_TAXABLE_RENTAL_CODES or code.startswith("DEP-") or is_untaxed_charge_code(code):
         return False
     return True
+
+
+def other_charge_lines(pairs: Any) -> list[dict[str, Any]]:
+    """Invoice lines for billed other charges, one per charge, coded for its tax rule."""
+    return [
+        _line(charge_code(charge), f"{charge['label']} - {rental_item_label(item)}", charge["amount"], quantity)
+        for item, charge, quantity in pairs
+    ]
+
+
+def _period_invoice_line_items(rental: Rental, period_index: int) -> list[dict[str, Any]]:
+    """A later period's lines: each item's rent, then the other charges it bills."""
+    line_items = [
+        _line(item.part_number or "Rental", item.part_description or "Rental product", _money(item.rental_rate), int(item.quantity or 1))
+        for item in rental.items or []
+    ]
+    line_items += other_charge_lines((item, charge, 1) for item, charge in rental_charges_for_period(rental, period_index))
+    return line_items
 
 
 def _line_total(line: dict[str, Any]) -> Decimal:
@@ -452,6 +491,7 @@ def _initial_invoice_line_items(rental: Rental) -> list[dict[str, Any]]:
         line_items.append(_line("REMOVAL", "Removal & Pickup", amounts["removal"]))
     if amounts["labor"] > 0:
         line_items.append(_line("LABOR", "Labor", amounts["labor"]))
+    line_items += other_charge_lines((item, charge, 1) for item, charge in rental_charges_for_period(rental, 1))
     return line_items
 
 
@@ -490,6 +530,17 @@ def reprice_unpaid_rental_invoice(
                 "labels": {"tax": f"Tax ({RENTAL_TAX_RATE}%)"},
             },
         )
+    else:
+        # A later period's lines were never rewritten here; they are now only
+        # when other charges are involved, so its lines match its new total.
+        stored_lines = editable_line_items(invoice.notes)
+        if rental_charges_for_period(rental, period_index) or any(
+            charge_id_from_code(line.get("item_number")) for line in stored_lines if isinstance(line, dict)
+        ):
+            metadata = parse_invoice_edit_metadata(invoice.notes)
+            metadata["line_items"] = _period_invoice_line_items(rental, period_index)
+            metadata.setdefault("labels", {"tax": f"Tax ({RENTAL_TAX_RATE}%)"})
+            invoice.notes = compose_invoice_edit_notes(invoice.notes, None, metadata)
     return True
 
 
@@ -511,15 +562,12 @@ def _generate_period_invoice(db: Session, rental: Rental) -> Invoice:
         return existing
 
     amounts = _recurring_invoice_amounts(rental, period_index)
-    base = amounts["rental"]
+    subtotal = amounts["subtotal"]
     discount = amounts["discount"]
     tax = amounts["tax"]
     total = amounts["total"]
 
-    line_items = [
-        _line(item.part_number or "Rental", item.part_description or "Rental product", _money(item.rental_rate), int(item.quantity or 1))
-        for item in rental.items or []
-    ]
+    line_items = _period_invoice_line_items(rental, period_index)
     beyond_minimum = is_open_ended(rental) and period_index > int(rental.committed_periods or 0)
     visible = (
         f"Rental {rental.rental_number} — period {period_index}"
@@ -539,7 +587,7 @@ def _generate_period_invoice(db: Session, rental: Rental) -> Invoice:
         rental_period_number=period_index,
         rental_period_start=billing_period_date(rental, period_index),
         rental_period_end=billing_period_end(rental, period_index),
-        subtotal=base,
+        subtotal=subtotal,
         tax_amount=tax,
         discount_amount=discount,
         total_amount=total,

@@ -32,12 +32,14 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
   let partsTax = roundSalesMoney(taxableParts * SALES_TAX_FACTOR)
   let shippingTax = roundSalesMoney(pricing.shippingPacking * SALES_TAX_FACTOR)
   let deliveryTax = roundSalesMoney(pricing.deliverySetup * SALES_TAX_FACTOR)
+  let otherTax = roundSalesMoney(pricing.otherTaxable * SALES_TAX_FACTOR)
   // Allocate any one-cent rounding remainder to the final populated taxable
   // category so the visible component taxes reconcile to the authoritative total.
   const taxRemainder = roundSalesMoney(
-    pricing.taxAmount - partsTax - shippingTax - deliveryTax,
+    pricing.taxAmount - partsTax - shippingTax - deliveryTax - otherTax,
   )
-  if (pricing.deliverySetup > 0) deliveryTax = roundSalesMoney(deliveryTax + taxRemainder)
+  if (pricing.otherTaxable > 0) otherTax = roundSalesMoney(otherTax + taxRemainder)
+  else if (pricing.deliverySetup > 0) deliveryTax = roundSalesMoney(deliveryTax + taxRemainder)
   else if (pricing.shippingPacking > 0) shippingTax = roundSalesMoney(shippingTax + taxRemainder)
   else partsTax = roundSalesMoney(partsTax + taxRemainder)
   const preTaxAfterDiscount = roundSalesMoney(pricing.subtotal - pricing.discountAmount)
@@ -119,6 +121,22 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
               <TableCell sx={cellSx}>Delivery &amp; Setup</TableCell>
               <TableCell align="right" sx={cellSx}>{money(pricing.deliverySetup)}</TableCell>
               <TableCell align="right" sx={cellSx}>{money(deliveryTax)}</TableCell>
+              <TableCell sx={{ ...cellSx, borderRight: 0 }} />
+            </TableRow>
+          )}
+          {pricing.otherTaxable > 0 && (
+            <TableRow>
+              <TableCell sx={cellSx}>Other charges (taxable)</TableCell>
+              <TableCell align="right" sx={cellSx}>{money(pricing.otherTaxable)}</TableCell>
+              <TableCell align="right" sx={cellSx}>{money(otherTax)}</TableCell>
+              <TableCell sx={{ ...cellSx, borderRight: 0 }} />
+            </TableRow>
+          )}
+          {pricing.otherUntaxed > 0 && (
+            <TableRow>
+              <TableCell sx={cellSx}>Other charges (not taxed)</TableCell>
+              <TableCell align="right" sx={cellSx}>{money(pricing.otherUntaxed)}</TableCell>
+              <TableCell align="right" sx={cellSx}>{money(0)}</TableCell>
               <TableCell sx={{ ...cellSx, borderRight: 0 }} />
             </TableRow>
           )}

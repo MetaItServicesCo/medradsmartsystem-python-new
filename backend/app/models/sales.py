@@ -101,6 +101,8 @@ class SalesQuotationLineItem(Base):
     shipping_fee = Column(Numeric(10, 2), nullable=False, default=0)
     setup_fee = Column(Numeric(10, 2), nullable=False, default=0)
     labor_fee = Column(Numeric(10, 2), nullable=False, default=0)
+    # Named extra charges: [{id, label, amount, taxable}] (app/utils/other_charges.py).
+    other_charges = Column(JSON, nullable=True)
     condition = Column(String, nullable=True)
     total = Column(Numeric(10, 2), nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)

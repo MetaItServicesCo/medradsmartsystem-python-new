@@ -57,6 +57,16 @@ from app.utils.invoice_approval import (
     validate_requested_payment_status,
 )
 from app.utils.logging import log_activity
+from app.utils.other_charges import (
+    MAX_OTHER_CHARGES,
+    RentalOtherChargeIn,
+    charge_code,
+    charge_id_from_code,
+    other_charges_of,
+    other_charges_response,
+    rental_item_label,
+    store_other_charges,
+)
 from app.utils.square_payments import (
     square_is_configured,
     SquareRequestError,
@@ -165,6 +175,8 @@ class RentalItemIn(BaseModel):
     setup_fee: Decimal = Decimal("0")
     labor_fee: Decimal = Decimal("0")
     removal_fee: Decimal = Decimal("0")
+    # Named extra charges, each billed on the invoice it names.
+    other_charges: list[RentalOtherChargeIn] = Field(default_factory=list, max_length=MAX_OTHER_CHARGES)
     security_deposit: Decimal = Decimal("0")
     initial_condition: Optional[str] = None
     initial_meter_reading: Optional[str] = None
@@ -511,6 +523,7 @@ def _rental_item_response(item: RentalItem) -> dict[str, Any]:
         "setup_fee": item.setup_fee,
         "labor_fee": item.labor_fee,
         "removal_fee": item.removal_fee,
+        "other_charges": other_charges_response(item, rental=True),
         "security_deposit": item.security_deposit,
         "deposit_status": item.deposit_status,
         "deposit_settled_amount": item.deposit_settled_amount,
@@ -938,6 +951,7 @@ def _resolve_create_items(payload: "RentalCreate") -> list["RentalItemIn"]:
 
 def _build_rental_items(db: Session, current_user: User, items: list["RentalItemIn"]) -> list[RentalItem]:
     rows: list[RentalItem] = []
+    taken_charge_ids: set[str] = set()
     for item in items:
         if int(item.quantity or 0) <= 0:
             raise HTTPException(status_code=400, detail="Quantity must be greater than zero")
@@ -958,6 +972,7 @@ def _build_rental_items(db: Session, current_user: User, items: list["RentalItem
             setup_fee=item.setup_fee or Decimal("0"),
             labor_fee=item.labor_fee or Decimal("0"),
             removal_fee=item.removal_fee or Decimal("0"),
+            other_charges=store_other_charges(item.other_charges, taken_charge_ids) or None,
             security_deposit=item.security_deposit or Decimal("0"),
             deposit_status=(
                 RentalDepositStatus.HELD.value
@@ -2800,6 +2815,36 @@ ONE_TIME_FEES = (
 )
 
 
+def _final_other_charges(items: list[RentalItem], every_periods: int, billed_ids: set[str]) -> list[dict[str, Any]]:
+    """Each other charge, and what the final invoice still bills of it.
+
+    A one-time charge (first, numbered, or last invoice) is billed once: here
+    unless an invoice already carries it -- so one whose invoice was cancelled,
+    or whose period never came, is billed now. An "every invoice" charge is
+    billed for each period this invoice bills.
+    """
+    rows = []
+    for item in items:
+        for charge in other_charges_of(item):
+            if charge["amount"] <= 0:
+                continue
+            every = charge["bill_on"] == "every"
+            quantity = max(0, int(every_periods)) if every else 1
+            rows.append({
+                "id": charge["id"],
+                "code": charge_code(charge),
+                "label": charge["label"],
+                "item": rental_item_label(item),
+                "amount": charge["amount"],
+                "taxable": charge["taxable"],
+                "bill_on": charge["bill_on"],
+                "period": charge["period"],
+                "quantity": quantity,
+                "already_billed": quantity == 0 if every else charge["id"] in billed_ids,
+            })
+    return rows
+
+
 def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
     """What a final invoice may still bill, and what is already on an invoice.
 
@@ -2843,6 +2888,7 @@ def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
                  "already_billed": False}
                 for kind, field, code, label in ONE_TIME_FEES
             ],
+            "other_charges": _final_other_charges(items, periods, set()),
         }
 
     billed_codes: set[str] = set()
@@ -2868,6 +2914,9 @@ def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
              "already_billed": code in billed_codes}
             for kind, field, code, label in ONE_TIME_FEES
         ],
+        "other_charges": _final_other_charges(
+            items, unbilled, {charge_id for charge_id in map(charge_id_from_code, billed_codes) if charge_id},
+        ),
     }
 
 
@@ -2896,6 +2945,7 @@ def final_invoice_preview(
         "rent_per_period": str(plan["rent_per_period"]),
         "rent": str(plan["rent"]),
         "fees": [{**fee, "amount": str(fee["amount"])} for fee in plan["fees"]],
+        "other_charges": [{**charge, "amount": str(charge["amount"])} for charge in plan["other_charges"]],
     }
 
 
@@ -2968,13 +3018,17 @@ def convert_to_invoice(
     removal_fee = items_removal
     application_fee = _money(payload.application_fee)
     raw_discount = _money(payload.discount_amount)
+    # Other charges no invoice has billed yet; the ones marked taxable are taxed.
+    other_due = [charge for charge in plan["other_charges"] if not charge["already_billed"]]
+    other_total = sum((charge["amount"] * charge["quantity"] for charge in other_due), Decimal("0"))
+    other_taxable = sum((charge["amount"] * charge["quantity"] for charge in other_due if charge["taxable"]), Decimal("0"))
     # Same tax rule as Sales: 8.25% on rent + shipping & packing + delivery & setup +
     # removal/pickup (all logistics). Labor and other service fees are non-taxable.
-    taxable_base = base_rental_amount + shipping_fee + setup_fee + removal_fee
+    taxable_base = base_rental_amount + shipping_fee + setup_fee + removal_fee + other_taxable
     # Half a cent rounds up, as the screens show it: 8.25% of $450 is $37.13.
     tax_amount = (taxable_base * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
-    subtotal = base_rental_amount + worked_hours + setup_fee + service_fee + shipping_fee + removal_fee + application_fee + items_labor
+    subtotal = base_rental_amount + worked_hours + setup_fee + service_fee + shipping_fee + removal_fee + application_fee + items_labor + other_total
     discount_amount = (subtotal * raw_discount / Decimal("100")).quantize(Decimal("0.01")) if payload.discount_type == "percent" else raw_discount
     total_amount = subtotal + tax_amount - discount_amount
     if plan["scheduled"] and subtotal <= 0:
@@ -3012,6 +3066,10 @@ def convert_to_invoice(
     ):
         if amount > 0:
             final_lines.append(_invoice_line(code, label, amount, 1))
+    for charge in other_due:
+        final_lines.append(_invoice_line(
+            charge["code"], "{} - {}".format(charge["label"], charge["item"]), charge["amount"], charge["quantity"],
+        ))
 
     # Create Invoice
     invoice = Invoice(
@@ -3079,6 +3137,7 @@ def convert_to_invoice(
             "periods_billed_before": plan["periods_billed"],
             "unbilled_periods": plan["unbilled_periods"],
             "fees_already_billed": [fee["kind"] for fee in plan["fees"] if fee["already_billed"]],
+            "other_charges_billed": [charge["id"] for charge in other_due],
         },
     )
     log_activity(db, "rentals", rental.id, "CONVERT_TO_INVOICE", current_user, {"invoice_id": invoice.id})

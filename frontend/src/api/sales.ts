@@ -1,3 +1,4 @@
+import type { OtherCharge } from '@/utils/otherCharges'
 import apiClient from './client'
 import type { CardCharge } from './cardPayments'
 
@@ -53,6 +54,8 @@ export interface SalesQuotationLineItem {
   shipping_fee: number
   setup_fee: number
   labor_fee: number
+  /** Named extra charges on a product line (utils/otherCharges.ts). */
+  other_charges?: OtherCharge[]
   condition: string | null
   total: number
 }
@@ -308,6 +311,7 @@ export interface SalesQuotationPayload {
     shipping_fee?: number
     setup_fee?: number
     labor_fee?: number
+    other_charges?: OtherCharge[]
     condition?: string | null
     description?: string
     item_metadata?: Record<string, any>

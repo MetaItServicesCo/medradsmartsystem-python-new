@@ -32,6 +32,9 @@ import CreditCardAuthorizationDialog, { type AuthorizationLineItem, type CreditC
 import InvoicePrintDialog, { type PrintableLedgerTransaction, type PrintableLineItem } from '@/components/Billing/InvoicePrintDialog'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import { NumericField } from '@/components/NumericField'
+import { OtherChargesField } from '@/components/OtherCharges/OtherChargesField'
+import { OtherChargesList } from '@/components/OtherCharges/OtherChargesList'
+import { otherChargesFrom, otherChargesPayload, otherChargesTotal, rentalChargesForPeriod, type OtherCharge } from '@/utils/otherCharges'
 import DeliveryLinkDialog, { type DeliveryLink } from '@/components/DeliveryLinkDialog'
 import DateRangeFilter from '@/components/DateRangeFilter'
 import FacilitySearchAutocomplete from '@/components/FacilitySearchAutocomplete'
@@ -367,6 +370,7 @@ interface RentalItemForm {
   setup_fee: number
   labor_fee: number
   removal_fee: number
+  other_charges: OtherCharge[]
   security_deposit: number
   initial_condition: string
   initial_meter_reading: string
@@ -445,6 +449,7 @@ const newRentalItem = (): RentalItemForm => ({
   setup_fee: 0,
   labor_fee: 0,
   removal_fee: 0,
+  other_charges: [],
   security_deposit: 0,
   initial_condition: '',
   initial_meter_reading: '',
@@ -530,6 +535,9 @@ const calculateInitialRentalPricing = (
   const setup = roundRentalMoney(agreement.items.reduce((sum, item) => sum + Number(item.setup_fee || 0), 0))
   const labor = roundRentalMoney(agreement.items.reduce((sum, item) => sum + Number(item.labor_fee || 0), 0))
   const removal = roundRentalMoney(agreement.items.reduce((sum, item) => sum + Number(item.removal_fee || 0), 0))
+  // Other charges the first invoice bills ("first" and "every"), as the server does.
+  const firstCharges = agreement.items.flatMap(item => rentalChargesForPeriod(item.other_charges, 1))
+  const { total: other, taxable: otherTaxable } = otherChargesTotal(firstCharges)
   const deposit = roundRentalMoney(agreement.items.reduce(
     (sum, item) => sum + Number(item.security_deposit || 0) * Math.max(1, Number(item.quantity || 1)),
     0,
@@ -548,14 +556,15 @@ const calculateInitialRentalPricing = (
   // Match the authoritative backend and Sales: tax the full eligible rental
   // and logistics amounts first, then subtract the discount from the total.
   const taxableRental = Math.max(0, rental)
-  const taxableTotal = taxableRental + shipping + setup + removal
+  const taxableTotal = taxableRental + shipping + setup + removal + otherTaxable
   // Half a cent rounds up, as the server charges it: 8.25% of $450 is $37.13.
   const tax = salesTaxOn(taxableTotal)
   const rentalTax = taxableTotal > 0 ? roundRentalMoney(tax * taxableRental / taxableTotal) : 0
   const shippingTax = taxableTotal > 0 ? roundRentalMoney(tax * shipping / taxableTotal) : 0
   const removalTax = taxableTotal > 0 ? roundRentalMoney(tax * removal / taxableTotal) : 0
-  const setupTax = roundRentalMoney(tax - rentalTax - shippingTax - removalTax)
-  const subtotal = roundRentalMoney(rental + deposit + shipping + setup + labor + removal)
+  const otherTax = taxableTotal > 0 ? roundRentalMoney(tax * otherTaxable / taxableTotal) : 0
+  const setupTax = roundRentalMoney(tax - rentalTax - shippingTax - removalTax - otherTax)
+  const subtotal = roundRentalMoney(rental + deposit + shipping + setup + labor + removal + other)
   // Flat discounts are invoice-level amounts, not rental-line discounts. Cap
   // the eligible discount only against the complete post-tax invoice balance.
   const preDiscountTotal = roundRentalMoney(Math.max(0, subtotal + tax))
@@ -568,6 +577,9 @@ const calculateInitialRentalPricing = (
     setup,
     labor,
     removal,
+    otherTaxable: roundRentalMoney(otherTaxable),
+    otherUntaxed: roundRentalMoney(other - otherTaxable),
+    otherTax,
     discount,
     offeredDiscount,
     discountEligible,
@@ -910,6 +922,8 @@ const Rentals = () => {
     setup_fee: normalizeMoneyInput(item.setup_fee),
     labor_fee: normalizeMoneyInput(item.labor_fee),
     removal_fee: normalizeMoneyInput(item.removal_fee),
+    // Ids go back with the charges, so one already billed is never billed again.
+    other_charges: otherChargesPayload(item.other_charges, true),
     security_deposit: normalizeMoneyInput(item.security_deposit),
     initial_condition: item.initial_condition?.trim() || null,
     initial_meter_reading: item.initial_meter_reading?.trim() || null,
@@ -1244,6 +1258,7 @@ const Rentals = () => {
         setup_fee: Number(item.setup_fee || 0),
         labor_fee: Number(item.labor_fee || 0),
         removal_fee: Number(item.removal_fee || 0),
+        other_charges: otherChargesFrom(item.other_charges, true),
         security_deposit: Number(item.security_deposit || 0),
         initial_condition: item.initial_condition || '',
         initial_meter_reading: item.initial_meter_reading || '',
@@ -1824,13 +1839,34 @@ const Rentals = () => {
         ? (finalPreview.periods_billed === 1 ? 'period 1' : `periods 1-${finalPreview.periods_billed}`)
         : '',
       ...finalPreview.fees.filter(fee => fee.already_billed && Number(fee.amount) > 0).map(fee => fee.description),
+      ...(finalPreview.other_charges || []).filter(charge => charge.already_billed && charge.bill_on !== 'every').map(charge => charge.label),
     ].filter(Boolean).join(', ')
     : ''
+  // Other charges this invoice bills: the server's plan (only what no invoice
+  // has billed; "every invoice" ones once per period billed).
+  const convertOtherCharges = useMemo(() => {
+    if (finalPreview) {
+      return (finalPreview.other_charges || [])
+        .filter(charge => !charge.already_billed && charge.quantity > 0)
+        .map(charge => ({ key: charge.id, label: `${charge.label} - ${charge.item}`, quantity: charge.quantity, amount: Number(charge.amount || 0), taxable: charge.taxable }))
+    }
+    return convertItems.flatMap((item, index) => otherChargesFrom(item.other_charges, true)
+      .filter(charge => charge.amount > 0)
+      .map((charge, at) => ({
+        key: charge.id || `${index}-${at}`,
+        label: `${charge.label} - ${item.part_description || item.part_number || 'Rental product'}`,
+        quantity: charge.bill_on === 'every' ? billingPeriods : 1,
+        amount: charge.amount,
+        taxable: charge.taxable,
+      })))
+  }, [finalPreview, convertItems, billingPeriods])
+  const convertOtherTotal = convertOtherCharges.reduce((sum, charge) => sum + charge.amount * charge.quantity, 0)
+  const convertOtherTaxable = convertOtherCharges.reduce((sum, charge) => sum + (charge.taxable ? charge.amount * charge.quantity : 0), 0)
   const convertShippingTotal = Number(invoiceDetails.shipping_fee || 0) + itemsShippingTotal
   const convertSetupTotal = Number(invoiceDetails.setup_fee || 0) + itemsSetupTotal
   // Same tax rule as Sales: 8.25% on rent + shipping & packing + delivery & setup + removal.
   // Labor is non-taxable.
-  const convertTaxableBase = calculatedBaseRental + convertShippingTotal + convertSetupTotal + itemsRemovalTotal
+  const convertTaxableBase = calculatedBaseRental + convertShippingTotal + convertSetupTotal + itemsRemovalTotal + convertOtherTaxable
   const convertTaxAmount = salesTaxOn(convertTaxableBase)
   const convertSubtotal =
     calculatedBaseRental +
@@ -1840,7 +1876,8 @@ const Rentals = () => {
     convertShippingTotal +
     itemsRemovalTotal +
     Number(invoiceDetails.application_fee || 0) +
-    itemsLaborTotal
+    itemsLaborTotal +
+    convertOtherTotal
   const convertDiscountAmount = invoiceDetails.discount_type === 'percent'
     ? convertSubtotal * Number(invoiceDetails.discount_amount || 0) / 100
     : Number(invoiceDetails.discount_amount || 0)
@@ -2927,13 +2964,14 @@ const Rentals = () => {
                   <TableCell sx={{ fontWeight: 900 }} align="right">Deliv &amp; Setup</TableCell>
                   <TableCell sx={{ fontWeight: 900 }} align="right">Labor</TableCell>
                   <TableCell sx={{ fontWeight: 900 }} align="right">Removal</TableCell>
+                  <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
                   <TableCell sx={{ fontWeight: 900 }} align="right">Deposit / unit</TableCell>
                   <TableCell sx={{ fontWeight: 900 }} align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {agreementForm.items.length === 0 ? (
-                  <TableRow><TableCell colSpan={10} align="center" sx={{ py: 3, color: '#6B7280', fontWeight: 700 }}>No products added yet. Pick a rental product above and click Add.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={11} align="center" sx={{ py: 3, color: '#6B7280', fontWeight: 700 }}>No products added yet. Pick a rental product above and click Add.</TableCell></TableRow>
                 ) : agreementForm.items.map(item => (
                   <TableRow key={item.key}>
                     <TableCell>
@@ -2975,6 +3013,14 @@ const Rentals = () => {
                       <NumericField showZero size="small" value={item.removal_fee}
                         onChange={val => setLineNumber(item.key, 'removal_fee', val)}
                         inputProps={{ min: 0, step: '0.01', style: { textAlign: 'right', width: 78 } }} />
+                    </TableCell>
+                    <TableCell>
+                      <OtherChargesField
+                        rental
+                        lineLabel={[item.part_number, item.part_description].filter(Boolean).join(' - ') || 'this product'}
+                        charges={item.other_charges}
+                        onChange={charges => setAgreementForm(prev => ({ ...prev, items: prev.items.map(line => line.key === item.key ? { ...line, other_charges: charges } : line) }))}
+                      />
                     </TableCell>
                     <TableCell align="right">
                       <NumericField showZero size="small" value={item.security_deposit}
@@ -3248,6 +3294,8 @@ const Rentals = () => {
                   { label: 'Delivery & Setup', cost: initialAgreementPricing.setup, tax: initialAgreementPricing.setupTax, color: '#7C3AED' },
                   { label: 'Removal & Pickup', cost: initialAgreementPricing.removal, tax: initialAgreementPricing.removalTax, color: '#7C3AED' },
                   { label: 'Labor', cost: initialAgreementPricing.labor, tax: 0, color: '#334155' },
+                  ...(initialAgreementPricing.otherTaxable > 0 ? [{ label: 'Other charges (taxable)', cost: initialAgreementPricing.otherTaxable, tax: initialAgreementPricing.otherTax, color: '#7C3AED' }] : []),
+                  ...(initialAgreementPricing.otherUntaxed > 0 ? [{ label: 'Other charges (not taxed)', cost: initialAgreementPricing.otherUntaxed, tax: 0, color: '#334155' }] : []),
                 ].map(row => (
                   <TableRow key={row.label}>
                     <TableCell sx={{ fontWeight: 850, color: row.color }}>{row.label}</TableCell>
@@ -3311,7 +3359,10 @@ const Rentals = () => {
                       <TableCell sx={{ fontWeight: 900 }}>#{period.period}</TableCell>
                       <TableCell>{formatDate(period.billing_date)} – {formatDate(period.period_end)}</TableCell>
                       <TableCell>{formatDate(period.billing_date)}</TableCell>
-                      <TableCell align="right">{money(period.rental_amount)}</TableCell>
+                      <TableCell align="right">
+                        {money(period.rental_amount)}
+                        {Number(period.other_charges || 0) > 0 && <Typography sx={{ fontSize: 11, color: '#64748B', fontWeight: 700 }}>+ {money(period.other_charges)} other charges</Typography>}
+                      </TableCell>
                       <TableCell align="right" sx={{ color: period.discount ? '#DC2626' : '#64748B' }}>
                         {period.discount ? `-${money(period.discount)}` : money(0)}
                         {period.discount_conditional ? <Chip label="Available with saved card" size="small" sx={{ ml: 1, fontWeight: 800 }} /> : null}
@@ -3559,6 +3610,10 @@ const Rentals = () => {
                         ['Labor', itemsLaborTotal],
                         ['Service Fee', Number(invoiceDetails.service_fee || 0)],
                         ['Application Fee', Number(invoiceDetails.application_fee || 0)],
+                        ...convertOtherCharges.map(charge => [
+                          `${charge.label}${charge.quantity > 1 ? ` × ${charge.quantity}` : ''}${charge.taxable ? '' : ' (not taxed)'}`,
+                          charge.amount * charge.quantity,
+                        ]),
                         [`Tax (${SALES_TAX_RATE}%)`, convertTaxAmount],
                         ['Discount', -convertDiscountAmount],
                       ].map(([label, value]) => (
@@ -3962,6 +4017,7 @@ const Rentals = () => {
                         <TableCell sx={{ fontWeight: 900 }} align="right">Setup</TableCell>
                         <TableCell sx={{ fontWeight: 900 }} align="right">Removal</TableCell>
                         <TableCell sx={{ fontWeight: 900 }} align="right">Labor</TableCell>
+                        <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
                         <TableCell sx={{ fontWeight: 900 }} align="right">Deposit / unit</TableCell>
                         <TableCell sx={{ fontWeight: 900 }}>Deposit status</TableCell>
                         <TableCell sx={{ fontWeight: 900 }}>Status</TableCell>
@@ -3981,6 +4037,7 @@ const Rentals = () => {
                           <TableCell align="right">{money(item.setup_fee)}</TableCell>
                           <TableCell align="right">{money(item.removal_fee)}</TableCell>
                           <TableCell align="right">{money(item.labor_fee)}</TableCell>
+                          <TableCell><OtherChargesList rental charges={item.other_charges} /></TableCell>
                           <TableCell align="right">{money(item.security_deposit)}</TableCell>
                           <TableCell sx={{ textTransform: 'capitalize' }}>
                             {item.deposit_status || (Number(item.security_deposit || 0) > 0 ? 'held' : '-')}
@@ -4054,7 +4111,10 @@ const Rentals = () => {
                               {period.period}{isNext ? ' · Next' : ''}
                             </TableCell>
                             <TableCell>{formatDate(period.billing_date)} – {formatDate(period.period_end)}</TableCell>
-                            <TableCell align="right">{money(period.rental_amount)}</TableCell>
+                            <TableCell align="right">
+                              {money(period.rental_amount)}
+                              {Number(period.other_charges || 0) > 0 && <Typography sx={{ fontSize: 11, color: '#64748B', fontWeight: 700 }}>+ {money(period.other_charges)} other charges</Typography>}
+                            </TableCell>
                             <TableCell align="right">
                               {Number(period.discount || 0) ? `-${money(period.discount)}` : '-'}
                               {period.discount_conditional ? <Typography sx={{ fontSize: 10, color: '#B45309', fontWeight: 800 }}>requires saved-card authorization</Typography> : null}

@@ -26,6 +26,7 @@ from app.models.rental import (
 )
 from app.models.user import User, UserRole
 from app.utils.facility_access import get_user_facility_ids
+from app.utils.other_charges import other_charges_response
 from app.utils.invoice_editing import editable_line_items, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_payment_delta
 from app.utils.rental_billing import (
@@ -161,6 +162,7 @@ def _item_view(item: RentalItem) -> dict[str, Any]:
         "setup_fee": item.setup_fee,
         "labor_fee": item.labor_fee,
         "removal_fee": item.removal_fee,
+        "other_charges": other_charges_response(item, rental=True),
         "security_deposit": item.security_deposit,
         "deposit_status": item.deposit_status,
         "deposit_settled_amount": item.deposit_settled_amount,

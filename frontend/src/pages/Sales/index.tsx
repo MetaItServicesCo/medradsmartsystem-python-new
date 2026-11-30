@@ -31,6 +31,8 @@ import CreditCardAuthorizationDialog, { type AuthorizationLineItem, type CreditC
 import InvoicePrintDialog, { type PrintableLedgerTransaction, type PrintableLineItem } from '@/components/Billing/InvoicePrintDialog'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import { NumericField } from '@/components/NumericField'
+import { OtherChargesField } from '@/components/OtherCharges/OtherChargesField'
+import { otherChargeCells, otherChargesFrom, otherChargesPayload } from '@/utils/otherCharges'
 import DateRangeFilter from '@/components/DateRangeFilter'
 import DeliveryLinkDialog, { type DeliveryLink } from '@/components/DeliveryLinkDialog'
 import PartSearchAutocomplete from '@/components/PartSearchAutocomplete'
@@ -725,13 +727,21 @@ const Sales = () => {
 
   const saveQuotationMut = useMutation({
     mutationFn: async (action: 'draft' | 'send' | 'link') => {
+      // Other charges belong to product lines; each is sent tidy (a blank name is "Others").
+      const form = {
+        ...quotationForm,
+        items: quotationForm.items.map(item => ({
+          ...item,
+          other_charges: item.item_kind === 'product' ? otherChargesPayload(item.other_charges) : [],
+        })),
+      }
       const quotation = salesDocumentMode === 'invoice'
         ? editingQuotation?.converted_invoice_id
-          ? await updateDirectSalesInvoice(editingQuotation.converted_invoice_id, { ...quotationForm, quotation_type: 'standard' })
-          : await createDirectSalesInvoice({ ...quotationForm, quotation_type: 'standard' })
+          ? await updateDirectSalesInvoice(editingQuotation.converted_invoice_id, { ...form, quotation_type: 'standard' })
+          : await createDirectSalesInvoice({ ...form, quotation_type: 'standard' })
         : editingQuotation
-        ? await updateSalesQuotation(editingQuotation.id, { ...quotationForm, save_as_draft: action === 'draft' })
-        : await createSalesQuotation({ ...quotationForm, save_as_draft: action === 'draft' })
+        ? await updateSalesQuotation(editingQuotation.id, { ...form, save_as_draft: action === 'draft' })
+        : await createSalesQuotation({ ...form, save_as_draft: action === 'draft' })
       const delivered = action === 'draft'
         ? quotation
         : await sendSalesQuotation(quotation.id, 30, action === 'send')
@@ -985,6 +995,7 @@ const Sales = () => {
         shipping_fee: Number(item.shipping_fee || 0),
         setup_fee: Number(item.setup_fee || 0),
         labor_fee: Number(item.labor_fee || 0),
+        other_charges: otherChargesFrom(item.other_charges),
         condition: item.condition || 'New',
         description: item.description,
         item_metadata: item.item_metadata,
@@ -1462,9 +1473,10 @@ const Sales = () => {
         unit_price: Number(line.unit_price || 0),
         shipping_fee: Number(line.shipping_fee || 0),
         setup_fee: Number(line.setup_fee || 0),
-        custom_cells: Number(line.labor_fee || 0) > 0
-          ? [{ id: `labor-${line.id || 'line'}`, label: 'Labor', value: money(line.labor_fee) }]
-          : [],
+        custom_cells: [
+          ...(Number(line.labor_fee || 0) > 0 ? [{ id: `labor-${line.id || 'line'}`, label: 'Labor', value: money(line.labor_fee) }] : []),
+          ...otherChargeCells(line.other_charges, line.id || 'line'),
+        ],
         condition: line.condition || null,
         total_amount: Number(line.total ?? line.total_amount ?? 0),
       }))
@@ -1478,9 +1490,10 @@ const Sales = () => {
         unit_price: Number(line.unit_price || 0),
         shipping_fee: Number(line.shipping_fee || 0),
         setup_fee: Number(line.setup_fee || 0),
-        custom_cells: Number(line.labor_fee || 0) > 0
-          ? [{ id: `labor-${line.id}`, label: 'Labor', value: money(line.labor_fee) }]
-          : [],
+        custom_cells: [
+          ...(Number(line.labor_fee || 0) > 0 ? [{ id: `labor-${line.id}`, label: 'Labor', value: money(line.labor_fee) }] : []),
+          ...otherChargeCells(line.other_charges, line.id),
+        ],
         condition: line.condition || null,
         total_amount: Number(line.total || 0),
       }))
@@ -1509,9 +1522,10 @@ const Sales = () => {
       unit_price: Number(line.unit_price || 0),
       shipping_fee: Number(line.shipping_fee || 0),
       setup_fee: Number(line.setup_fee || 0),
-      custom_cells: Number(line.labor_fee || 0) > 0
-        ? [{ id: `labor-${line.id}`, label: 'Labor', value: money(line.labor_fee) }]
-        : [],
+      custom_cells: [
+        ...(Number(line.labor_fee || 0) > 0 ? [{ id: `labor-${line.id}`, label: 'Labor', value: money(line.labor_fee) }] : []),
+        ...otherChargeCells(line.other_charges, line.id),
+      ],
       condition: line.condition || null,
       total_amount: Number(line.total || 0),
     }))
@@ -2646,6 +2660,7 @@ const Sales = () => {
                   <TableCell sx={{ fontWeight: 900 }}>Shipping & Packing</TableCell>
                   <TableCell sx={{ fontWeight: 900 }}>Delivery & Setup</TableCell>
                   <TableCell sx={{ fontWeight: 900 }}>Labor</TableCell>
+                  <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
                   <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
                   <TableCell sx={{ fontWeight: 900 }}>Total</TableCell>
                   {quotationForm.quotation_type !== 'standard' && <TableCell sx={{ fontWeight: 900 }}>Default</TableCell>}
@@ -2654,7 +2669,7 @@ const Sales = () => {
               </TableHead>
               <TableBody>
                 {quotationForm.items.length === 0 ? (
-                  <TableRow><TableCell colSpan={quotationForm.quotation_type !== 'standard' ? 13 : 12} align="center" sx={{ py: 3, color: '#6B7280', fontWeight: 700 }}>No sales parts or credits selected.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={quotationForm.quotation_type !== 'standard' ? 14 : 13} align="center" sx={{ py: 3, color: '#6B7280', fontWeight: 700 }}>No sales parts or credits selected.</TableCell></TableRow>
                 ) : quotationForm.items.map((item, index) => {
                   const part = item.part_id ? quotationPartCatalog.get(item.part_id) : undefined
                   const stockIssue = quotationStockIssues.find(issue => issue.index === index)
@@ -2727,6 +2742,15 @@ const Sales = () => {
                       <TableCell><NumericField showZero size="small" value={item.shipping_fee || 0} onChange={val => setQuotationForm(prev => ({ ...prev, items: prev.items.map((line, lineIndex) => lineIndex === index ? { ...line, shipping_fee: val } : line) }))} sx={{ width: 110 }} /></TableCell>
                       <TableCell><NumericField showZero size="small" value={item.setup_fee || 0} onChange={val => setQuotationForm(prev => ({ ...prev, items: prev.items.map((line, lineIndex) => lineIndex === index ? { ...line, setup_fee: val } : line) }))} sx={{ width: 110 }} /></TableCell>
                       <TableCell><NumericField showZero size="small" value={item.labor_fee || 0} onChange={val => setQuotationForm(prev => ({ ...prev, items: prev.items.map((line, lineIndex) => lineIndex === index ? { ...line, labor_fee: val } : line) }))} sx={{ width: 110 }} /></TableCell>
+                      <TableCell>
+                        {item.item_kind === 'product' ? (
+                          <OtherChargesField
+                            lineLabel={item.description || String(itemNumber || 'this line')}
+                            charges={item.other_charges}
+                            onChange={charges => setQuotationForm(prev => ({ ...prev, items: prev.items.map((line, lineIndex) => lineIndex === index ? { ...line, other_charges: charges } : line) }))}
+                          />
+                        ) : <Typography sx={{ color: '#94A3B8' }}>—</Typography>}
+                      </TableCell>
                       <TableCell>{item.condition || 'New'}</TableCell>
                       <TableCell sx={{ color: '#059669', fontWeight: 900 }}>{money(lineTotal(item))}</TableCell>
                       {quotationForm.quotation_type !== 'standard' && (
@@ -3112,6 +3136,7 @@ const Sales = () => {
                         <TableCell sx={{ fontWeight: 900 }}>Shipping & Packing</TableCell>
                         <TableCell sx={{ fontWeight: 900 }}>Delivery & Setup</TableCell>
                         <TableCell sx={{ fontWeight: 900 }}>Labor</TableCell>
+                        <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
                         <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 900 }}>Total</TableCell>
                       </TableRow>
@@ -3132,6 +3157,12 @@ const Sales = () => {
                             <TableCell>{money(line.shipping_fee)}</TableCell>
                             <TableCell>{money(line.setup_fee)}</TableCell>
                             <TableCell>{money(line.labor_fee)}</TableCell>
+                            <TableCell>
+                              {otherChargesFrom(line.other_charges).filter(charge => charge.amount > 0).map((charge, index) => (
+                                <Typography key={charge.id || index} sx={{ fontSize: 13, whiteSpace: 'nowrap' }}>{charge.label}: {money(charge.amount)}</Typography>
+                              ))}
+                              {!otherChargesFrom(line.other_charges).some(charge => charge.amount > 0) && '-'}
+                            </TableCell>
                             <TableCell>{line.condition || part?.condition || '-'}</TableCell>
                             <TableCell align="right" sx={{ fontWeight: 900 }}>{money(line.total)}</TableCell>
                           </TableRow>

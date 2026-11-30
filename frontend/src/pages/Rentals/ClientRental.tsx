@@ -14,6 +14,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
 
 import CardChargeBreakdown from '@/components/Billing/CardChargeBreakdown'
+import { OtherChargesList } from '@/components/OtherCharges/OtherChargesList'
+import { otherChargesFrom } from '@/utils/otherCharges'
 import SquareCardCheckout, { clearSquarePaymentKey } from '@/components/Billing/SquareCardCheckout'
 import {
   CustomerDetailsCard,
@@ -313,6 +315,8 @@ const ClientRental = () => {
 
   const portal = portalQ.data
   const { agreement, acceptance, invoices, billing_schedule, next_payment, square, company_name, extension } = portal
+  // The Other charges column shows only when an item has one with a value.
+  const hasOtherCharges = agreement.items.some(item => otherChargesFrom(item.other_charges).some(charge => charge.amount > 0))
   const canTransact = portal.can_transact !== false
   const canPay = canTransact && !isExtensionView && square.enabled && Boolean(square.application_id) && Boolean(square.location_id)
   const initialInvoice = invoices[0]
@@ -424,13 +428,13 @@ const ClientRental = () => {
             <TableHead><TableRow sx={{ bgcolor: '#F8FAFC' }}>
               <TableCell sx={{ fontWeight: 900 }}>Product</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Qty</TableCell>
               <TableCell align="right" sx={{ fontWeight: 900 }}>Rental Rate</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Ship &amp; Pack</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Delivery &amp; Setup</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Removal</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Labor</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Deposit / unit</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 900 }}>Delivery &amp; Setup</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Removal</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Labor</TableCell>{hasOtherCharges && <TableCell sx={{ fontWeight: 900 }}>Other charges</TableCell>}<TableCell align="right" sx={{ fontWeight: 900 }}>Deposit / unit</TableCell>
             </TableRow></TableHead>
             <TableBody>{agreement.items.map(item => (
               <TableRow key={item.id}>
                 <TableCell><Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>{item.part_number}</Typography><Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography></TableCell>
                 <TableCell align="right">{item.quantity}</TableCell><TableCell align="right">{money(item.rental_rate)}</TableCell>
-                <TableCell align="right">{money(item.shipping_fee)}</TableCell><TableCell align="right">{money(item.setup_fee)}</TableCell><TableCell align="right">{money(item.removal_fee)}</TableCell><TableCell align="right">{money(item.labor_fee)}</TableCell><TableCell align="right">{money(item.security_deposit)}</TableCell>
+                <TableCell align="right">{money(item.shipping_fee)}</TableCell><TableCell align="right">{money(item.setup_fee)}</TableCell><TableCell align="right">{money(item.removal_fee)}</TableCell><TableCell align="right">{money(item.labor_fee)}</TableCell>{hasOtherCharges && <TableCell><OtherChargesList rental charges={item.other_charges} /></TableCell>}<TableCell align="right">{money(item.security_deposit)}</TableCell>
               </TableRow>
             ))}</TableBody>
           </Table>
@@ -454,7 +458,10 @@ const ClientRental = () => {
                 <TableRow key={period.period} sx={{ bgcolor: next_payment?.period === period.period ? '#FAF9FF' : undefined }}>
                   <TableCell sx={{ fontWeight: 850 }}>{period.period} of {agreement.effective_periods}</TableCell>
                   <TableCell>{dateLabel(period.billing_date)} – {dateLabel(period.period_end)}</TableCell>
-                  <TableCell align="right">{money(period.rental_amount)}</TableCell>
+                  <TableCell align="right">
+                    {money(period.rental_amount)}
+                    {Number(period.other_charges || 0) > 0 && <Typography component="span" sx={{ display: 'block', fontSize: 11, color: '#64748B', fontWeight: 700 }}>+ {money(period.other_charges)} other charges</Typography>}
+                  </TableCell>
                   <TableCell align="right">
                     {Number(period.discount || 0) > 0 ? `-${money(period.discount)}` : '—'}
                     {period.discount_conditional ? <Typography component="span" sx={{ display: 'block', fontSize: 10, color: '#B45309', fontWeight: 800 }}>with saved-card authorization</Typography> : null}

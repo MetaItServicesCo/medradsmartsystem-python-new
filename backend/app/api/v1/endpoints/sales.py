@@ -45,6 +45,14 @@ from app.utils.invoice_approval import (
     validate_requested_payment_status,
 )
 from app.utils.logging import log_activity
+from app.utils.other_charges import (
+    MAX_OTHER_CHARGES,
+    OtherChargeIn,
+    other_charge_cells,
+    other_charges_response,
+    other_charges_total,
+    store_other_charges,
+)
 from app.utils.email import send_html_email
 from app.utils.notifications import create_notifications
 from app.utils.permissions import has_module_permission
@@ -97,6 +105,8 @@ class SalesQuotationItemIn(BaseModel):
     shipping_fee: Decimal = Decimal("0")
     setup_fee: Decimal = Decimal("0")
     labor_fee: Decimal = Decimal("0")
+    # Named extra charges beside the fees; a product line only.
+    other_charges: list[OtherChargeIn] = Field(default_factory=list, max_length=MAX_OTHER_CHARGES)
     condition: Optional[str] = None
     description: Optional[str] = None
     item_metadata: Optional[dict[str, Any]] = None
@@ -458,6 +468,7 @@ def _line_response(line: SalesQuotationLineItem) -> dict[str, Any]:
         "shipping_fee": line.shipping_fee,
         "setup_fee": line.setup_fee,
         "labor_fee": line.labor_fee,
+        "other_charges": other_charges_response(line),
         "condition": line.condition,
         "total": line.total,
     }
@@ -852,12 +863,15 @@ def _line_pricing(
     shipping = _money(line.shipping_fee)
     setup = _money(line.setup_fee)
     labor = _money(line.labor_fee)
-    unsigned_total = merchandise + shipping + setup + labor
+    # Other charges: all count toward the line; the ones marked taxable are
+    # taxed like Shipping & Packing.
+    other, other_taxable = other_charges_total(line)
+    unsigned_total = merchandise + shipping + setup + labor + other
     item_kind = (line.item_kind or "product").strip().lower()
     signed_total = -abs(unsigned_total) if item_kind in CREDIT_ITEM_KINDS else unsigned_total
     if item_kind == "product":
         taxable_merchandise = merchandise
-        taxable_fees = shipping + setup
+        taxable_fees = shipping + setup + other_taxable
     elif item_kind == "trade_in":
         taxable_merchandise = -abs(merchandise)
         taxable_fees = Decimal("0")
@@ -943,6 +957,7 @@ def _selection_snapshot(lines: list[SalesQuotationLineItem]) -> list[dict[str, A
             "shipping_fee": str(line.shipping_fee),
             "setup_fee": str(line.setup_fee),
             "labor_fee": str(line.labor_fee),
+            "other_charges": other_charges_response(line),
             "condition": line.condition,
             "total": str(line.total),
             "item_metadata": line.item_metadata or {},
@@ -1204,6 +1219,7 @@ def _create_invoice_for_accepted_quotation(
             "shipping_fee": float(line.shipping_fee),
             "setup_fee": float(line.setup_fee),
             "labor_fee": float(line.labor_fee),
+            "other_charges": other_charges_response(line),
             "custom_cells": (
                 [
                     {
@@ -1214,7 +1230,7 @@ def _create_invoice_for_accepted_quotation(
                 ]
                 if _money(line.labor_fee) > 0
                 else []
-            ),
+            ) + other_charge_cells(line, str(line.id)),
             "condition": line.condition,
             "total": float(line.total),
             "item_kind": line.item_kind or "product",
@@ -1382,6 +1398,7 @@ def _apply_items(
     quotation.line_items.clear()
     selected_lines: list[SalesQuotationLineItem] = []
     default_product_count = 0
+    taken_charge_ids: set[str] = set()
     for item in items:
         if item.quantity <= 0:
             raise HTTPException(status_code=400, detail="Quantity must be greater than zero")
@@ -1416,7 +1433,14 @@ def _apply_items(
         shipping_fee = _money(item.shipping_fee)
         setup_fee = _money(item.setup_fee)
         labor_fee = _money(item.labor_fee)
-        unsigned_total = (unit_price * item.quantity) + shipping_fee + setup_fee + labor_fee
+        if item.other_charges and item_kind != "product":
+            raise HTTPException(status_code=400, detail="Other charges can be added to a product line only")
+        try:
+            other_charges = store_other_charges(item.other_charges, taken_charge_ids)
+        except ValueError as error:
+            raise HTTPException(status_code=400, detail=str(error))
+        other_total, _ = other_charges_total({"other_charges": other_charges})
+        unsigned_total = (unit_price * item.quantity) + shipping_fee + setup_fee + labor_fee + other_total
         total = -abs(unsigned_total) if item_kind in CREDIT_ITEM_KINDS else unsigned_total
         item_metadata = dict(item.item_metadata or {})
         if item_kind == "trade_in" and item.trade_in_part:
@@ -1447,6 +1471,7 @@ def _apply_items(
                 shipping_fee=shipping_fee,
                 setup_fee=setup_fee,
                 labor_fee=labor_fee,
+                other_charges=other_charges or None,
                 condition=item.condition or (part.condition if part else None),
                 total=total,
             )
@@ -1892,6 +1917,8 @@ def update_direct_invoice(
                     "shipping_fee": float(line.shipping_fee),
                     "setup_fee": float(line.setup_fee),
                     "labor_fee": float(line.labor_fee),
+                    "other_charges": other_charges_response(line),
+                    "custom_cells": other_charge_cells(line, str(line.id)),
                     "condition": line.condition,
                     "total": float(line.total),
                     "item_kind": line.item_kind or "product",
@@ -2471,6 +2498,7 @@ def convert_to_invoice(
             "shipping_fee": float(line.shipping_fee),
             "setup_fee": float(line.setup_fee),
             "labor_fee": float(line.labor_fee),
+            "other_charges": other_charges_response(line),
             "custom_cells": (
                 [
                     {
@@ -2481,7 +2509,7 @@ def convert_to_invoice(
                 ]
                 if _money(line.labor_fee) > 0
                 else []
-            ),
+            ) + other_charge_cells(line, str(line.id)),
             "condition": line.condition,
             "total": float(line.total),
             "item_kind": line.item_kind or "product",

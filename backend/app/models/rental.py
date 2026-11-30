@@ -228,6 +228,9 @@ class RentalItem(Base):
     setup_fee = Column(Numeric(10, 2), nullable=False, default=0)
     labor_fee = Column(Numeric(10, 2), nullable=False, default=0)
     removal_fee = Column(Numeric(10, 2), nullable=False, default=0)
+    # Named extra charges: [{id, label, amount, taxable, bill_on, period}]
+    # (app/utils/other_charges.py).
+    other_charges = Column(JSON, nullable=True)
     security_deposit = Column(Numeric(10, 2), nullable=False, default=0)
     deposit_status = Column(String, nullable=True)
     deposit_settled_amount = Column(Numeric(10, 2), nullable=True)

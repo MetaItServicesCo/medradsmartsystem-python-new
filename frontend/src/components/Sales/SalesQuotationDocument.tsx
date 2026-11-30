@@ -23,6 +23,7 @@ import {
   CustomerDocumentProgress,
   CustomerRecipientCard,
 } from '@/components/Documents/CustomerDocumentUI'
+import { otherChargesFrom } from '@/utils/otherCharges'
 import { calculateSalesPricing, SALES_TAX_RATE } from '@/utils/salesPricing'
 
 const money = (value: number | string | null | undefined) => `$${Number(value || 0).toFixed(2)}`
@@ -230,7 +231,15 @@ const SalesQuotationDocument = ({
                       {typeChip && <Chip size="small" label={typeChip.label} color={typeChip.color} sx={{ height: 20, fontWeight: 800 }} />}
                     </Box>
                   </TableCell>
-                  <TableCell sx={{ color: '#475569' }}>{line.description}</TableCell>
+                  <TableCell sx={{ color: '#475569' }}>
+                    {line.description}
+                    {otherChargesFrom(line.other_charges).filter(charge => charge.amount > 0).map((charge, index) => (
+                      <Typography key={charge.id || index} sx={{ mt: 0.4, fontSize: 12.5, color: '#334155' }}>
+                        <Box component="span" sx={{ fontWeight: 800 }}>{charge.label}:</Box> {money(charge.amount)}
+                        {!charge.taxable && <Box component="span" sx={{ ml: 0.6, fontSize: 10.5, color: '#94A3B8' }}>Non-taxable</Box>}
+                      </Typography>
+                    ))}
+                  </TableCell>
                   <TableCell align="right" sx={numSx}>{line.quantity}</TableCell>
                   <TableCell align="right" sx={numSx}>{money(Number(line.quantity || 0) * Number(line.unit_price || 0))}</TableCell>
                   <TableCell align="right" sx={numSx}>{money(line.shipping_fee)}</TableCell>

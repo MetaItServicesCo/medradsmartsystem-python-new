@@ -1,3 +1,5 @@
+import { otherChargesTotal, type OtherCharge } from './otherCharges'
+
 export const SALES_TAX_RATE = 8.25
 export const SALES_TAX_FACTOR = SALES_TAX_RATE / 100
 
@@ -8,6 +10,7 @@ export interface SalesPricingLine {
   shipping_fee?: number | string | null
   setup_fee?: number | string | null
   labor_fee?: number | string | null
+  other_charges?: OtherCharge[] | null
 }
 
 export const roundSalesMoney = (value: number) =>
@@ -34,6 +37,7 @@ export const salesLineTotal = (line: SalesPricingLine) => {
     + Number(line.shipping_fee || 0)
     + Number(line.setup_fee || 0)
     + Number(line.labor_fee || 0)
+    + otherChargesTotal(line.other_charges || []).total
   return line.item_kind === 'trade_in' || line.item_kind === 'refund'
     ? -Math.abs(unsignedTotal)
     : unsignedTotal
@@ -62,6 +66,12 @@ export const calculateSalesPricing = (
     (sum, line) => sum + Number(line.labor_fee || 0),
     0,
   )
+  // Other charges: the ones marked taxable are taxed like Shipping & Packing.
+  const otherTaxable = products.reduce((sum, line) => sum + otherChargesTotal(line.other_charges || []).taxable, 0)
+  const otherUntaxed = products.reduce((sum, line) => {
+    const { total, taxable } = otherChargesTotal(line.other_charges || [])
+    return sum + total - taxable
+  }, 0)
   const tradeInCredit = tradeIns.reduce(
     (sum, line) => sum + Math.abs(Number(line.quantity || 0) * Number(line.unit_price || 0)),
     0,
@@ -74,7 +84,7 @@ export const calculateSalesPricing = (
   // Trade-in credit applies only against merchandise. Any unused trade-in
   // value must not reduce taxable Shipping & Packing or Delivery & Setup.
   const taxableMerchandise = Math.max(0, merchandise - tradeInCredit)
-  const taxableBase = taxableMerchandise + shippingPacking + deliverySetup
+  const taxableBase = taxableMerchandise + shippingPacking + deliverySetup + otherTaxable
   const taxAmount = salesTaxOn(taxableBase)
   const total = roundSalesMoney(subtotal + taxAmount - Number(discountAmount || 0))
 
@@ -83,6 +93,8 @@ export const calculateSalesPricing = (
     shippingPacking: roundSalesMoney(shippingPacking),
     deliverySetup: roundSalesMoney(deliverySetup),
     labor: roundSalesMoney(labor),
+    otherTaxable: roundSalesMoney(otherTaxable),
+    otherUntaxed: roundSalesMoney(otherUntaxed),
     tradeInCredit: roundSalesMoney(tradeInCredit),
     refundCredit: roundSalesMoney(refundCredit),
     subtotal: roundSalesMoney(subtotal),
