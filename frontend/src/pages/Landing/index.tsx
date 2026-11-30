@@ -198,12 +198,14 @@ export default function Landing() {
             </button>
           </div>
         </div>
-        <nav id="lp-sheet" className="lp-sheet" aria-label="Menu" hidden={!menuOpen} onClick={closeMenu}>
-          {NAV.map(item => <a key={item.id} href={`#${item.id}`}>{item.label}</a>)}
-          <Link to="/login">Sign in</Link>
-          <Link className="lp-btn lp-btn--primary" to={DEMO_HREF}>Request a demo</Link>
-        </nav>
       </header>
+      {/* Outside the header: the header's backdrop blur makes it the box that a
+          fixed child is placed in, which squeezed this menu to the bar's height. */}
+      <nav id="lp-sheet" className="lp-sheet" aria-label="Menu" hidden={!menuOpen} onClick={closeMenu}>
+        {NAV.map(item => <a key={item.id} href={`#${item.id}`}>{item.label}</a>)}
+        <Link to="/login">Sign in</Link>
+        <Link className="lp-btn lp-btn--primary" to={DEMO_HREF}>Request a demo</Link>
+      </nav>
 
       <main id="top" ref={mainRef} tabIndex={-1}>
         <section ref={heroRef} className="lp-hero hero" aria-labelledby="lp-hero-h" data-enter>
