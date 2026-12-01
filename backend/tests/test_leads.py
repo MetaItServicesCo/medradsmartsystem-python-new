@@ -173,7 +173,7 @@ db.commit()
 
 
 def listing(**params):
-    base = dict(search=None, search_field=None, status_filter=None, source=None, sort="newest", skip=0, limit=100, db=db, current_user=admin)
+    base = dict(search=None, search_field=None, status_filter=None, source=None, won_for=None, sort="newest", skip=0, limit=100, db=db, current_user=admin)
     base.update(params)
     return list_leads(**base)
 
@@ -188,24 +188,40 @@ ok("Won without what was won is refused", "Enter what was won" in invalid(LeadCr
 ok("Won without a value is refused", "Enter the value won" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="PM contract"))
 ok("a value of nothing is refused", "more than $0.00" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="0"))
 ok("a value that is not an amount is refused", "as an amount" in invalid(LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="lots"))
-won = LeadCreate(name="Ann", source="referral", status="won", won_enquiry=" 12 pumps PM ", won_item="8 pumps + 2 monitors", won_value="$12,400.5")
+ok("Won without the modules it goes to is refused", "Choose at least one module" in invalid(
+    LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="10"))
+ok("  nor with none ticked", "Choose at least one module" in invalid(
+    LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="10", won_modules=[]))
+ok("an unknown module is refused", "from the list" in invalid(
+    LeadCreate, name="Ann", source="referral", status="won", won_item="x", won_value="10", won_modules=["sales", "billing"]))
+won = LeadCreate(name="Ann", source="referral", status="won", won_enquiry=" 12 pumps PM ", won_item="8 pumps + 2 monitors", won_value="$12,400.5",
+                 won_modules=["Sales", "service", "sales"])
 ok("a won lead keeps its outcome, the value in dollars and cents", (won.won_enquiry, won.won_item, won.won_value) == ("12 pumps PM", "8 pumps + 2 monitors", Decimal("12400.50")), won.model_dump())
+ok("  and its modules, each once, in the screen's order", won.won_modules == ["service", "sales"], won.won_modules)
 ok("Lost without a reason is refused", "Choose why the lead was lost" in invalid(LeadCreate, name="Ann", source="referral", status="lost"))
 ok("an unknown reason is refused", "lost reason from the list" in invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="weather"))
 ok("Other needs a note", "Add a note" in invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="other"))
 ok("Other with a note is kept", not invalid(LeadCreate, name="Ann", source="referral", status="lost", lost_reason="other", lost_note="Closed the clinic"))
 open_one = LeadCreate(name="Ann", source="referral", status="new", won_item="x", won_value="5", lost_reason="price")
 ok("an open lead keeps no outcome", (open_one.won_item, open_one.won_value, open_one.lost_reason) == (None, None, None))
+ok("  nor modules", LeadCreate(name="Ann", source="referral", status="new", won_modules=["sales"]).won_modules is None)
 
 deal = create_lead(LeadCreate(name="Outcome Lead", source="referral", status="proposal_sent"), db=db, current_user=admin)
 ok("moving to Won without the outcome is refused", refused(lambda: update_lead(deal["id"], LeadUpdate(status="won"), db=db, current_user=admin), 422))
-won_lead = update_lead(deal["id"], LeadUpdate(status="won", won_enquiry="Quote for 12 pumps", won_item="Service contract, 8 pumps", won_value="9800"), db=db, current_user=admin)
+ok("moving to Won without its modules is refused", refused(lambda: update_lead(deal["id"], LeadUpdate(
+    status="won", won_item="Service contract, 8 pumps", won_value="9800"), db=db, current_user=admin), 422))
+won_lead = update_lead(deal["id"], LeadUpdate(status="won", won_enquiry="Quote for 12 pumps", won_item="Service contract, 8 pumps", won_value="9800",
+                                              won_modules=["service", "inspection"]), db=db, current_user=admin)
 ok("moving to Won with the outcome saves it, and when", won_lead["won_value"] == 9800.0 and won_lead["won_item"] == "Service contract, 8 pumps" and won_lead["closed_at"] is not None, won_lead)
+ok("  with the modules it goes to", won_lead["won_modules"] == ["service", "inspection"], won_lead["won_modules"])
+ok("a won lead can change its modules", update_lead(deal["id"], LeadUpdate(won_modules=["rental"]), db=db, current_user=admin)["won_modules"] == ["rental"])
+ok("  but not clear them", refused(lambda: update_lead(deal["id"], LeadUpdate(won_modules=[]), db=db, current_user=admin), 422))
 ok("a won lead can change its value alone", update_lead(deal["id"], LeadUpdate(won_value="10250.75"), db=db, current_user=admin)["won_value"] == 10250.75)
 ok("but not clear what was won", refused(lambda: update_lead(deal["id"], LeadUpdate(won_item=""), db=db, current_user=admin), 422))
 ok("a won lead can change its notes without restating the outcome", update_lead(deal["id"], LeadUpdate(notes="Signed"), db=db, current_user=admin)["notes"] == "Signed")
 lost_lead = update_lead(deal["id"], LeadUpdate(status="lost", lost_reason="competitor", lost_note="Acme, 15% cheaper"), db=db, current_user=admin)
-ok("Won to Lost: the won details go, the reason stays", lost_lead["won_item"] is None and lost_lead["won_value"] is None and lost_lead["won_enquiry"] is None and lost_lead["lost_reason"] == "competitor", lost_lead)
+ok("Won to Lost: the won details go, the reason stays", lost_lead["won_item"] is None and lost_lead["won_value"] is None and lost_lead["won_enquiry"] is None
+   and lost_lead["won_modules"] is None and lost_lead["lost_reason"] == "competitor", lost_lead)
 reopened = update_lead(deal["id"], LeadUpdate(status="qualified"), db=db, current_user=admin)
 ok("reopening clears the outcome and when it closed", reopened["lost_reason"] is None and reopened["lost_note"] is None and reopened["closed_at"] is None, reopened)
 older_won = Lead(name="Older won lead", source="email", status="won", created_by_id=IDS["admin"], created_at=datetime(2026, 11, 2), updated_at=datetime(2026, 11, 2))
@@ -224,8 +240,17 @@ everything = listing()
 ok("every lead, newest first", everything["total"] == 36 and everything["items"][0]["name"] == "Dana Jones", everything["items"][0]["name"])
 ok("counts per status", everything["status_counts"] == {"new": 31, "contacted": 1, "qualified": 1, "proposal_sent": 1, "won": 1, "lost": 1}, everything["status_counts"])
 cedar = db.query(Lead).filter(Lead.name == "Cedar Imaging").first()
-cedar.won_item, cedar.won_value = "Imaging service contract", 18500
+cedar.won_item, cedar.won_value, cedar.won_modules = "Imaging service contract", 18500, ["inspection", "sales"]
 db.commit()
+ok("every lead has its number, from its id", all(item["lead_number"] == f"LEAD-{item['id']:06d}" for item in listing()["items"]))
+ok("search: a lead's number, as written", names(search=f"LEAD-{cedar.id:06d}") == ["Cedar Imaging"], names(search=f"LEAD-{cedar.id:06d}"))
+ok("search: its number, short", names(search=f"lead-{cedar.id}") == ["Cedar Imaging"])
+ok("search: the number field takes the bare number", names(search=str(cedar.id), search_field="lead_number") == ["Cedar Imaging"])
+ok("  and anything else there finds nothing", listing(search="cedar", search_field="lead_number")["total"] == 0)
+ok("  a bare number in all fields is not taken for one", "Cedar Imaging" not in names(search=str(cedar.id)))
+ok("filter: won for a module", names(won_for="inspection") == ["Cedar Imaging"] and names(won_for="sales") == ["Cedar Imaging"])
+ok("  and not for another", listing(won_for="rental")["total"] == 0 and listing(won_for="service")["total"] == 0)
+ok("an unknown module filter is refused", refused(lambda: listing(won_for="billing"), 400))
 ok("the list gives the value won", listing()["won_value_total"] == 18500.0, listing()["won_value_total"])
 ok("  for the search and source shown", listing(source="referral")["won_value_total"] == 0.0)
 ok("search finds what was won", names(search="imaging service contract") == ["Cedar Imaging"], names(search="imaging service contract"))
@@ -315,6 +340,7 @@ if url:
     migration = load("c4d9e2f7a1b3_leads")
     url_migration = load("d7e3a9c5b2f1_lead_source_url")
     outcome_migration = load("e8f4b1c6d2a7_lead_outcome")
+    modules_migration = load("f3b8d1e6a4c9_lead_won_modules")
 
     def run(step):
         with engine.begin() as connection:
@@ -335,6 +361,9 @@ if url:
     columns = {column["name"]: column for column in inspect(engine).get_columns("leads")}
     outcome = {"won_enquiry", "won_item", "won_value", "lost_reason", "lost_note", "closed_at"}
     ok("the outcome upgrade adds its six columns, all optional", outcome <= set(columns) and all(columns[name]["nullable"] for name in outcome), sorted(columns))
+    run(modules_migration.upgrade)
+    columns = {column["name"]: column for column in inspect(engine).get_columns("leads")}
+    ok("the modules upgrade adds won_modules, empty and optional", "won_modules" in columns and columns["won_modules"]["nullable"], sorted(columns))
     ok("the table matches the model", {c.name for c in Lead.__table__.columns} == set(columns))
     indexes = {index["name"] for index in inspect(engine).get_indexes("leads")}
     ok("its indexes", {"ix_leads_status", "ix_leads_source", "ix_leads_created_at", "ix_leads_status_created", "ix_leads_created_by_id"} <= indexes, sorted(indexes))
@@ -344,7 +373,11 @@ if url:
     run(migration.upgrade)
     run(url_migration.upgrade)
     run(outcome_migration.upgrade)
+    run(modules_migration.upgrade)
     ok("running upgrade twice is harmless", "leads" in inspect(engine).get_table_names())
+    run(modules_migration.downgrade)
+    left = {c["name"] for c in inspect(engine).get_columns("leads")}
+    ok("the modules downgrade removes only won_modules", "won_modules" not in left and "won_item" in left, sorted(left))
     run(outcome_migration.downgrade)
     left = {c["name"] for c in inspect(engine).get_columns("leads")}
     ok("the outcome downgrade removes only its columns", not ({"won_item", "won_value", "lost_reason", "closed_at"} & left) and "source_url" in left, sorted(left))

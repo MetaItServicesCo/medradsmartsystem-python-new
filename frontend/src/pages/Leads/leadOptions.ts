@@ -1,4 +1,4 @@
-import type { LeadLostReason, LeadSource, LeadStatus } from '@/api/leads'
+import type { LeadLostReason, LeadModule, LeadSource, LeadStatus } from '@/api/leads'
 
 // The choices the server accepts (backend/app/models/lead.py), as people read them.
 export const LEAD_SOURCES: { value: LeadSource; label: string }[] = [
@@ -26,6 +26,7 @@ export const LEAD_STATUSES: { value: LeadStatus; label: string; dot: string; bg:
 
 export const LEAD_SEARCH_FIELDS = [
   { value: 'all', label: 'All fields' },
+  { value: 'lead_number', label: 'Lead number' },
   { value: 'name', label: 'Lead name' },
   { value: 'company', label: 'Company' },
   { value: 'email', label: 'Email' },
@@ -45,6 +46,17 @@ export const LEAD_LOST_REASONS: { value: LeadLostReason; label: string }[] = [
   { value: 'timing', label: 'Timing' },
   { value: 'other', label: 'Other' },
 ]
+// What a won lead was won for (backend/app/models/lead.py LEAD_WON_MODULES), in that order.
+export const LEAD_WON_MODULES: { value: LeadModule; label: string }[] = [
+  { value: 'service', label: 'Service' },
+  { value: 'inspection', label: 'Inspection' },
+  { value: 'sales', label: 'Sales' },
+  { value: 'rental', label: 'Rental' },
+]
+export const isLeadModule = (value: string | null): value is LeadModule => LEAD_WON_MODULES.some(item => item.value === value)
+/** The modules as people read them, in the fixed order: "Service · Sales". */
+export const wonModulesLabel = (values?: string[] | null) => LEAD_WON_MODULES.filter(item => values?.includes(item.value)).map(item => item.label).join(' · ')
+
 export const lostReasonLabel = (value?: string | null) => LEAD_LOST_REASONS.find(item => item.value === value)?.label || value || '—'
 
 const MAX_WON_VALUE = 99_999_999.99

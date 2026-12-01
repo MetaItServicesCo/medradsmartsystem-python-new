@@ -13,8 +13,8 @@ import { type MouseEvent, type ReactNode, useEffect, useMemo, useState } from 'r
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, IconButton, InputAdornment, ListItemIcon, Menu, MenuItem, Table, TableBody, TableCell, TableContainer,
+  Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, IconButton, InputAdornment, ListItemIcon, Menu, MenuItem, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TextField, Typography, useMediaQuery,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -27,7 +27,7 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import { toast } from 'react-toastify'
 
-import { createLead, deleteLead, fetchLeads, updateLead, type Lead, type LeadLostReason, type LeadPayload, type LeadSource, type LeadStatus } from '@/api/leads'
+import { createLead, deleteLead, fetchLeads, updateLead, type Lead, type LeadLostReason, type LeadModule, type LeadPayload, type LeadSource, type LeadStatus } from '@/api/leads'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import ContextTableRow from '@/components/ContextTableRow'
 import DebouncedSearchField from '@/components/DebouncedSearchField'
@@ -40,9 +40,9 @@ import {
   primaryActionSx, rowIconButtonSx,
 } from '@/components/ui'
 import {
-  LEAD_LOST_REASONS, LEAD_SEARCH_FIELDS, LEAD_SORTS, LEAD_SOURCES, LEAD_STATUSES, displayLeadUrl, formatLeadDate,
-  formatLeadMoney, formatLeadMoneyShort, isLeadSource, isLeadStatus, lostReasonLabel, normalizeLeadUrl, parseLeadMoney,
-  safeLeadHref, sourceLabel, statusOption,
+  LEAD_LOST_REASONS, LEAD_SEARCH_FIELDS, LEAD_SORTS, LEAD_SOURCES, LEAD_STATUSES, LEAD_WON_MODULES, displayLeadUrl, formatLeadDate,
+  formatLeadMoney, formatLeadMoneyShort, isLeadModule, isLeadSource, isLeadStatus, lostReasonLabel, normalizeLeadUrl, parseLeadMoney,
+  safeLeadHref, sourceLabel, statusOption, wonModulesLabel,
 } from './leadOptions'
 
 const PAGE_SIZE = 25
@@ -100,6 +100,11 @@ const StatusWithOutcome = ({ lead }: { lead: Lead }) => (
     {lead.status === 'won' && lead.won_value != null && (
       <Typography sx={{ mt: 0.4, fontSize: 12.5, fontWeight: 900, color: '#047857' }}>{formatLeadMoney(lead.won_value)}</Typography>
     )}
+    {lead.status === 'won' && Boolean(lead.won_modules?.length) && (
+      <Typography title={`Won for ${wonModulesLabel(lead.won_modules)}`} sx={{ mt: 0.2, fontSize: 12, fontWeight: 700, color: '#475467', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {wonModulesLabel(lead.won_modules)}
+      </Typography>
+    )}
     {lead.status === 'lost' && lead.lost_reason && (
       <Typography title={lead.lost_note || undefined} sx={{ mt: 0.4, fontSize: 12, fontWeight: 700, color: '#6B7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {lostReasonLabel(lead.lost_reason)}
@@ -113,17 +118,18 @@ const StatusWithOutcome = ({ lead }: { lead: Lead }) => (
 type FormState = {
   name: string; company: string; email: string; phone: string; source: LeadSource | ''; source_url: string; status: LeadStatus; notes: string
   // The outcome: asked for only when the lead is won or lost.
-  won_enquiry: string; won_item: string; won_value: string; lost_reason: LeadLostReason | ''; lost_note: string
+  won_enquiry: string; won_item: string; won_value: string; won_modules: LeadModule[]; lost_reason: LeadLostReason | ''; lost_note: string
 }
 const emptyForm = (): FormState => ({
   name: '', company: '', email: '', phone: '', source: '', source_url: '', status: 'new', notes: '',
-  won_enquiry: '', won_item: '', won_value: '', lost_reason: '', lost_note: '',
+  won_enquiry: '', won_item: '', won_value: '', won_modules: [], lost_reason: '', lost_note: '',
 })
 const formFromLead = (lead: Lead): FormState => ({
   name: lead.name, company: lead.company || '', email: lead.email || '', phone: lead.phone || '',
   source: lead.source, source_url: lead.source_url || '', status: lead.status, notes: lead.notes || '',
   won_enquiry: lead.won_enquiry || '', won_item: lead.won_item || '',
   won_value: lead.won_value !== null && lead.won_value !== undefined ? lead.won_value.toFixed(2) : '',
+  won_modules: lead.won_modules || [],
   lost_reason: lead.lost_reason || '', lost_note: lead.lost_note || '',
 })
 
@@ -149,6 +155,7 @@ const fieldErrors = (form: FormState): Partial<Record<keyof FormState, string>> 
     if (!form.won_value.trim()) errors.won_value = 'Enter the value won'
     else if (parseLeadMoney(form.won_value) === null) errors.won_value = 'Enter an amount more than $0.00, such as 12400.00'
     if (form.won_enquiry.trim().length > 1000) errors.won_enquiry = 'What they asked for must be 1,000 characters or fewer'
+    if (!form.won_modules.length) errors.won_modules = 'Choose at least one module the lead was won for'
   }
   if (form.status === 'lost') {
     if (!form.lost_reason) errors.lost_reason = 'Choose why the lead was lost'
@@ -172,6 +179,10 @@ const payloadFrom = (form: FormState): LeadPayload => ({
   won_enquiry: form.status === 'won' ? form.won_enquiry.trim() || null : null,
   won_item: form.status === 'won' ? form.won_item.trim() || null : null,
   won_value: form.status === 'won' ? parseLeadMoney(form.won_value) : null,
+  // In the fixed order, as the server keeps them.
+  won_modules: form.status === 'won' && form.won_modules.length
+    ? LEAD_WON_MODULES.map(item => item.value).filter(value => form.won_modules.includes(value))
+    : null,
   lost_reason: form.status === 'lost' ? form.lost_reason || null : null,
   lost_note: form.status === 'lost' ? form.lost_note.trim() || null : null,
 })
@@ -218,7 +229,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
       // Only what changed is sent.
       const original = payloadFrom(formFromLead(lead))
       const changes = Object.fromEntries(
-        (Object.keys(payload) as (keyof LeadPayload)[]).filter(key => payload[key] !== original[key]).map(key => [key, payload[key]]),
+        (Object.keys(payload) as (keyof LeadPayload)[]).filter(key => JSON.stringify(payload[key]) !== JSON.stringify(original[key])).map(key => [key, payload[key]]),
       ) as Partial<LeadPayload>
       return { saved: Object.keys(changes).length ? await updateLead(lead.id, changes) : lead, created: false }
     },
@@ -233,7 +244,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
     setSubmitted(true)
     setServerError('')
     if (Object.keys(errors).length) {
-      const first = (['name', 'source', 'source_url', 'won_item', 'won_value', 'won_enquiry', 'lost_reason', 'lost_note', 'email', 'company', 'phone', 'notes'] as const).find(key => errors[key])
+      const first = (['name', 'source', 'source_url', 'won_item', 'won_value', 'won_modules', 'won_enquiry', 'lost_reason', 'lost_note', 'email', 'company', 'phone', 'notes'] as const).find(key => errors[key])
       if (first) document.getElementById(`lead-${first}`)?.focus()
       return
     }
@@ -296,6 +307,33 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
                 helperText={shown('won_value') || 'In US dollars'} inputProps={{ inputMode: 'decimal', maxLength: 16 }}
                 InputProps={{ readOnly, startAdornment: <InputAdornment position="start">$</InputAdornment> }} sx={{ bgcolor: '#fff' }} />
             </Box>
+            <FormControl component="fieldset" required error={Boolean(shown('won_modules'))} disabled={readOnly}>
+              <FormLabel component="legend" sx={{ fontWeight: 800, fontSize: 13.5, color: '#344054', '&.Mui-focused': { color: '#344054' } }}>Won for</FormLabel>
+              <FormGroup row>
+                {LEAD_WON_MODULES.map((option, index) => (
+                  <FormControlLabel
+                    key={option.value}
+                    label={option.label}
+                    sx={{ mr: 2.5 }}
+                    control={
+                      <Checkbox
+                        checked={form.won_modules.includes(option.value)}
+                        inputProps={{ id: index === 0 ? 'lead-won_modules' : undefined } as any}
+                        onChange={event => {
+                          const on = event.target.checked
+                          setForm(current => ({
+                            ...current,
+                            won_modules: on ? [...current.won_modules, option.value] : current.won_modules.filter(value => value !== option.value),
+                          }))
+                          setTouched(current => ({ ...current, won_modules: true }))
+                        }}
+                      />
+                    }
+                  />
+                ))}
+              </FormGroup>
+              <FormHelperText sx={{ mx: 0 }}>{shown('won_modules') || 'Where the work goes: tick every module the deal covers'}</FormHelperText>
+            </FormControl>
             <TextField id="lead-won_enquiry" label="What they asked for" fullWidth multiline minRows={2} maxRows={6}
               value={form.won_enquiry} onChange={set('won_enquiry')} onBlur={blur('won_enquiry')} error={Boolean(shown('won_enquiry'))}
               helperText={shown('won_enquiry') || 'Optional: the original enquiry, when it differs from what was won'}
@@ -384,6 +422,8 @@ const Leads = () => {
   const status: LeadStatus | '' = isLeadStatus(rawStatus) ? rawStatus : ''
   const rawSource = params.get('source')
   const source: LeadSource | '' = isLeadSource(rawSource) ? rawSource : ''
+  const rawWonFor = params.get('won_for')
+  const wonFor: LeadModule | '' = isLeadModule(rawWonFor) ? rawWonFor : ''
   const sort = (LEAD_SORTS.find(option => option.value === params.get('sort'))?.value || 'newest') as (typeof LEAD_SORTS)[number]['value']
   const page = Math.max(0, (Number.parseInt(params.get('page') || '1', 10) || 1) - 1)
   const [searchSeed, setSearchSeed] = useState(0)
@@ -403,12 +443,13 @@ const Leads = () => {
   const setPage = (next: number) => change({ page: next > 0 ? String(next + 1) : null }, true)
 
   const leadsQ = useQuery({
-    queryKey: ['leads', search, field, status, source, sort, page],
+    queryKey: ['leads', search, field, status, source, wonFor, sort, page],
     queryFn: () => fetchLeads({
       search: search || undefined,
       search_field: field === 'all' ? undefined : field,
       status: status || undefined,
       source: source || undefined,
+      won_for: wonFor || undefined,
       sort,
       skip: page * PAGE_SIZE,
       limit: PAGE_SIZE,
@@ -420,7 +461,7 @@ const Leads = () => {
   const total = leadsQ.data?.total || 0
   const counts = leadsQ.data?.status_counts
   const allCount = counts ? Object.values(counts).reduce((sum, value) => sum + value, 0) : 0
-  const filtersActive = Boolean(search || field !== 'all' || status || source || sort !== 'newest')
+  const filtersActive = Boolean(search || field !== 'all' || status || source || wonFor || sort !== 'newest')
 
   // A page that no longer exists (its last lead deleted, an old link) shows the last one there is.
   useEffect(() => {
@@ -502,6 +543,7 @@ const Leads = () => {
               label={lead.name}
               title={<ClippedTooltipText value={lead.name} fontWeight={900} color="#1E1B4B" onClick={() => openLead(lead)} />}
               lines={[
+                <Typography key="number" sx={{ fontSize: 12, fontWeight: 800, color: '#6D28D9', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>,
                 lead.company ? <ClippedTooltipText key="company" value={lead.company} variant="caption" color="#475467" fontWeight={700} /> : null,
                 <Box key="status" sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
                   <StatusWithOutcome lead={lead} />
@@ -521,6 +563,7 @@ const Leads = () => {
         <Table stickyHeader aria-label="Leads" sx={listTableSx}>
           <TableHead>
             <TableRow>
+              <TableCell sx={{ ...headCell, width: 128 }}>Lead #</TableCell>
               <TableCell sx={headCell}>Lead</TableCell>
               <TableCell sx={{ ...headCell, width: '26%', ...hideBelow('lg') }}>Contact</TableCell>
               <TableCell sx={{ ...headCell, width: '15%' }}>Source</TableCell>
@@ -532,6 +575,9 @@ const Leads = () => {
           <TableBody>
             {items.map(lead => (
               <ContextTableRow key={lead.id} recordKey={`lead-${lead.id}`} recordLabel={lead.name} hover>
+                <TableCell>
+                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#6D28D9', whiteSpace: 'nowrap', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>
+                </TableCell>
                 <TableCell>
                   <ClippedTooltipText value={lead.name} fontWeight={900} color="#1E1B4B" onClick={() => openLead(lead)} />
                   <ClippedTooltipText value={lead.company || '—'} variant="caption" color="#6B7280" fontWeight={600} />
@@ -574,7 +620,7 @@ const Leads = () => {
       />
 
       <FilterCard ariaLabel="Find leads">
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '160px minmax(0, 1fr)', lg: '160px minmax(0, 1fr) 190px 180px auto' }, gap: 1.5, alignItems: 'center' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '160px minmax(0, 1fr)', lg: '160px minmax(0, 1fr) 170px 160px 170px auto' }, gap: 1.5, alignItems: 'center' }}>
           <SearchFieldSelect value={field} options={LEAD_SEARCH_FIELDS} onChange={value => change({ field: value })} ariaLabel="Lead search field" sx={{ minWidth: 0 }} />
           <DebouncedSearchField
             key={`lead-search-${searchSeed}`}
@@ -589,6 +635,11 @@ const Leads = () => {
             InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}>
             <MenuItem value="">All sources</MenuItem>
             {LEAD_SOURCES.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+          </TextField>
+          <TextField select label="Won for" value={wonFor} onChange={event => change({ won_for: event.target.value || null })} fullWidth size="small"
+            InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}>
+            <MenuItem value="">Any module</MenuItem>
+            {LEAD_WON_MODULES.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
           </TextField>
           <TextField select label="Sort" value={sort} onChange={event => change({ sort: event.target.value })} fullWidth size="small">
             {LEAD_SORTS.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}

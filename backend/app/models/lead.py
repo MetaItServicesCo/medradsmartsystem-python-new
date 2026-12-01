@@ -5,7 +5,7 @@ invoice, only to the user who added it.
 """
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -19,6 +19,15 @@ LEAD_SOURCES: tuple[str, ...] = (
 LEAD_STATUSES: tuple[str, ...] = ("new", "contacted", "qualified", "proposal_sent", "won", "lost")
 # Why a lead was lost: one of these, so the reasons can be compared.
 LEAD_LOST_REASONS: tuple[str, ...] = ("price", "competitor", "no_budget", "no_response", "not_a_fit", "timing", "other")
+# What a won lead was won for: one or more of the modules the work goes to.
+# Recorded only; nothing is created in those modules.
+LEAD_WON_MODULES: tuple[str, ...] = ("service", "inspection", "sales", "rental")
+LEAD_NUMBER_PREFIX = "LEAD-"
+
+
+def lead_number(lead_id: int) -> str:
+    """A lead's number, from its id: given once, never reused, LEAD-000012."""
+    return f"{LEAD_NUMBER_PREFIX}{lead_id:06d}"
 
 
 class Lead(Base):
@@ -39,6 +48,8 @@ class Lead(Base):
     won_enquiry = Column(Text, nullable=True)
     won_item = Column(Text, nullable=True)
     won_value = Column(Numeric(12, 2), nullable=True)
+    # The modules it was won for (LEAD_WON_MODULES keys, in that order).
+    won_modules = Column(JSON, nullable=True)
     lost_reason = Column(String(40), nullable=True)
     lost_note = Column(Text, nullable=True)
     # When the lead was last marked won or lost.

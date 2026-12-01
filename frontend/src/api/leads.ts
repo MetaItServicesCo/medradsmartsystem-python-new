@@ -1,6 +1,8 @@
 import apiClient from './client'
 
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'proposal_sent' | 'won' | 'lost'
+/** What a won lead was won for: the modules the work goes to. */
+export type LeadModule = 'service' | 'inspection' | 'sales' | 'rental'
 export type LeadLostReason = 'price' | 'competitor' | 'no_budget' | 'no_response' | 'not_a_fit' | 'timing' | 'other'
 export type LeadSource =
   | 'website' | 'referral' | 'phone_call' | 'email' | 'social_media'
@@ -8,6 +10,8 @@ export type LeadSource =
 
 export interface Lead {
   id: number
+  /** LEAD-000012: from its id, given once, never reused. */
+  lead_number: string
   name: string
   company: string | null
   email: string | null
@@ -21,6 +25,7 @@ export interface Lead {
   won_enquiry: string | null
   won_item: string | null
   won_value: number | null
+  won_modules: LeadModule[] | null
   lost_reason: LeadLostReason | null
   lost_note: string | null
   closed_at: string | null
@@ -44,6 +49,8 @@ export interface LeadListParams {
   search_field?: string
   status?: LeadStatus
   source?: LeadSource
+  /** Won leads won for this module. */
+  won_for?: LeadModule
   sort?: 'newest' | 'oldest' | 'name' | 'updated'
   skip?: number
   limit?: number
@@ -61,6 +68,7 @@ export interface LeadPayload {
   won_enquiry: string | null
   won_item: string | null
   won_value: number | null
+  won_modules: LeadModule[] | null
   lost_reason: LeadLostReason | null
   lost_note: string | null
 }

@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.models.lead import LEAD_LOST_REASONS, LEAD_SOURCES, LEAD_STATUSES
+from app.models.lead import LEAD_LOST_REASONS, LEAD_SOURCES, LEAD_STATUSES, LEAD_WON_MODULES
 
 # Deliberately plain: an address a person typed is kept if it has the shape
 # name@domain.tld. (EmailStr also refuses reserved domains such as .local,
@@ -86,6 +86,7 @@ def _url(value: Optional[str]) -> Optional[str]:
 
 WON_ITEM_REQUIRED = "Enter what was won"
 WON_VALUE_REQUIRED = "Enter the value won"
+WON_MODULES_REQUIRED = "Choose at least one module the lead was won for"
 LOST_REASON_REQUIRED = "Choose why the lead was lost"
 LOST_NOTE_REQUIRED = "Add a note when the reason is Other"
 MAX_WON_VALUE = Decimal("99999999.99")
@@ -117,6 +118,18 @@ def _won_value(value) -> Optional[Decimal]:
     return amount.quantize(Decimal("0.01"))
 
 
+def _won_modules(value) -> Optional[list[str]]:
+    """The modules a won lead goes to, each once, in a fixed order; none as empty."""
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)):
+        raise ValueError("Choose the modules the lead was won for from the list")
+    keys = {str(item).strip().lower() for item in value}
+    if keys - set(LEAD_WON_MODULES):
+        raise ValueError("Choose the modules the lead was won for from the list")
+    return [key for key in LEAD_WON_MODULES if key in keys] or None
+
+
 def _lost_reason(value: Optional[str]) -> Optional[str]:
     if value is None or not str(value).strip():
         return None
@@ -126,13 +139,15 @@ def _lost_reason(value: Optional[str]) -> Optional[str]:
     return key
 
 
-def check_outcome(status: str, won_item, won_value, lost_reason, lost_note) -> None:
-    """A won lead says what was won and its value; a lost lead says why."""
+def check_outcome(status: str, won_item, won_value, won_modules, lost_reason, lost_note) -> None:
+    """A won lead says what was won, its value and the modules it goes to; a lost lead says why."""
     if status == "won":
         if not won_item:
             raise ValueError(WON_ITEM_REQUIRED)
         if won_value is None:
             raise ValueError(WON_VALUE_REQUIRED)
+        if not won_modules:
+            raise ValueError(WON_MODULES_REQUIRED)
     if status == "lost":
         if not lost_reason:
             raise ValueError(LOST_REASON_REQUIRED)
@@ -167,6 +182,7 @@ class LeadCreate(BaseModel):
     won_enquiry: Optional[str] = None
     won_item: Optional[str] = None
     won_value: Optional[Decimal] = None
+    won_modules: Optional[list[str]] = None
     lost_reason: Optional[str] = None
     lost_note: Optional[str] = None
 
@@ -181,6 +197,7 @@ class LeadCreate(BaseModel):
     _enquiry_v = field_validator("won_enquiry", mode="before")(_long_text(1000, "What they asked for"))
     _item_v = field_validator("won_item", mode="before")(_long_text(500, "What was won"))
     _value_v = field_validator("won_value", mode="before")(_won_value)
+    _modules_v = field_validator("won_modules", mode="before")(_won_modules)
     _reason_v = field_validator("lost_reason", mode="before")(_lost_reason)
     _lost_note_v = field_validator("lost_note", mode="before")(_long_text(1000, "Lost note"))
 
@@ -196,9 +213,9 @@ class LeadCreate(BaseModel):
     @model_validator(mode="after")
     def _outcome(self) -> "LeadCreate":
         # The outcome belongs to won and lost leads only.
-        check_outcome(self.status, self.won_item, self.won_value, self.lost_reason, self.lost_note)
+        check_outcome(self.status, self.won_item, self.won_value, self.won_modules, self.lost_reason, self.lost_note)
         if self.status != "won":
-            self.won_enquiry = self.won_item = self.won_value = None
+            self.won_enquiry = self.won_item = self.won_value = self.won_modules = None
         if self.status != "lost":
             self.lost_reason = self.lost_note = None
         return self
@@ -218,6 +235,7 @@ class LeadUpdate(BaseModel):
     won_enquiry: Optional[str] = None
     won_item: Optional[str] = None
     won_value: Optional[Decimal] = None
+    won_modules: Optional[list[str]] = None
     lost_reason: Optional[str] = None
     lost_note: Optional[str] = None
 
@@ -232,12 +250,14 @@ class LeadUpdate(BaseModel):
     _enquiry_v = field_validator("won_enquiry", mode="before")(_long_text(1000, "What they asked for"))
     _item_v = field_validator("won_item", mode="before")(_long_text(500, "What was won"))
     _value_v = field_validator("won_value", mode="before")(_won_value)
+    _modules_v = field_validator("won_modules", mode="before")(_won_modules)
     _reason_v = field_validator("lost_reason", mode="before")(_lost_reason)
     _lost_note_v = field_validator("lost_note", mode="before")(_long_text(1000, "Lost note"))
 
 
 class LeadResponse(BaseModel):
     id: int
+    lead_number: str
     name: str
     company: Optional[str] = None
     email: Optional[str] = None
@@ -249,6 +269,7 @@ class LeadResponse(BaseModel):
     won_enquiry: Optional[str] = None
     won_item: Optional[str] = None
     won_value: Optional[float] = None
+    won_modules: Optional[list[str]] = None
     lost_reason: Optional[str] = None
     lost_note: Optional[str] = None
     closed_at: Optional[datetime] = None
