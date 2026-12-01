@@ -2040,10 +2040,13 @@ const Sales = () => {
             Share Link Only
           </MenuItem>
         )}
-        <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionQuotation || Boolean(actionQuotation.converted_invoice_id)} onClick={() => actionQuotation && openConvertDialog(actionQuotation)}>
-          <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
-          {actionQuotation?.quotation_type === 'standard' ? 'Convert to Invoice' : 'Choose Options & Generate Invoice'}
-        </MenuItem>
+        {/* Once it has its invoice (converted, signed, created as one, or paid) there is nothing to convert. */}
+        {actionQuotation && !actionQuotation.converted_invoice_id && (
+          <MenuItem sx={ACTION_MENU_ITEM} onClick={() => openConvertDialog(actionQuotation)}>
+            <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
+            {actionQuotation.quotation_type === 'standard' ? 'Convert to Invoice' : 'Choose Options & Generate Invoice'}
+          </MenuItem>
+        )}
         <MenuItem
           sx={ACTION_MENU_ITEM}
           disabled={!actionQuotation || Boolean(actionQuotation.converted_invoice_id) || !['draft', 'pending'].includes(String(actionQuotation.status))}

@@ -1143,7 +1143,7 @@ const Rentals = () => {
   const convertMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: RentalInvoiceCreatePayload }) => convertRentalToInvoice(id, data),
     onSuccess: (invoice) => {
-      toast.success('Rental agreement converted to invoice')
+      toast.success('Final invoice created')
       setConvertAgreement(null)
       setInvoiceDetails(emptyInvoiceDetails())
       invalidateRentals()
@@ -1155,7 +1155,7 @@ const Rentals = () => {
       })
       navigate('/rentals/invoices')
     },
-    onError: (e: any) => toast.error(e.response?.data?.detail || 'Could not convert to invoice'),
+    onError: (e: any) => toast.error(e.response?.data?.detail || 'Could not create the final invoice'),
   })
 
   const invoiceMut = useMutation({
@@ -2606,10 +2606,13 @@ const Rentals = () => {
           <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><CheckCircleIcon fontSize="small" /></ListItemIcon>
           Return Equipment
         </MenuItem>
-        <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionAgreement || isDraftAction || (Boolean(actionAgreement.converted_invoice_id) && actionAgreement.converted_invoice_status !== 'cancelled')} onClick={() => actionAgreement && openConvertDialog(actionAgreement)}>
-          <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
-          Convert to Invoice
-        </MenuItem>
+        {/* The agreement's final invoice: what no invoice has billed yet. One per agreement, unless Billing cancelled it. */}
+        {!(actionAgreement?.converted_invoice_id && actionAgreement.converted_invoice_status !== 'cancelled') && (
+          <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionAgreement || isDraftAction} onClick={() => actionAgreement && openConvertDialog(actionAgreement)}>
+            <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
+            Create Final Invoice
+          </MenuItem>
+        )}
         <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionAgreement || actionAgreement.status === 'completed'} onClick={() => actionAgreement && openEdit(actionAgreement)}>
           <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><EditIcon fontSize="small" /></ListItemIcon>
           Edit
@@ -3638,7 +3641,7 @@ const Rentals = () => {
                   <MenuItem value="approve">Approve Quotation</MenuItem>
                   <MenuItem value="reject">Reject Quotation</MenuItem>
                   <MenuItem value="mark_pending">Mark as Pending</MenuItem>
-                  <MenuItem value="convert_to_invoice">Convert to Invoice</MenuItem>
+                  <MenuItem value="convert_to_invoice">Create Final Invoice</MenuItem>
                 </TextField>
                 <TextField select label="Payment Method" size="small" value={invoiceDetails.payment_method} onChange={e => setInvoiceDetails(p => ({ ...p, payment_method: e.target.value }))}>
                   <MenuItem value="credit_card">Credit Card</MenuItem>
