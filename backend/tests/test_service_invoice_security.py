@@ -85,8 +85,13 @@ from app.models.service_request import Priority, ServiceRequest, ServiceRequestS
 from app.models.tier import Tier  # noqa: E402
 from app.models.user import User, UserRole, UserType  # noqa: E402
 from app.utils.square_payments import SquareRequestError  # noqa: E402
+from app.utils.card_fee import card_charge  # noqa: E402
 
 failures: list[str] = []
+
+# Since 263e6fdc (13 Nov 2026) a card pays the invoice plus the card processing fee,
+# as set: what a card charges, and records, on the $1,700 invoices below.
+CARD_1700 = card_charge(D("1700.00")).total
 checks = {"count": 0}
 
 
@@ -460,7 +465,10 @@ other_token = link_for(approved_invoice())
 ok("each invoice has its own link", other_token != token_a)
 body = get(f"/public/service-invoices/{token_a}").json()
 ok("the page returns only what the customer needs",
-   set(body) == {"state", "invoice_number", "balance_due", "payer_name", "payer_email", "document", "pending_reports", "can_pay", "square_payment"}, sorted(body))
+   set(body) == {"state", "invoice_number", "balance_due", "payer_name", "payer_email", "document", "pending_reports", "can_pay", "square_payment",
+                 # the card fee and the total a card pays, and the other ways to pay
+                 "card_fee_amount", "base_amount", "card_fee", "card_fee_percent", "card_fee_label", "charge_amount",
+                 "other_methods", "can_report_payment"}, sorted(body))
 whole = json.dumps(body)
 for secret in ("SECRET-INTERNAL-NOTE", "__FEES__", stored_nonce, stored_hash, "hashed_password", "unit_price", "approved_for", "token", settings.SQUARE_ACCESS_TOKEN + '"'):
     ok(f"it does not reveal {secret[:24]!r}", secret not in whole.replace("idempotency", ""))
@@ -501,8 +509,8 @@ total_before = invoice_row(victim).total_amount
 charges.clear()
 r = pay(token_v, key_of("tamper"), amount="0.01", balance_due="0.01", total_amount="0.01", invoice_id=invoice_a, status="paid", currency="XXX")
 row = invoice_row(victim)
-ok("extra fields cannot change what is charged", r.status_code == 200 and charges[0]["amount"] == D("1700.00")
-   and charges[0]["invoice"] == row.invoice_number and row.total_amount == total_before, charges)
+ok("extra fields cannot change what is charged", r.status_code == 200 and charges[0]["amount"] == CARD_1700
+   and charges[0]["invoice"] == row.invoice_number and row.total_amount == total_before + card_charge(total_before).fee, charges)
 for label, body_ in {
     "no fields": {},
     "wrong types": {"source_id": 123, "idempotency_key": ["x"], "payer_name": {"a": 1}},
@@ -554,7 +562,7 @@ ledger = [row.transaction_type for row in db.query(InvoiceTransaction).filter(In
 payments = sum(1 for kind in ledger if "payment" in kind)
 db.close()
 ok("8 simultaneous payments, different keys: one card charged", len(charges) == 1, f"charges={len(charges)} results={sorted(results)}")
-ok("  paid exactly once", row.amount_paid == D("1700.00") and row.status == InvoiceStatus.PAID and payments == 1, f"{row.amount_paid} {ledger}")
+ok("  paid exactly once", row.amount_paid == CARD_1700 and row.status == InvoiceStatus.PAID and payments == 1, f"{row.amount_paid} {ledger}")
 ok("  the others were refused, nothing crashed", sorted(results).count(200) >= 1 and 500 not in results, sorted(results))
 # Race: same key at once, as if a button is double-clicked.
 racing2 = approved_invoice()
@@ -567,7 +575,7 @@ with ThreadPoolExecutor(8) as pool:
         json={"source_id": "cnon:card-ok", "idempotency_key": key_of("dbl"), "payer_name": "Ann Lee"}, timeout=60,
     ).status_code, range(8)))
 square["delay"] = 0
-ok("8 simultaneous double-clicks, same key: one card charged", len(charges) == 1 and invoice_row(racing2).amount_paid == D("1700.00")
+ok("8 simultaneous double-clicks, same key: one card charged", len(charges) == 1 and invoice_row(racing2).amount_paid == CARD_1700
    and 500 not in results, f"charges={len(charges)} results={sorted(results)}")
 # Replays.
 done = approved_invoice()
@@ -576,9 +584,9 @@ charges.clear()
 first = pay(token_d, key_of("replay"))
 again = pay(token_d, key_of("replay"))
 ok("replaying a finished payment charges nothing", first.status_code == 200 and again.status_code == 200 and len(charges) == 1
-   and invoice_row(done).amount_paid == D("1700.00"), again.status_code)
+   and invoice_row(done).amount_paid == CARD_1700, again.status_code)
 new_key = pay(token_d, key_of("another"))
-ok("a new attempt on a paid invoice charges nothing", len(charges) == 1 and invoice_row(done).amount_paid == D("1700.00"), new_key.status_code)
+ok("a new attempt on a paid invoice charges nothing", len(charges) == 1 and invoice_row(done).amount_paid == CARD_1700, new_key.status_code)
 other = approved_invoice()
 token_o = link_for(other)
 stolen = pay(token_o, key_of("replay"))
@@ -587,7 +595,7 @@ other2 = approved_invoice()
 token_o2 = link_for(other2)
 pay_a = pay(token_o2, key_of("name"), payer_name="Ann Lee")
 pay_b = pay(token_o2, key_of("name"), payer_name="Someone Else")
-ok("reusing a key with different details is refused", pay_b.status_code == 409 or invoice_row(other2).amount_paid == D("1700.00"), pay_b.status_code)
+ok("reusing a key with different details is refused", pay_b.status_code == 409 or invoice_row(other2).amount_paid == CARD_1700, pay_b.status_code)
 # A declined card, then a good one.
 declined = approved_invoice()
 token_dc = link_for(declined)
@@ -597,7 +605,7 @@ r = pay(token_dc, key_of("decl"))
 square["fail"] = None
 ok("a declined card changes nothing", r.status_code == 402 and invoice_row(declined).amount_paid == 0)
 r = pay(token_dc, key_of("decl2"))
-ok("  and a good card then pays it, once", r.status_code == 200 and invoice_row(declined).amount_paid == D("1700.00") and len(charges) == 2, r.status_code)
+ok("  and a good card then pays it, once", r.status_code == 200 and invoice_row(declined).amount_paid == CARD_1700 and len(charges) == 2, r.status_code)
 # Amounts.
 free = approved_invoice("0.00")
 set_row(Invoice, free, total_amount=D("0"), subtotal=D("0"), balance_due=D("0"))
@@ -617,7 +625,7 @@ square["hook"] = lambda: set_row(Invoice, cancelled, status=InvoiceStatus.CANCEL
 r = pay(token_cx, key_of("cxl"))
 square["hook"] = None
 row = invoice_row(cancelled)
-ok("cancelled mid-charge: the money taken is still on record", row.amount_paid == D("1700.00"), f"{r.status_code} paid={row.amount_paid} status={row.status}")
+ok("cancelled mid-charge: the money taken is still on record", row.amount_paid == CARD_1700, f"{r.status_code} paid={row.amount_paid} status={row.status}")
 db = Session()
 op = db.query(PaymentOperation).filter(PaymentOperation.invoice_id == cancelled).first()
 db.close()
@@ -777,7 +785,7 @@ ok("  Square's public settings only", settings.SQUARE_ACCESS_TOKEN + '"' not in 
 r = card_pay(account, "fac_a", key_of("acct"), amount="0.01", balance_due="0.01", invoice_id=invoice_a, payer_name="Forged")
 row = invoice_row(account)
 ok("the facility admin pays: the whole balance, once, whatever is sent", r.status_code == 200 and len(charges) == 1
-   and charges[0]["amount"] == D("1700.00") and row.status == InvoiceStatus.PAID and row.amount_paid == D("1700.00"), r.text[:120])
+   and charges[0]["amount"] == CARD_1700 and row.status == InvoiceStatus.PAID and row.amount_paid == CARD_1700, r.text[:120])
 db = Session()
 sr_row = db.get(ServiceRequest, row.service_request_id)
 ledger = [t for t in db.query(InvoiceTransaction).filter(InvoiceTransaction.invoice_id == account).all() if t.transaction_type == "payment"]
@@ -785,7 +793,7 @@ ok("  on record against them, not a forged name", sr_row.history[-1]["user"] == 
    and ledger[0].created_by_id == ids["fac_a"], sr_row.history[-1]["user"])
 db.close()
 charges.clear()
-ok("  paying again charges nothing", card_pay(account, "mgr_a", key_of("again")).status_code == 200 and charges == [] and invoice_row(account).amount_paid == D("1700.00"))
+ok("  paying again charges nothing", card_pay(account, "mgr_a", key_of("again")).status_code == 200 and charges == [] and invoice_row(account).amount_paid == CARD_1700)
 ok("  the same attempt retried charges nothing", card_pay(account, "fac_a", key_of("acct")).status_code in (200, 409) and charges == [])
 
 both = approved_invoice()
@@ -807,7 +815,7 @@ with ThreadPoolExecutor(9) as pool:
     results = list(pool.map(attempt, [(kind, f"{kind}{n}") for n in range(3) for kind in ("fac_a", "mgr_a", "link")]))
 square["delay"] = 0
 row = invoice_row(both)
-ok("admin, manager and the link all at once: one card charged", len(charges) == 1 and row.amount_paid == D("1700.00") and 500 not in results,
+ok("admin, manager and the link all at once: one card charged", len(charges) == 1 and row.amount_paid == CARD_1700 and 500 not in results,
    f"charges={len(charges)} results={sorted(results)}")
 
 used = approved_invoice()
@@ -878,7 +886,7 @@ def every_other_way(target_id, token, label):
         "card on the link": pay(token, key_of(f"{label}b")).status_code,
         "a second proof": report_proof(target_id, "mgr_a").status_code,
         "reporting a card": report_card(target_id, "mgr_a", amount="1699.00").status_code,
-        "staff Record Payment": post(f"/billing/invoices/{target_id}/payments", "boss", json={"amount": "1700.00", "payment_method": "credit_card", "idempotency_key": key_of(f"{label}c")}).status_code,
+        "staff Record Payment": post(f"/billing/invoices/{target_id}/payments", "boss", json={"amount": "1700.00", "payment_method": "cash", "idempotency_key": key_of(f"{label}c")}).status_code,
         "staff editing amount paid": put(f"/service-requests/invoices/{target_id}", "boss", json={"amount_paid": "1700"}).status_code,
     }
     return answers, charges == [] and invoice_row(target_id).amount_paid == before
@@ -909,7 +917,7 @@ ok("  payment opens again", opts["can_pay"] is True and opts["pending_reports"] 
 ok("  Billing knows", get("/service-requests/invoices", "boss", params={"search": invoice_row(waiting).invoice_number}).json()["items"][0]["payment_pending_review"] is False)
 charges.clear()
 r = pay(waiting_token, key_of("wafter"))
-ok("  and the card pays it, once", r.status_code == 200 and len(charges) == 1 and invoice_row(waiting).amount_paid == D("1700.00"), r.status_code)
+ok("  and the card pays it, once", r.status_code == 200 and len(charges) == 1 and invoice_row(waiting).amount_paid == CARD_1700, r.status_code)
 
 approved_first = approved_invoice()
 token_af = link_for(approved_first)
@@ -932,15 +940,17 @@ ready(pid)
 post(f"/billing/payment-proofs/{pid}/approve", "boss", json={})
 charges.clear()
 r = pay(token_pt, key_of("ptb"))
-ok("  approved: the rest can be paid, the right amount", r.status_code == 200 and charges[0]["amount"] == D("1200.00") and invoice_row(partial).status == InvoiceStatus.PAID, charges)
+ok("  approved: the rest can be paid, the right amount", r.status_code == 200 and charges[0]["amount"] == card_charge(D("1200.00")).total and invoice_row(partial).status == InvoiceStatus.PAID, charges)
 
+# Since 263e6fdc a card is paid through the card form, with its fee: one cannot be reported by hand.
 claimed = approved_invoice()
 token_cl = link_for(claimed)
 r = report_card(claimed)
-ok("a reported card moves no money", r.status_code == 202 and invoice_row(claimed).amount_paid == 0, r.status_code)
-answers, untouched = every_other_way(claimed, token_cl, "c")
-ok("  and blocks every other way too", all(code == 409 for code in answers.values()) and untouched, answers)
-ok("  reporting the same one again is a retry", report_card(claimed).status_code == 202)
+ok("reporting a card payment by hand is refused: cards go through the card form", r.status_code == 409
+   and "card form" in r.text and invoice_row(claimed).amount_paid == 0, r.status_code)
+charges.clear()
+r = pay(token_cl, key_of("clafter"))
+ok("  and the card form then pays it, once", r.status_code == 200 and len(charges) == 1 and invoice_row(claimed).amount_paid == CARD_1700, r.status_code)
 
 in_flight = approved_invoice()
 token_if = link_for(in_flight)
@@ -958,7 +968,7 @@ square["hook"] = None
 db = Session()
 left = db.query(PaymentProof).filter(PaymentProof.invoice_id == in_flight, PaymentProof.status == "pending_verification").count()
 db.close()
-ok("a card being charged: reports made meanwhile are refused", seen == {"proof": 409, "claim": 409} and left == 0 and invoice_row(in_flight).amount_paid == D("1700.00"), f"{seen} {r.status_code}")
+ok("a card being charged: reports made meanwhile are refused", seen == {"proof": 409, "claim": 409} and left == 0 and invoice_row(in_flight).amount_paid == CARD_1700, f"{seen} {r.status_code}")
 
 redis_lib.Redis.from_url(REDIS_URL).flushdb()  # rate limits only: these checks need real attempts
 race_inv = approved_invoice()
@@ -1010,7 +1020,9 @@ ok("  and goes in once the lock is released", box["proof"].status_code in (200, 
 
 recorded = approved_invoice()
 r = post(f"/billing/invoices/{recorded}/payments", "boss", json={"amount": "10.00", "payment_method": "credit_card", "idempotency_key": key_of("bossrec")})
-ok("with nothing waiting, the super admin records a payment as before", r.status_code in (200, 201) and invoice_row(recorded).amount_paid == D("10.00"), f"{r.status_code} {r.text[:100]}")
+ok("the super admin cannot record a card payment by hand", r.status_code == 409 and invoice_row(recorded).amount_paid == 0, f"{r.status_code} {r.text[:100]}")
+r = post(f"/billing/invoices/{recorded}/payments", "boss", json={"amount": "10.00", "payment_method": "cash", "idempotency_key": key_of("bossrec2")})
+ok("with nothing waiting, the super admin records a cash payment as before", r.status_code in (200, 201) and invoice_row(recorded).amount_paid == D("10.00"), f"{r.status_code} {r.text[:100]}")
 
 # ── 10 ───────────────────────────────────────────────────────────────────────
 section("10. HTTP hardening")
