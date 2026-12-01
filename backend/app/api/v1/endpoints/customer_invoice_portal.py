@@ -7,10 +7,10 @@ or report an ACH, MBMTS ACH or cheque payment for Billing to check, and
 nothing else.
 
 It is a second way to pay beside the quotation or agreement page, which stays
-as it is. Not offered for an invoice paid another way: a lease-to-own invoice
-(through its lease), a rental on automatic card charge (by its saved card),
-or a direct sales invoice the customer has not signed yet (signed and paid on
-its own page). One payment at a time on the invoice, whichever way it is paid.
+as it is: any sales invoice, signed by the customer or converted or created
+directly by staff. Not offered for an invoice paid another way: a lease-to-own
+invoice (through its lease) or a rental on automatic card charge (by its saved
+card). One payment at a time on the invoice, whichever way it is paid.
 
 A card payment is Billing's own, so a sales invoice's stock and a rental's
 receipt are handled as for any payment. A link is made from the invoice and a
@@ -101,9 +101,6 @@ def link_blocked(invoice: Invoice) -> Optional[str]:
         return "This lease-to-own invoice is paid through its lease."
     if is_auto_charge_rental(invoice):
         return "This invoice is paid automatically by the saved card on its rental agreement."
-    quotation = invoice.sales_quotation
-    if quotation is not None and (quotation.document_kind or "quotation") == "direct_invoice" and quotation.acceptance is None:
-        return "The customer has not signed this invoice yet. It is signed and paid through the link sent from Sales."
     return None
 
 

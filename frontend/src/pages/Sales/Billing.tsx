@@ -1946,7 +1946,7 @@ const Billing = () => {
           </MenuItem>
         )}
         {/* Invoices go out only while there is a balance; service and inspection invoices once approved for billing.
-            A sales or rental invoice paid another way (its lease, a saved card, not yet signed) is told when opened. */}
+            A sales or rental invoice paid another way (its lease, a saved card) is told when opened. */}
         {actionItem && canApproveBilling && (serviceInvoiceId(actionItem) != null || ['inspection', 'sales', 'rental'].includes(actionItem.source)) && actionItem.balance > 0 && String(actionItem.status) !== 'cancelled' && (
           [
             { channel: 'email' as const, label: 'Send Invoice via Email', icon: <EmailOutlinedIcon fontSize="small" sx={{ color: '#2563EB' }} /> },

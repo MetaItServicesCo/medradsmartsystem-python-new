@@ -430,9 +430,13 @@ r = share("rental", lease)
 ok("a lease-to-own invoice: paid through its lease", r.status_code == 409 and "lease" in r.text, r.text[:120])
 unsigned, unsigned_q = sales_invoice(direct=True, signed=False)
 r = share("sales", unsigned)
-ok("a direct sales invoice the customer has not signed: not sent", r.status_code == 409 and "signed" in r.text, r.text[:120])
+ok("a direct sales invoice created by staff, not signed: sent like any other", r.status_code == 200, r.text[:120])
+charges.clear()
+r = pay("sales", r.json()["share_url"].rsplit("/", 1)[-1], key_of("unsigned"))
+ok("  and paid through its link, once", r.status_code == 200 and len(charges) == 1
+   and row_of(Invoice, unsigned).status == InvoiceStatus.PAID and row_of(SalesQuotation, unsigned_q).paid_status == "paid", r.text[:150])
 signed_direct, _ = sales_invoice(direct=True, signed=True)
-ok("once signed, it is", share("sales", signed_direct).status_code == 200)
+ok("a signed one too", share("sales", signed_direct).status_code == 200)
 
 # ── 2 ────────────────────────────────────────────────────────────────────────
 section("2. The link")
