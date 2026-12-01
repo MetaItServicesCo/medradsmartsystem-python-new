@@ -1,4 +1,5 @@
-"""Paying a service or inspection invoice through its link by ACH, MBMTS ACH or cheque.
+"""Paying an invoice through its link by ACH, MBMTS ACH or cheque: a service,
+inspection, sales or rental invoice.
 
 The payer is not signed in. They report the payment - the amount, any part of
 the balance, with a proof file, its reference number, or both - and it joins
@@ -21,11 +22,12 @@ from sqlalchemy.orm import Session
 
 from app.models.invoice import Invoice, InvoiceStatus, PaymentProof
 from app.models.payment_operation import PaymentOperation
-from app.utils.invoice_approval import BILLING_APPROVAL_APPROVED
+from app.utils.invoice_approval import BILLING_APPROVAL_APPROVED, invoice_requires_billing_approval
 from app.utils.invoice_ledger import add_invoice_transaction
 from app.utils.notifications import notify_admins
 from app.utils.bulk_invoice_lock import ensure_not_in_bulk
 from app.utils.payment_proofs import (
+    CARD_CHARGES,
     PAYMENT_LINK,
     SERVICE_CARD_IN_PROGRESS,
     SERVICE_PAYMENT_IN_REVIEW,
@@ -62,7 +64,7 @@ def pending_payment(db: Session, invoice: Invoice) -> Optional[str]:
         db.query(PaymentOperation.id)
         .filter(
             PaymentOperation.invoice_id == invoice.id,
-            PaymentOperation.operation_type == "square_invoice_payment",
+            PaymentOperation.operation_type.in_(CARD_CHARGES),
             PaymentOperation.status.in_(["processing", "unknown"]),
         )
         .first()
@@ -71,11 +73,17 @@ def pending_payment(db: Session, invoice: Invoice) -> Optional[str]:
     return None
 
 
+def approved_to_pay(invoice: Invoice) -> bool:
+    """Service and inspection invoices are paid once approved for billing; sales
+    and rental invoices have no such step."""
+    return not invoice_requires_billing_approval(invoice) or invoice.billing_approval_status == BILLING_APPROVAL_APPROVED
+
+
 def link_payment_options(db: Session, invoice: Invoice) -> dict[str, Any]:
     """What the link page shows about paying other than by card. Added to its response."""
     balance = max(_money(invoice.balance_due), Decimal("0"))
     payable = (
-        invoice.billing_approval_status == BILLING_APPROVAL_APPROVED
+        approved_to_pay(invoice)
         and invoice.status != InvoiceStatus.CANCELLED
         and balance > 0
     )
@@ -170,7 +178,7 @@ def _record(
 ) -> dict[str, Any]:
     invoice = load_invoice()
     ensure_not_in_bulk(invoice)
-    if invoice.billing_approval_status != BILLING_APPROVAL_APPROVED:
+    if not approved_to_pay(invoice):
         raise HTTPException(status_code=409, detail="This invoice is being updated and cannot be paid right now")
     balance = max(_money(invoice.total_amount) - _money(invoice.amount_paid), Decimal("0"))
     if balance <= 0:

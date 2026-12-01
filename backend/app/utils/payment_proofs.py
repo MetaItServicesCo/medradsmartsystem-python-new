@@ -756,10 +756,15 @@ def payment_proof_response(proof: PaymentProof, *, include_ocr_text: bool = Fals
     }
 
 
-# One payment at a time on a service invoice. A customer who has reported a
-# cheque, ACH or card payment must not be able to pay the same balance another
-# way before staff have checked it, and a card being charged must finish first.
-# The caller holds the invoice's row lock, so two payers cannot slip past together.
+# One payment at a time on a service, sales or rental invoice. A customer who has
+# reported a cheque, ACH or card payment must not be able to pay the same balance
+# another way before staff have checked it, and a card being charged must finish
+# first. The caller holds the invoice's row lock, so two payers cannot slip past
+# together. Sales and rental invoices joined when they got their own invoice link,
+# a second way to pay beside the agreement or quotation page.
+ONE_PAYMENT_AT_A_TIME = {InvoiceType.SERVICE, InvoiceType.SALES, InvoiceType.RENTAL}
+# A card charge under way: through a card form, or a rental's saved card.
+CARD_CHARGES = ("square_invoice_payment", "rental_auto_charge")
 SERVICE_PAYMENT_IN_REVIEW = (
     "A payment for this invoice is waiting for approval. "
     "No other payment can be made until it has been checked."
@@ -771,7 +776,7 @@ SERVICE_CARD_IN_PROGRESS = (
 
 
 def service_payment_in_review(db: Session, invoice: Invoice) -> bool:
-    if invoice.invoice_type != InvoiceType.SERVICE:
+    if invoice.invoice_type not in ONE_PAYMENT_AT_A_TIME:
         return False
     return (
         db.query(PaymentProof.id)
@@ -782,8 +787,8 @@ def service_payment_in_review(db: Session, invoice: Invoice) -> bool:
 
 
 def require_no_other_service_payment(db: Session, invoice: Invoice) -> None:
-    """Refuse a new payment while another on this service invoice is unsettled."""
-    if invoice.invoice_type != InvoiceType.SERVICE:
+    """Refuse a new payment while another on this service, sales or rental invoice is unsettled."""
+    if invoice.invoice_type not in ONE_PAYMENT_AT_A_TIME:
         return
     if service_payment_in_review(db, invoice):
         raise HTTPException(status_code=409, detail=SERVICE_PAYMENT_IN_REVIEW)
@@ -791,7 +796,7 @@ def require_no_other_service_payment(db: Session, invoice: Invoice) -> None:
         db.query(PaymentOperation.id)
         .filter(
             PaymentOperation.invoice_id == invoice.id,
-            PaymentOperation.operation_type == "square_invoice_payment",
+            PaymentOperation.operation_type.in_(CARD_CHARGES),
             PaymentOperation.status.in_(["processing", "unknown"]),
         )
         .first()

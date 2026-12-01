@@ -73,6 +73,7 @@ from app.utils.payment_proofs import (
     payment_proof_sha256,
     read_and_validate_payment_proof,
     new_card_claim,
+    ONE_PAYMENT_AT_A_TIME,
     require_no_other_service_payment,
     store_encrypted_payment_proof,
 )
@@ -728,31 +729,63 @@ def pay_invoice_by_card(
             status_code=409,
             detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
         )
+    invoice = charge_invoice_by_card(
+        db, invoice, charge,
+        source_id=payload.source_id,
+        idempotency_key=payload.idempotency_key,
+        payer=current_user.full_name or current_user.username,
+        actor=current_user,
+        receipt_recipients=[invoice.customer_email] if invoice.customer_email else None,
+    )
+    return _invoice_payment_response(invoice)
+
+
+def charge_invoice_by_card(
+    db: Session,
+    invoice: Invoice,
+    charge: Any,
+    *,
+    source_id: str,
+    idempotency_key: str,
+    payer: str,
+    actor: Optional[User],
+    receipt_recipients: Optional[list[str]],
+) -> Invoice:
+    """Charge `charge` once through Square and record it on the invoice, locked by the caller.
+
+    Billing's card payment, and a sales or rental invoice's link (no `actor`):
+    one charge per attempt, nothing recorded unless Square completes that
+    amount, and a sales invoice's stock and a rental's receipt handled as for
+    any payment.
+    """
     if invoice.invoice_type == InvoiceType.SALES:
         ensure_sales_inventory_available(db, invoice)
-    payer = current_user.full_name or current_user.username
+    invoice_id = invoice.id
 
     operation, replay = get_or_create_operation(
         db,
-        idempotency_key=payload.idempotency_key,
+        idempotency_key=idempotency_key,
         fingerprint=payment_fingerprint(
             "square_invoice_payment",
             invoice_id=invoice.id,
             amount=charge.total,
             currency=settings.SQUARE_CURRENCY,
-            attributes={"card_fee": f"{charge.fee:.2f}", "payer_id": current_user.id},
+            attributes=(
+                {"card_fee": f"{charge.fee:.2f}", "payer_id": actor.id}
+                if actor else {"card_fee": f"{charge.fee:.2f}", "payer_name": payer}
+            ),
         ),
         operation_type="square_invoice_payment",
         invoice_id=invoice.id,
         amount=charge.total,
         currency=settings.SQUARE_CURRENCY,
         provider="square",
-        created_by_id=current_user.id,
+        created_by_id=actor.id if actor else None,
     )
     if replay:
         replay_or_raise(operation)
         db.refresh(invoice)
-        return _invoice_payment_response(invoice)
+        return invoice
     remember_card_charge(operation, charge)
 
     # The charge is on record before Square is contacted, so an uncertain
@@ -763,8 +796,8 @@ def pay_invoice_by_card(
     db.commit()
     try:
         square_payment = create_square_payment(
-            source_id=payload.source_id,
-            idempotency_key=payload.idempotency_key,
+            source_id=source_id,
+            idempotency_key=idempotency_key,
             amount=charge.total,
             invoice_number=invoice_number,
             customer_email=customer_email,
@@ -801,10 +834,10 @@ def pay_invoice_by_card(
                                  response_data=succeeded_response(operation, {"invoice_id": invoice.id, "payment_id": payment_id}))
         db.commit()
         db.refresh(invoice)
-        return _invoice_payment_response(invoice)
+        return invoice
 
     card = (square_payment.get("card_details") or {}).get("card") or {}
-    apply_card_fee(db, invoice, charge.fee, current_user, base=charge.base)
+    apply_card_fee(db, invoice, charge.fee, actor, base=charge.base)
     # The invoice can change while the card is charged; the money is taken and
     # recorded, and anything beyond the new balance is flagged for a refund.
     remaining = max(_money(invoice.total_amount) - _money(invoice.amount_paid), Decimal("0"))
@@ -822,7 +855,7 @@ def pay_invoice_by_card(
                 f"Card payment by {payer} through Square ({payment_id}): "
                 f"${charge.base:.2f} + {card_fee_label()} ${charge.fee:.2f}"
             ),
-            user=current_user,
+            user=actor,
             card_brand=card.get("card_brand"),
             card_last4=card.get("last_4"),
         )
@@ -837,9 +870,10 @@ def pay_invoice_by_card(
         add_invoice_transaction(
             db, invoice, "overpayment_review", excess, "square_card",
             f"Square payment {payment_id} exceeded the balance by ${excess:.2f}; review for a refund",
-            current_user, "OVR",
+            actor, "OVR",
         )
-    if is_facility_billing_user(current_user) or excess > 0:
+    # Staff are told when a customer pays: signed in as the facility, or through the link.
+    if actor is None or is_facility_billing_user(actor) or excess > 0:
         notify_admins(
             db,
             title="Card payment needs attention" if excess > 0 else "Card payment completed",
@@ -849,7 +883,7 @@ def pay_invoice_by_card(
             ),
             notification_type="billing",
             link_url=f"/billing?search={invoice.invoice_number}",
-            actor_id=current_user.id,
+            actor_id=actor.id if actor else None,
         )
     if invoice.invoice_type != InvoiceType.RENTAL:
         receipt = queue_payment_receipt(
@@ -857,14 +891,14 @@ def pay_invoice_by_card(
             payment_reference=payment_id,
             amount=square_amount,
             payment_method="square_card",
-            recipients=[invoice.customer_email] if invoice.customer_email else None,
+            recipients=receipt_recipients,
             card_brand=card.get("card_brand"),
             card_last4=card.get("last_4"),
         )
         receipt_delivery = receipt_delivery or receipt
     mark_operation_succeeded(operation, provider_reference=payment_id,
                              response_data=succeeded_response(operation, {"invoice_id": invoice.id, "payment_id": payment_id}))
-    log_activity(db, "invoices", invoice.id, "CARD_PAYMENT", current_user, {
+    log_activity(db, "invoices", invoice.id, "CARD_PAYMENT", actor, {
         "invoice_number": invoice.invoice_number,
         "amount": str(charge.base),
         "card_fee": str(charge.fee),
@@ -875,7 +909,7 @@ def pay_invoice_by_card(
     if receipt_delivery:
         deliver_payment_receipt(db, receipt_delivery.id)
     db.refresh(invoice)
-    return _invoice_payment_response(invoice)
+    return invoice
 
 
 @router.post("/invoices/{invoice_id}/payment-proofs", status_code=201)
@@ -929,7 +963,7 @@ async def submit_invoice_payment_proof(
     )
     if duplicate:
         return payment_proof_response(duplicate, include_ocr_text=is_invoice_approver(current_user))
-    if invoice.invoice_type == InvoiceType.SERVICE:
+    if invoice.invoice_type in ONE_PAYMENT_AT_A_TIME:
         # In a worker thread: this endpoint runs on the event loop, and waiting
         # there for a lock would stop the request that holds it from finishing.
         invoice = await run_in_threadpool(_lock_service_invoice_for_proof, db, invoice_id, amount)

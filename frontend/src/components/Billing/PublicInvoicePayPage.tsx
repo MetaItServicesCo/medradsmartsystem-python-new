@@ -2,7 +2,7 @@
  * What a customer sees through an invoice link, without signing in: the
  * invoice, paying its balance by card through Square, or reporting an ACH,
  * MBMTS ACH or cheque payment for Billing to check. Nothing else is offered.
- * Service and inspection invoices use it, each with its own document.
+ * Service, inspection, sales and rental invoices use it, each with its own document.
  */
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -51,7 +51,7 @@ type PublicInvoice<D> = Omit<PublicServiceInvoice, 'document'> & { document: D |
 interface Props<D> {
   token: string
   /** Its cache key, and the start of its card payment's retry scope ("service-invoice"). */
-  kind: 'service-invoice' | 'inspection-invoice' | 'bulk-invoice'
+  kind: 'service-invoice' | 'inspection-invoice' | 'sales-invoice' | 'rental-invoice' | 'bulk-invoice'
   fetchInvoice: (token: string) => Promise<PublicInvoice<D>>
   payByCard: (token: string, data: CardPayment) => Promise<PublicInvoice<D>>
   reportPayment: (token: string, report: LinkPaymentReport) => Promise<PublicInvoice<D>>

@@ -619,6 +619,8 @@ const Billing = () => {
     !item || (item.source === 'service' && item.billingKind !== 'service_invoice') ? undefined : bulkByInvoice.get(item.id)
   )
   const inBulk = (item: BillingItem | null) => Boolean(bulkOf(item)?.locked)
+  /** Sales and rental invoices have no billing-approval step. */
+  const noBillingApproval = (item: BillingItem) => item.source === 'sales' || item.source === 'rental'
 
   const viewInvoiceId = viewItem && !(viewItem.source === 'service' && viewItem.billingKind !== 'service_invoice')
     ? viewItem.id
@@ -1943,8 +1945,9 @@ const Billing = () => {
             Print
           </MenuItem>
         )}
-        {/* Service and inspection invoices go out only once approved for billing, and only while there is a balance. */}
-        {actionItem && canApproveBilling && (serviceInvoiceId(actionItem) != null || actionItem.source === 'inspection') && actionItem.balance > 0 && String(actionItem.status) !== 'cancelled' && (
+        {/* Invoices go out only while there is a balance; service and inspection invoices once approved for billing.
+            A sales or rental invoice paid another way (its lease, a saved card, not yet signed) is told when opened. */}
+        {actionItem && canApproveBilling && (serviceInvoiceId(actionItem) != null || ['inspection', 'sales', 'rental'].includes(actionItem.source)) && actionItem.balance > 0 && String(actionItem.status) !== 'cancelled' && (
           [
             { channel: 'email' as const, label: 'Send Invoice via Email', icon: <EmailOutlinedIcon fontSize="small" sx={{ color: '#2563EB' }} /> },
             { channel: 'link' as const, label: 'Copy Link', icon: <LinkIcon fontSize="small" sx={{ color: '#2563EB' }} /> },
@@ -1952,13 +1955,13 @@ const Billing = () => {
             <MenuItem
               key={option.channel}
               sx={ACTION_MENU_ITEM}
-              disabled={actionItem.billingApprovalStatus !== 'approved' || inBulk(actionItem)}
+              disabled={(!noBillingApproval(actionItem) && actionItem.billingApprovalStatus !== 'approved') || inBulk(actionItem)}
               onClick={() => {
                 setShareTarget({
                   invoiceId: actionItem.id,
                   invoiceNumber: actionItem.number,
                   channel: option.channel,
-                  kind: actionItem.source === 'inspection' ? 'inspection' : 'service',
+                  kind: actionItem.source === 'inspection' || actionItem.source === 'sales' || actionItem.source === 'rental' ? actionItem.source : 'service',
                 })
                 closeActions()
               }}
@@ -1966,7 +1969,7 @@ const Billing = () => {
               <ListItemIcon>{option.icon}</ListItemIcon>
               {inBulk(actionItem)
                 ? `${option.label} (sent as part of ${bulkOf(actionItem)!.bulk_number})`
-                : actionItem.billingApprovalStatus === 'approved' ? option.label : `${option.label} (approve for billing first)`}
+                : noBillingApproval(actionItem) || actionItem.billingApprovalStatus === 'approved' ? option.label : `${option.label} (approve for billing first)`}
             </MenuItem>
           ))
         )}

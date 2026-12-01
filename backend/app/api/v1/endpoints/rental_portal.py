@@ -67,6 +67,7 @@ from app.utils.payment_idempotency import (
 )
 from app.utils.payment_receipts import deliver_payment_receipt, queue_rental_payment_receipt
 from app.utils.bulk_invoice_lock import ensure_not_in_bulk
+from app.utils.payment_proofs import require_no_other_service_payment
 
 router = APIRouter()
 
@@ -1043,6 +1044,9 @@ def _pay_rental_invoice(
     if invoice.status == InvoiceStatus.PAID or Decimal(str(invoice.balance_due or 0)) <= 0:
         return _portal_response(db, rental)
     ensure_not_in_bulk(invoice)
+    # One payment at a time: not while one reported through the invoice's link, or
+    # in Billing, waits to be checked, nor while a card for it is being charged.
+    require_no_other_service_payment(db, invoice)
     payment_source = payload.source_id
     saved_card: Optional[dict[str, Any]] = None
     card_evidence = None

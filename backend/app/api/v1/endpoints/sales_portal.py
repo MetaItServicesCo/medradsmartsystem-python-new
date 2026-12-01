@@ -61,6 +61,7 @@ from app.utils.payment_idempotency import (
 from app.utils.payment_receipts import deliver_payment_receipt, queue_sales_payment_receipt
 from app.utils.rate_limit import enforce_rate_limit, public_payment_identity
 from app.utils.bulk_invoice_lock import ensure_not_in_bulk
+from app.utils.payment_proofs import require_no_other_service_payment
 
 
 router = APIRouter()
@@ -261,6 +262,9 @@ def _record_test_payment(
     if invoice.status == InvoiceStatus.PAID:
         return _portal_response(recipient)
     ensure_not_in_bulk(invoice)
+    # One payment at a time: not while one reported through the invoice's link, or
+    # in Billing, waits to be checked, nor while a card for it is being charged.
+    require_no_other_service_payment(db, invoice)
 
     balance = max(_money(invoice.balance_due), _money(0))
     if balance <= 0:
@@ -369,6 +373,9 @@ def _record_square_payment(
     if invoice.status == InvoiceStatus.PAID:
         return _portal_response(recipient)
     ensure_not_in_bulk(invoice)
+    # One payment at a time: not while one reported through the invoice's link, or
+    # in Billing, waits to be checked, nor while a card for it is being charged.
+    require_no_other_service_payment(db, invoice)
 
     balance = max(_money(invoice.balance_due), _money(0))
     if balance <= 0:

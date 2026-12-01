@@ -32,6 +32,7 @@ from app.api.v1.endpoints import (
     tracking_screen,
     service_invoice_portal,
     inspection_invoice_portal,
+    customer_invoice_portal,
     reports,
     billing,
     bulk_invoices,
@@ -57,6 +58,8 @@ api_router.include_router(service_requests.router, prefix="/service-requests", t
 # Its own paths: the service invoice document, sending it, and paying through its link.
 api_router.include_router(service_invoice_portal.router, tags=["service-requests"])
 api_router.include_router(inspection_invoice_portal.router, tags=["inspections"])
+# Sales and rental invoices: sending them, and paying through their own link.
+api_router.include_router(customer_invoice_portal.router, tags=["billing"])
 api_router.include_router(inventory.router, prefix="/inventory", tags=["inventory"])
 # Its own prefix, so nothing that already answers under /inventory changes.
 api_router.include_router(

@@ -7,19 +7,30 @@ import {
 import { toast } from 'react-toastify'
 import { fetchServiceInvoiceShareOptions, shareServiceInvoice } from '@/api/serviceRequests'
 import { fetchInspectionInvoiceShareOptions, shareInspectionInvoice } from '@/api/inspectionInvoiceLinks'
+import { fetchCustomerInvoiceShareOptions, shareCustomerInvoice } from '@/api/customerInvoiceLinks'
 
 export interface ServiceInvoiceShareTarget {
   invoiceId: number
   invoiceNumber: string
   channel: 'email' | 'link'
   /** Which invoice it is: a service invoice unless said otherwise. */
-  kind?: 'service' | 'inspection'
+  kind?: 'service' | 'inspection' | 'sales' | 'rental'
 }
 
 const SHARE = {
   service: { options: fetchServiceInvoiceShareOptions, share: shareServiceInvoice },
   inspection: { options: fetchInspectionInvoiceShareOptions, share: shareInspectionInvoice },
+  sales: {
+    options: (id: number) => fetchCustomerInvoiceShareOptions('sales', id),
+    share: (id: number, data: Parameters<typeof shareServiceInvoice>[1]) => shareCustomerInvoice('sales', id, data),
+  },
+  rental: {
+    options: (id: number) => fetchCustomerInvoiceShareOptions('rental', id),
+    share: (id: number, data: Parameters<typeof shareServiceInvoice>[1]) => shareCustomerInvoice('rental', id, data),
+  },
 }
+/** Another address: a sales or rental invoice can go to the customer on its agreement or quotation, not only to a facility user. */
+const OTHER_ADDRESS = -1
 
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
@@ -29,9 +40,11 @@ const problem = (error: any, fallback: string) => {
 }
 
 /**
- * Send a service or inspection invoice by email, or copy its link to send any other way.
- * A facility with users: confirm which one receives it. A facility with none:
- * the sender is asked for an address.
+ * Send a service, inspection, sales or rental invoice by email, or copy its link
+ * to send any other way. A service or inspection invoice: a facility with users,
+ * confirm which one receives it; a facility with none, the sender is asked for
+ * an address. A sales or rental invoice: the customer's address on its agreement
+ * or quotation to start with, or one of the facility's users.
  */
 const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoiceShareTarget | null; onClose: () => void }) => {
   const queryClient = useQueryClient()
@@ -42,15 +55,18 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
   const isEmail = target?.channel === 'email'
   const kind = target?.kind ?? 'service'
   const api = SHARE[kind]
+  const anyAddress = kind === 'sales' || kind === 'rental'
 
   const options = useQuery({
-    queryKey: kind === 'service' ? ['service-invoice-share-options', target?.invoiceId] : ['inspection-invoice-share-options', target?.invoiceId],
+    queryKey: [`${kind}-invoice-share-options`, target?.invoiceId],
     queryFn: () => api.options(target!.invoiceId),
     enabled: Boolean(target && isEmail),
     staleTime: 0,
   })
   const recipients = options.data?.recipients ?? []
-  const hasUsers = recipients.length > 0
+  const blocked = options.data && 'blocked' in options.data ? (options.data.blocked as string | null) : null
+  // A sales or rental invoice may go to any address; a service or inspection one only to a facility user, when it has any.
+  const hasUsers = recipients.length > 0 && !(anyAddress && userId === OTHER_ADDRESS)
   const chosen = recipients.find(person => person.user_id === userId)
 
   const refresh = () => {
@@ -59,6 +75,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
       queryClient.invalidateQueries({ queryKey: ['billing-inspection-invoices'] })
       return
     }
+    if (anyAddress) return // Nothing Billing shows of a sales or rental invoice changes.
     queryClient.invalidateQueries({ queryKey: ['service-invoice-document', target.invoiceId] })
     queryClient.invalidateQueries({ queryKey: ['billing-service-invoices'] })
   }
@@ -106,6 +123,13 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
   }, [target])
 
   useEffect(() => {
+    if (anyAddress && options.data && userId === '') {
+      // The customer's own address first, when the agreement or quotation has one.
+      const start = options.data.suggested_email || !recipients.length ? OTHER_ADDRESS : recipients[0].user_id
+      setUserId(start)
+      if (start === OTHER_ADDRESS && options.data.suggested_email && !email) setEmail(options.data.suggested_email)
+      return
+    }
     if (recipients.length && userId === '') setUserId(recipients[0].user_id)
     if (!recipients.length && options.data?.suggested_email && !email) setEmail(options.data.suggested_email)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,9 +162,16 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
           <Box sx={{ display: 'grid', gap: 1.5 }}>
             {options.isLoading && <CircularProgress size={24} />}
             {options.isError && <Alert severity="error">{problem(options.error, 'The recipients could not be loaded')}</Alert>}
-            {options.data && hasUsers && (
+            {blocked && <Alert severity="info">{blocked}</Alert>}
+            {options.data && !blocked && anyAddress && recipients.length > 0 && (
+              <TextField select label="Send to" value={userId} onChange={event => setUserId(Number(event.target.value))} fullWidth>
+                {recipients.map(person => <MenuItem key={person.user_id} value={person.user_id}>{person.name} ({person.email})</MenuItem>)}
+                <MenuItem value={OTHER_ADDRESS}>Another email address</MenuItem>
+              </TextField>
+            )}
+            {options.data && !blocked && hasUsers && (
               <>
-                {recipients.length > 1 ? (
+                {!anyAddress && recipients.length > 1 ? (
                   <TextField select label="Send to" value={userId} onChange={event => setUserId(Number(event.target.value))} fullWidth>
                     {recipients.map(person => <MenuItem key={person.user_id} value={person.user_id}>{person.name} ({person.email})</MenuItem>)}
                   </TextField>
@@ -150,9 +181,11 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
                 </Typography>
               </>
             )}
-            {options.data && !hasUsers && (
+            {options.data && !blocked && !hasUsers && (
               <>
-                <Typography sx={{ fontWeight: 700 }}>This facility has no user. Enter the email address to send the invoice to.</Typography>
+                <Typography sx={{ fontWeight: 700 }}>
+                  {anyAddress ? 'Enter the email address to send the invoice to.' : 'This facility has no user. Enter the email address to send the invoice to.'}
+                </Typography>
                 <TextField
                   autoFocus
                   type="email"
@@ -171,7 +204,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose}>{link ? 'Close' : 'Cancel'}</Button>
         {!isEmail && link && <Button variant="contained" onClick={() => void copy(link)} sx={{ fontWeight: 900 }}>Copy Link</Button>}
-        {isEmail && options.data && (
+        {isEmail && options.data && !blocked && (
           <Button
             variant="contained"
             disabled={sendEmail.isPending || (hasUsers ? !chosen : !emailValid)}
