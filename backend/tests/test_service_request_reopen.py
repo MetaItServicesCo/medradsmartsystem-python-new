@@ -325,6 +325,19 @@ locked = as_user("boss").post(f"{API}/service-requests/{UNTOUCHED}/hours-correct
 ok("an invoiced request that was not reopened stays locked, as before", locked.status_code == 409, locked.status_code)
 ok("generating while reopened is refused: it must be completed first", generate(MAIN).status_code == 400)
 
+# SR-000036 (23 Nov 2026): reopened while unpaid, then its invoice approved
+# again in Billing and paid by card while the request was still reopened.
+print("\nWhile reopened, its invoice cannot be approved, so it cannot be paid")
+via_billing = as_user("boss").put(f"{API}/billing/invoices/{INVOICE_ID}/approve")
+ok("approving it in Billing is refused", via_billing.status_code == 409 and "reopened" in via_billing.text, via_billing.text[:200])
+via_request = as_user("boss").patch(f"{API}/service-requests/{MAIN}", json={"billing_status": "approved"})
+ok("  approving it from the request is refused", via_request.status_code == 409 and "reopened" in via_request.text, via_request.text[:200])
+marked = as_user("boss").post(f"{API}/billing/invoices/{INVOICE_ID}/mark-paid", json={"payment_method": "cash"})
+ok("  marking it paid is refused", marked.status_code == 409 and "reopened" in marked.text, marked.text[:200])
+inv = invoice_row(INVOICE_ID)
+ok("  it stays unapproved and unpaid", inv.billing_approval_status == "pending" and money(inv.amount_paid) == D("0")
+   and inv.status != InvoiceStatus.PAID, (inv.billing_approval_status, inv.amount_paid, inv.status))
+
 print("\nClosed again, and its invoice updated -- same number")
 closed = as_user("boss").patch(f"{API}/service-requests/{MAIN}", json={"status": "completed"})
 ok("closed again: Total Cost at T-1 now, 2.5 hrs x $130 = $325", closed.status_code == 200
@@ -347,6 +360,9 @@ again = generate(MAIN).json()
 ok("generating again returns it unchanged, as for any invoiced request", again["id"] == INVOICE_ID and money(again["total_amount"]) == D("475.00"))
 untouched = generate(UNTOUCHED).json()
 ok("a request never reopened: its invoice comes back as it was", money(untouched["total_amount"]) == D("475.00"))
+approved_again = as_user("boss").put(f"{API}/billing/invoices/{INVOICE_ID}/approve")
+ok("once completed and updated, its invoice is approved as before", approved_again.status_code == 200
+   and invoice_row(INVOICE_ID).billing_approval_status == "approved", approved_again.text[:200])
 
 print("\n\"Delete this invoice\" cancels it")
 made = generate(CANCEL).json()

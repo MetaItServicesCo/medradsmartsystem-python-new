@@ -290,11 +290,21 @@ def approve_invoice_for_billing(db: Session, invoice: Invoice, user: User) -> No
             detail="A cancelled invoice cannot be approved for billing",
         )
 
+    service_request = getattr(invoice, "service_request", None)
+    # A reopened request's invoice waits to be updated. Approving it meant it
+    # could be paid while the work was still changing: SR-000036 was reopened
+    # unpaid on 23 Nov 2026, approved again in Billing and paid by card.
+    if service_request is not None and getattr(service_request, "invoice_needs_revision", False):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="{} was reopened. Complete it and update invoice {} before approving it.".format(
+                service_request.request_number, invoice.invoice_number),
+        )
+
     # Mirror the approval onto the linked service request so the Service Request
     # page and the Billing page always agree on the billing-approval state,
     # regardless of which screen the approval was made from. Runs even on the
     # already-approved fast path below, in case the two had drifted.
-    service_request = getattr(invoice, "service_request", None)
     if service_request is not None:
         service_request.billing_status = "approved"
 

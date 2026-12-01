@@ -983,7 +983,8 @@ const ServiceRequestDetail = () => {
     ? Number(invoiceLabourLine?.total_amount || 0)
     : Number(sr.total_cost || 0)
   // Reopened and closed again: generating updates the same invoice.
-  const revisingInvoice = Boolean(sr.invoice_needs_revision && resolvedInvoice)
+  // A paid invoice is final: never offered for updating, whatever the request says.
+  const revisingInvoice = Boolean(sr.invoice_needs_revision && resolvedInvoice && !invoiceHasPayment)
   const downloadProgressReport = async () => {
     if (downloadingProgressReport) return
     setDownloadingProgressReport(true)
@@ -1151,7 +1152,7 @@ const ServiceRequestDetail = () => {
         )}
       </Box>
 
-      {sr.invoice_needs_revision && resolvedInvoice && (
+      {revisingInvoice && resolvedInvoice && (
         <Alert severity="warning" data-revision-notice sx={{ mb: 2, borderRadius: '14px', fontWeight: 600 }}>
           {sr.status === 'completed'
             ? `Reopened and closed again: update invoice ${resolvedInvoice.invoice_number} to put the current work and rates on it. It keeps its number, and cannot be paid until it is updated and approved.`
