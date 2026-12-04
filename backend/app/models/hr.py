@@ -189,6 +189,8 @@ class AttendancePolicy(Base):
     grace_period_minutes          = Column(Integer, default=15, nullable=False)
     # Work config
     work_hours_per_day            = Column(Float, default=8.0, nullable=False)
+    # Unpaid break inside a shift: 8 hours of work + 60 minutes = a 9-hour shift.
+    break_minutes                 = Column(Integer, default=0, server_default="0", nullable=False)
     work_days_per_week            = Column(Integer, default=5, nullable=False)
     overtime_threshold            = Column(Float, default=8.0, nullable=False)
     overtime_rate_per_hour        = Column(Numeric(10, 2), nullable=True)

@@ -65,7 +65,10 @@ class AttendanceEventCreate(BaseModel):
     facility_id: Optional[int] = None
     event_type: str
     event_time: Optional[datetime] = None
-    timezone: str = "Asia/Karachi"
+    # Wall-clock time where the employee was, read in `timezone`; used instead of event_time.
+    local_time: Optional[datetime] = None
+    # None: the employee's most recent scan's zone.
+    timezone: Optional[str] = None
     source: str = "manual"
     verification_status: str = "verified"
     confidence: Optional[float] = None
@@ -92,6 +95,9 @@ class AttendanceEventResponse(BaseModel):
     location_accuracy_m: Optional[float] = None
     location_place: Optional[str] = None
     employee_note: Optional[str] = None
+    original_event_time: Optional[datetime] = None
+    reviewed_at: Optional[datetime] = None
+    break_minutes: Optional[int] = None
     created_by_id: Optional[int] = None
     created_at: datetime
     user: AttendanceUserBrief

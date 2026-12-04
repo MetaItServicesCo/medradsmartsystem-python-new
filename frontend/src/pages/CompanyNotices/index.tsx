@@ -88,7 +88,7 @@ function AttendanceRules({ policy }: { policy: CompanyAttendancePolicy }) {
     ['Working hours', policy.shift_start_time && policy.shift_end_time
       ? `${clock(policy.shift_start_time)} to ${clock(policy.shift_end_time)} (${policy.timezone})`
       : `No fixed start or end (${policy.timezone})`],
-    ['Full day', `${policy.work_hours_per_day} hours, ${policy.work_days_per_week} days a week`],
+    ['Full day', `${policy.work_hours_per_day} hours${policy.break_minutes ? ` of work + a ${policy.break_minutes}-minute break` : ''}, ${policy.work_days_per_week} days a week`],
     ['Late arrival', `More than ${policy.late_arrival_grace_minutes} minutes after the start`],
     ['Early departure', `More than ${policy.early_departure_grace_minutes} minutes before the end`],
     ['Repeated lateness', `${policy.consecutive_late_limit} late days in a row: ${STRIKE[policy.late_strike_action] ?? policy.late_strike_action}`],

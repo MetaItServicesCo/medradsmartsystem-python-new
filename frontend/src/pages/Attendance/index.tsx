@@ -3,6 +3,7 @@ import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedNumber } from '@/components/motion'
 import {
+  Autocomplete,
   Avatar,
   Box,
   Button,
@@ -65,7 +66,7 @@ import { AttendancePhoto, AttendancePhotoButton } from './AttendancePhoto'
 // Loaded only when the Tracking tab opens, so the map library is not part of
 // the Attendance page for everyone else.
 const TrackingPanel = lazy(() => import('./TrackingPanel'))
-import { asUtc } from '@/utils/attendanceTime'
+import { asUtc, DEFAULT_EVENT_TIMEZONE, eventClock12, localInputValue, zoneShortName } from '@/utils/attendanceTime'
 import { accuracyLabel, isRoughLocation, markDevice } from '@/utils/markLocation'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -120,6 +121,21 @@ const formatDateTime = (value: string) => new Date(asUtc(value)).toLocaleString(
   hour: '2-digit',
   minute: '2-digit',
 })
+
+/** When a scan happened, where it happened: "Dec 4, 6:52 PM GMT+5". */
+const eventWhen = (value: string, timeZone?: string | null) => {
+  try {
+    return new Date(asUtc(value)).toLocaleString('en-US', {
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+      timeZone: timeZone || DEFAULT_EVENT_TIMEZONE, timeZoneName: 'short',
+    })
+  } catch {
+    return formatDateTime(value)
+  }
+}
+
+/** Every zone this browser knows, for entering a scan by hand. */
+const ALL_TIMEZONES: string[] = (Intl as any).supportedValuesOf?.('timeZone') ?? [DEFAULT_EVENT_TIMEZONE]
 
 const CAMERA_WAIT_MS = 8000
 
@@ -214,6 +230,10 @@ const Attendance = () => {
   // HR's decision on a flagged mark (a manual one, or a disputed one), with a note.
   const [reviewing, setReviewing] = useState<{ event: AttendanceEvent; status: 'verified' | 'rejected' } | null>(null)
   const [reviewNote, setReviewNote] = useState('')
+  // A corrected time, as the datetime-local value in the scan's own zone.
+  const [reviewTime, setReviewTime] = useState('')
+  const [eventWhenLocal, setEventWhenLocal] = useState('')
+  const [eventZone, setEventZone] = useState<string | null>(null)
   const [enrollDialog, setEnrollDialog] = useState<AttendanceProfile | null>(null)
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null)
   const [cameraReady, setCameraReady] = useState(false)
@@ -435,14 +455,21 @@ const Attendance = () => {
       toast.success('Attendance event recorded')
       setEventDialog(null)
       setRemark('')
+      setEventWhenLocal('')
+      setEventZone(null)
       invalidateAttendance()
     },
     onError: (err: any) => toast.error(err.response?.data?.detail || 'Failed to record attendance'),
   })
 
   const reviewMut = useMutation({
-    mutationFn: ({ event, status, note }: { event: AttendanceEvent; status: 'verified' | 'rejected'; note: string }) =>
-      reviewAttendanceEvent(event.id, { verification_status: status, remark: note || undefined }),
+    mutationFn: ({ event, status, note, time }: { event: AttendanceEvent; status: 'verified' | 'rejected'; note: string; time: string }) =>
+      reviewAttendanceEvent(event.id, {
+        verification_status: status,
+        remark: note || undefined,
+        // Sent only when HR changed it; read on the server in the scan's own zone.
+        local_time: time && time !== localInputValue(event.event_time, event.timezone) ? time : undefined,
+      }),
     onSuccess: (_saved, { status }) => {
       toast.success(status === 'verified' ? 'Attendance approved' : 'Attendance rejected - it no longer counts towards hours')
       setReviewing(null)
@@ -454,6 +481,7 @@ const Attendance = () => {
 
   const startReview = (event: AttendanceEvent, status: 'verified' | 'rejected') => {
     setReviewNote('')
+    setReviewTime(localInputValue(event.event_time, event.timezone))
     setReviewing({ event, status })
   }
 
@@ -481,7 +509,10 @@ const Attendance = () => {
   )
 
   const markOwnAttendance = (type: AttendanceEventPayload['event_type']) => {
-    eventMut.mutate({ event_type: type, user_id: currentUser?.id, source: 'manual', remark: 'Self service attendance' })
+    eventMut.mutate({
+      event_type: type, user_id: currentUser?.id, source: 'manual', remark: 'Self service attendance',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    })
   }
 
   const uploadSample = (profile: AttendanceProfile, file?: File) => {
@@ -835,6 +866,18 @@ const Attendance = () => {
           <TextField select label="Event" value={eventType} onChange={(e) => setEventType(e.target.value as AttendanceEventPayload['event_type'])}>
             {Object.entries(EVENT_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
+          <TextField
+            label="When" type="datetime-local" value={eventWhenLocal} onChange={(e) => setEventWhenLocal(e.target.value)}
+            InputLabelProps={{ shrink: true }} inputProps={{ 'data-event-when': true }}
+            helperText="The time where the employee was. Leave empty for now."
+          />
+          <Autocomplete
+            options={ALL_TIMEZONES} value={eventZone} onChange={(_e, value) => setEventZone(value)}
+            renderInput={(params) => (
+              <TextField {...params} label="Time zone" placeholder="The employee's most recent zone"
+                helperText="Leave empty to use the zone of the employee's most recent scan." />
+            )}
+          />
           <TextField label="Remark" value={remark} onChange={(e) => setRemark(e.target.value)} multiline rows={3} />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
@@ -848,6 +891,8 @@ const Attendance = () => {
               event_type: eventType,
               source: 'admin',
               remark,
+              local_time: eventWhenLocal || undefined,
+              timezone: eventZone || undefined,
             })}
             sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
           >
@@ -1079,8 +1124,21 @@ const Attendance = () => {
           {reviewing && (
             <Box sx={{ display: 'grid', gap: 1.5 }}>
               <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>
-                {reviewing.event.user.full_name} · {EVENT_LABELS[reviewing.event.event_type] || reviewing.event.event_type} · {formatDateTime(reviewing.event.event_time)}
+                {reviewing.event.user.full_name} · {EVENT_LABELS[reviewing.event.event_type] || reviewing.event.event_type} · {eventWhen(reviewing.event.event_time, reviewing.event.timezone)}
               </Typography>
+              {reviewing.event.original_event_time && (
+                <Typography sx={{ fontSize: 13, color: '#92400E' }}>
+                  Already corrected. First recorded at {eventWhen(reviewing.event.original_event_time, reviewing.event.timezone)}.
+                </Typography>
+              )}
+              <TextField
+                label={`Time (${zoneShortName(reviewing.event.timezone)}, where it was marked)`} type="datetime-local"
+                value={reviewTime} onChange={(e) => setReviewTime(e.target.value)}
+                InputLabelProps={{ shrink: true }} inputProps={{ 'data-review-time': true }}
+                helperText={reviewTime && reviewTime !== localInputValue(reviewing.event.event_time, reviewing.event.timezone)
+                  ? 'The time will be corrected. The time first recorded is kept and shown to the employee.'
+                  : 'Change it only if the scan was recorded at the wrong time.'}
+              />
               {reviewing.event.employee_note && (
                 <Typography sx={{ fontSize: 14 }}><b>Employee's note:</b> {reviewing.event.employee_note}</Typography>
               )}
@@ -1108,7 +1166,7 @@ const Attendance = () => {
             variant="contained"
             color={reviewing?.status === 'rejected' ? 'error' : 'success'}
             disabled={reviewMut.isPending || (reviewing?.status === 'rejected' && reviewNote.trim().length < 3)}
-            onClick={() => reviewing && reviewMut.mutate({ event: reviewing.event, status: reviewing.status, note: reviewNote.trim() })}
+            onClick={() => reviewing && reviewMut.mutate({ event: reviewing.event, status: reviewing.status, note: reviewNote.trim(), time: reviewTime })}
             sx={{ fontWeight: 900, textTransform: 'none' }}
           >
             {reviewing?.status === 'verified' ? 'Approve' : 'Reject'}
@@ -1125,6 +1183,13 @@ const STATUS_LOOK: Record<string, { label: string; bg: string; color: string }> 
   rejected: { label: 'Rejected', bg: '#FEE2E2', color: '#DC2626' },
 }
 
+// The review actions stay in view however wide the notes and evidence make the row.
+const STICKY_REVIEW_CELL = {
+  whiteSpace: 'nowrap', position: 'sticky', right: 0, zIndex: 1, bgcolor: '#fff',
+  boxShadow: 'inset 1px 0 0 #E5E7EB',
+} as const
+const STICKY_REVIEW_HEAD = { ...STICKY_REVIEW_CELL, zIndex: 4, bgcolor: '#F9FAFB' } as const
+
 const EventTable = ({ rows, onReview }: { rows: AttendanceEvent[]; onReview?: (event: AttendanceEvent, status: 'verified' | 'rejected') => void }) => (
   <TableContainer className="list-scroll-panel">
     <Table stickyHeader>
@@ -1138,7 +1203,7 @@ const EventTable = ({ rows, onReview }: { rows: AttendanceEvent[]; onReview?: (e
           <TableCell>Status</TableCell>
           <TableCell sx={{ minWidth: 220 }}>Notes</TableCell>
           <TableCell>Evidence</TableCell>
-          {onReview && <TableCell align="right">Review</TableCell>}
+          {onReview && <TableCell align="right" sx={STICKY_REVIEW_HEAD}>Review</TableCell>}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -1152,7 +1217,14 @@ const EventTable = ({ rows, onReview }: { rows: AttendanceEvent[]; onReview?: (e
             >
               <TableCell sx={{ fontWeight: 900, color: '#1E1B4B' }}>{event.user.full_name}</TableCell>
               <TableCell><Chip label={EVENT_LABELS[event.event_type] || event.event_type} sx={{ bgcolor: colors.bg, color: colors.color, fontWeight: 900 }} /></TableCell>
-              <TableCell>{formatDateTime(event.event_time)}</TableCell>
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                {eventWhen(event.event_time, event.timezone)}
+                {event.original_event_time && (
+                  <Typography sx={{ fontSize: 11, color: '#92400E' }} title={`First recorded at ${eventWhen(event.original_event_time, event.timezone)}`}>
+                    corrected, was {eventClock12(event.original_event_time, event.timezone)}
+                  </Typography>
+                )}
+              </TableCell>
               <TableCell>{event.facility?.name || '-'}</TableCell>
               <TableCell sx={{ textTransform: 'capitalize' }}>{event.source}</TableCell>
               <TableCell>
@@ -1214,7 +1286,7 @@ const EventTable = ({ rows, onReview }: { rows: AttendanceEvent[]; onReview?: (e
                 {!event.image_url && event.latitude == null && typeof event.confidence !== 'number' && event.source === 'admin' && '-'}
               </TableCell>
               {onReview && (
-                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                <TableCell align="right" sx={STICKY_REVIEW_CELL}>
                   {event.verification_status !== 'verified' && (
                     <Button size="small" onClick={() => onReview(event, 'verified')} sx={{ textTransform: 'none', fontWeight: 800, color: '#047857' }}>
                       Approve

@@ -52,6 +52,10 @@ export interface AttendanceEvent {
   /** The address the location resolves to; filled in a moment after the mark. */
   location_place?: string | null
   employee_note?: string | null
+  /** Set when HR corrected the time: when it was first recorded. */
+  original_event_time?: string | null
+  /** When HR decided on it; the employee's note is locked from then. */
+  reviewed_at?: string | null
   created_by_id?: number | null
   created_at: string
   user: AttendanceUserBrief
@@ -118,6 +122,9 @@ export interface AttendanceEventPayload {
   facility_id?: number | null
   event_type: 'check_in' | 'check_out' | 'break_start' | 'break_end'
   event_time?: string
+  /** Wall-clock time where the employee was ("YYYY-MM-DDTHH:mm"), read in `timezone`. */
+  local_time?: string
+  /** Left out: the employee's most recent scan's zone. */
   timezone?: string
   source?: 'manual' | 'face' | 'admin'
   verification_status?: 'verified' | 'needs_review' | 'rejected'
@@ -264,7 +271,12 @@ export const fetchAllAttendanceEvents = async (
 
 export const reviewAttendanceEvent = async (
   eventId: number,
-  payload: { verification_status: 'verified' | 'rejected'; remark?: string }
+  payload: {
+    verification_status: 'verified' | 'rejected'
+    remark?: string
+    /** A corrected time ("YYYY-MM-DDTHH:mm"), read in the scan's own zone. */
+    local_time?: string
+  }
 ): Promise<AttendanceEvent> => {
   const res = await apiClient.patch(`/attendance/events/${eventId}/review`, payload)
   return res.data
@@ -292,6 +304,8 @@ export type AttendanceEventType = 'check_in' | 'check_out' | 'break_start' | 'br
 export interface MyAttendanceStatus {
   face_enrolled: boolean
   last_event: AttendanceEvent | null
+  /** My policy's break, offered when I check out without having recorded one. */
+  break_minutes?: number
 }
 
 export interface MyAttendanceMarkResult {
@@ -313,6 +327,8 @@ export interface MyAttendanceMark {
   latitude?: number
   longitude?: number
   location_accuracy_m?: number
+  /** On a check-out: the break taken, when none was recorded. 0 = no break. */
+  break_minutes?: number
 }
 
 /** A mark's photo. Biometric, so never a public link: fetched with the user's login. */
@@ -333,6 +349,7 @@ export const markMyAttendance = async (mark: MyAttendanceMark): Promise<MyAttend
   if (mark.photo) form.append('file', mark.photo, 'check-in.jpg')
   if (mark.manual) form.append('manual', 'true')
   if (mark.note) form.append('note', mark.note)
+  if (mark.break_minutes !== undefined) form.append('break_minutes', String(mark.break_minutes))
   if (mark.latitude !== undefined && mark.longitude !== undefined) {
     form.append('latitude', String(mark.latitude))
     form.append('longitude', String(mark.longitude))
@@ -366,6 +383,28 @@ export interface RegisterDay {
   event_count: number
   /** Work on a weekend or holiday: counted, and paid once HR approves it. */
   off_day?: 'weekend' | 'holiday' | null
+  /** The zone check_in is in; check_out_timezone only when the check-out was made in another. */
+  timezone?: string | null
+  check_out_timezone?: string | null
+  /** The day's scans, rejected ones included, oldest first. */
+  scans?: RegisterScan[]
+}
+
+export interface RegisterScan {
+  id: number
+  event_type: AttendanceEventType
+  event_time: string
+  original_event_time: string | null
+  timezone: string
+  source: 'manual' | 'face' | 'admin'
+  verification_status: 'verified' | 'needs_review' | 'rejected'
+  employee_note: string | null
+  remark: string | null
+  location_place: string | null
+  /** HR has decided on it: its note can no longer be changed. */
+  reviewed: boolean
+  /** On a check-out: the break the employee said they took. */
+  break_minutes?: number | null
 }
 
 export interface RegisterTotals {
@@ -389,6 +428,7 @@ export interface RegisterEntry {
     id: number | null
     name: string
     work_hours_per_day: number
+    break_minutes?: number
     shift_start: string | null
     shift_end: string | null
     timezone: string
@@ -445,5 +485,11 @@ export const fetchMyAttendanceRegister = async (
   const res = await apiClient.get('/attendance/me/register', {
     params: { date_from, date_to },
   })
+  return res.data
+}
+
+/** Add or change your note on one of your own scans; HR sees it for review. */
+export const noteMyAttendanceEvent = async (eventId: number, note: string): Promise<AttendanceEvent> => {
+  const res = await apiClient.post(`/attendance/me/events/${eventId}/dispute`, { reason: note })
   return res.data
 }

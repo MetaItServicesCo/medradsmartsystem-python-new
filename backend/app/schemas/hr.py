@@ -195,6 +195,13 @@ class _AttendancePolicyChecks(BaseModel):
     def _counts(cls, value):
         return _not_negative(value)
 
+    @field_validator("break_minutes", check_fields=False)
+    @classmethod
+    def _break(cls, value):
+        if value is not None and not 0 <= value <= 240:
+            raise ValueError("A break is 0 to 240 minutes")
+        return value
+
     @field_validator("late_strike_action", check_fields=False)
     @classmethod
     def _strike(cls, value):
@@ -213,6 +220,7 @@ class AttendancePolicyCreate(_AttendancePolicyChecks):
     early_departure_grace_minutes: int = 15
     grace_period_minutes: int = 15
     work_hours_per_day: float = 8.0
+    break_minutes: int = 0
     work_days_per_week: int = 5
     overtime_threshold: float = 8.0
     overtime_rate_per_hour: Optional[float] = None
@@ -232,6 +240,7 @@ class AttendancePolicyUpdate(_AttendancePolicyChecks):
     early_departure_grace_minutes: Optional[int] = None
     grace_period_minutes: Optional[int] = None
     work_hours_per_day: Optional[float] = None
+    break_minutes: Optional[int] = None
     work_days_per_week: Optional[int] = None
     overtime_threshold: Optional[float] = None
     overtime_rate_per_hour: Optional[float] = None
@@ -252,6 +261,7 @@ class AttendancePolicyResponse(BaseModel):
     early_departure_grace_minutes: int
     grace_period_minutes: int
     work_hours_per_day: float
+    break_minutes: int = 0
     work_days_per_week: int
     overtime_threshold: float
     overtime_rate_per_hour: Optional[Any]

@@ -61,6 +61,8 @@ export interface TrackingMark {
   id: number
   event_type: 'check_in' | 'check_out' | 'break_start' | 'break_end'
   event_time: string
+  /** Where it was marked: the device's IANA zone. */
+  timezone?: string
   source: string
   verification_status: string
   latitude: number | null
@@ -80,6 +82,8 @@ export interface TrackingOverviewPerson extends TrackingSwitches {
   shift_started_at: string | null
   /** Their check-in for the shift they are on, with where it was made. */
   check_in: TrackingMark | null
+  /** The zone their times are shown in: their check-in's, else their latest scan's. */
+  timezone?: string
   desktop_devices: number
   desktop_last_seen_at: string | null
   phone_devices: number

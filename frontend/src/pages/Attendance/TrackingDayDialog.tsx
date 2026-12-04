@@ -24,7 +24,7 @@ import { accuracyLabel, isRoughLocation, markDevice } from '@/utils/markLocation
 import TrackingMap, { type MapPin } from './TrackingMap'
 
 interface Props {
-  person: { user_id: number; full_name: string } | null
+  person: { user_id: number; full_name: string; timezone?: string } | null
   date: string
   onClose: () => void
 }
@@ -38,7 +38,7 @@ export const formatMinutes = (minutes: number) => {
 export const percent = (ratio: number | null) => (ratio == null ? '-' : `${Math.round(ratio * 100)}%`)
 
 const timeIn = (value: string, tz: string) =>
-  new Date(asUtc(value)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: tz })
+  new Date(asUtc(value)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz })
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <Box sx={{ px: 2, py: 1.25, borderRadius: '14px', bgcolor: '#F5F3FF', minWidth: 120 }}>
@@ -105,7 +105,8 @@ export const MarkPlace = ({ mark, prefix = '' }: { mark: TrackingMark | null; pr
  * it is written to the audit log.
  */
 const TrackingDayDialog = ({ person, date, onClose }: Props) => {
-  const tz = DEFAULT_EVENT_TIMEZONE
+  // Their own zone, so a day is their day and its times are their times.
+  const tz = person?.timezone || DEFAULT_EVENT_TIMEZONE
   const query = useQuery({
     queryKey: ['tracking-day', person?.user_id, date, tz],
     queryFn: () => fetchTrackingPersonDay(person!.user_id, date, tz),

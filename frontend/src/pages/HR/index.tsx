@@ -76,7 +76,7 @@ import {
   type RegisterDay, type RegisterEntry,
 } from '@/api/attendance'
 import { formatUSPhone, formatUSPhoneInput } from '@/utils/formatters'
-import { datesBetween, dayOfWeek, todayInZone } from '@/utils/attendanceTime'
+import { clock12, datesBetween, dayOfWeek, todayInZone, zoneShortName } from '@/utils/attendanceTime'
 import SearchableSelect from '@/components/SearchableSelect'
 
 // /hr/employees caps a page at 1000, and this install has over six thousand
@@ -1145,8 +1145,8 @@ function EmployeeAttendanceSheetTab() {
       r.date,
       DAYS[dayOfWeek(r.date)],
       (STATUS_ICONS[r.status] ?? STATUS_ICONS.not_added).title,
-      r.check_in || '',
-      r.check_out ? `${r.check_out}${r.check_out_next_day ? ' (+1d)' : ''}` : '',
+      r.check_in ? `${clock12(r.check_in)}${r.check_out_timezone ? ` ${zoneShortName(r.timezone)}` : ''}` : '',
+      r.check_out ? `${clock12(r.check_out)}${r.check_out_next_day ? ' (next day)' : ''}${r.check_out_timezone ? ` ${zoneShortName(r.check_out_timezone)}` : ''}` : '',
       r.hours_worked ? String(r.hours_worked) : '',
       r.is_late ? String(r.late_minutes) : '',
       r.note || '',
@@ -1343,14 +1343,24 @@ function EmployeeAttendanceSheetTab() {
                           )}
                         </Box>
                       </TableCell>
-                      <TableCell>{row.check_in || '—'}</TableCell>
                       <TableCell>
-                        {row.check_out || '—'}
+                        {row.check_in ? clock12(row.check_in) : '—'}
+                        {row.check_in && row.check_out_timezone && (
+                          <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>{zoneShortName(row.timezone)}</Typography>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {row.check_out ? clock12(row.check_out) : '—'}
                         {row.check_out_next_day && (
                           <Tooltip title="Shift ran past midnight, so this check-out is on the next calendar day">
                             <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>
-                              +1d
+                              next day
                             </Typography>
+                          </Tooltip>
+                        )}
+                        {row.check_out_timezone && (
+                          <Tooltip title="Checked out in a different time zone from the check-in">
+                            <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>{zoneShortName(row.check_out_timezone)}</Typography>
                           </Tooltip>
                         )}
                       </TableCell>
@@ -1388,10 +1398,11 @@ function AttendancePoliciesTab() {
   const [form, setForm] = useState<any>({
     name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC',
     late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15,
+    work_hours_per_day: 8, break_minutes: 0,
     overtime_rate_per_hour: '', consecutive_late_limit: 3,
     late_strike_action: 'full_day', is_active: true, description: '',
   })
-  const openAdd = () => { setForm({ name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC', late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15, overtime_rate_per_hour: '', consecutive_late_limit: 3, late_strike_action: 'full_day', is_active: true, description: '' }); setDlg({ open: true }) }
+  const openAdd = () => { setForm({ name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC', late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15, work_hours_per_day: 8, break_minutes: 0, overtime_rate_per_hour: '', consecutive_late_limit: 3, late_strike_action: 'full_day', is_active: true, description: '' }); setDlg({ open: true }) }
   const openEdit = (p: any) => { setForm({ ...p, overtime_rate_per_hour: p.overtime_rate_per_hour ?? '' }); setDlg({ open: true, item: p }) }
   const set = (k: string, v: any) => setForm((prev: any) => ({ ...prev, [k]: v }))
 
@@ -1550,6 +1561,11 @@ function AttendancePoliciesTab() {
               {['UTC','Asia/Karachi','America/Chicago','America/New_York','America/Los_Angeles','Europe/London'].map(tz => <MenuItem key={tz} value={tz}>{tz}</MenuItem>)}
             </Select>
           </FormControl>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <TextField label="Work Hours per Day" size="small" type="number" sx={{ flex: 1 }} value={form.work_hours_per_day ?? 8} onChange={e => set('work_hours_per_day', Number(e.target.value))} inputProps={{ min: 1, max: 24, step: 0.5 }} helperText="Hours for a full day, breaks not included" />
+            <TextField label="Break (min)" size="small" type="number" sx={{ flex: 1 }} value={form.break_minutes ?? 0} onChange={e => set('break_minutes', Number(e.target.value))} inputProps={{ min: 0, max: 240, step: 5, 'data-policy-break': true }}
+              helperText={`Shift length: ${((Number(form.work_hours_per_day) || 0) + (Number(form.break_minutes) || 0) / 60).toFixed(1).replace(/\.0$/, '')} hours`} />
+          </Box>
           <Box sx={{ display: 'flex', gap: 1 }}>
             <TextField label="Late Arrival Grace (min)" size="small" type="number" sx={{ flex: 1 }} value={form.late_arrival_grace_minutes} onChange={e => set('late_arrival_grace_minutes', Number(e.target.value))} />
             <TextField label="Early Departure Grace (min)" size="small" type="number" sx={{ flex: 1 }} value={form.early_departure_grace_minutes} onChange={e => set('early_departure_grace_minutes', Number(e.target.value))} />

@@ -175,14 +175,60 @@ payload = dispute_my_attendance_event(
     db=db, current_user=alice)
 ok("it is moved into the review queue HR already works",
    payload["verification_status"] == "needs_review", str(payload["verification_status"]))
-ok("  the original remark survives", "face recognition" in (payload["remark"] or ""))
-ok("  with the dispute appended", "not when I left" in (payload["remark"] or ""))
+ok("  HR's remark is left as it was", payload["remark"] == "Marked by face recognition", str(payload["remark"]))
+ok("  the note is the employee's own", payload["employee_note"] == "This is not when I left", str(payload["employee_note"]))
 ok("  and the time itself is not rewritten",
    db.query(AttendanceEvent).get(event.id).event_time == datetime(2026, 10, 5, 8, 0))
 
-ok("disputing it twice is refused",
+changed = dispute_my_attendance_event(
+    event.id, AttendanceDispute(reason="I left at 17:30, the scanner was slow"), db=db, current_user=alice)
+ok("until HR decides, the note can be changed", changed["employee_note"] == "I left at 17:30, the scanner was slow")
+
+from app.api.v1.endpoints.attendance import AttendanceEventReview, review_attendance_event  # noqa: E402
+reviewed = review_attendance_event(event.id, AttendanceEventReview(verification_status="verified", remark="Checked the camera",
+                                                                   local_time=datetime(2026, 10, 5, 17, 30)),
+                                   db=db, current_user=alice)
+ok("HR corrects the time, read in the scan's own zone: 17:30 Karachi is 12:30 UTC",
+   db.query(AttendanceEvent).get(event.id).event_time == datetime(2026, 10, 5, 12, 30), str(reviewed["event_time"]))
+ok("  the time it was first recorded at is kept", reviewed["original_event_time"] == datetime(2026, 10, 5, 8, 0))
+review_attendance_event(event.id, AttendanceEventReview(verification_status="verified", local_time=datetime(2026, 10, 5, 17, 40)),
+                        db=db, current_user=alice)
+ok("  corrected twice, the first recorded time is still the one kept",
+   db.query(AttendanceEvent).get(event.id).original_event_time == datetime(2026, 10, 5, 8, 0))
+ok("once HR has decided, the note can no longer be changed",
    raises(lambda: dispute_my_attendance_event(
        event.id, AttendanceDispute(reason="still wrong"), db=db, current_user=alice), 400))
+ok("a corrected time in the future is refused",
+   raises(lambda: review_attendance_event(event.id, AttendanceEventReview(
+       verification_status="verified", local_time=datetime(2099, 1, 1, 9, 0)), db=db, current_user=alice), 400))
+
+print()
+print("HR enters a scan by hand: a time where the employee was")
+print("-" * 72)
+
+from app.api.v1.endpoints.attendance import create_event  # noqa: E402
+from app.schemas.attendance import AttendanceEventCreate  # noqa: E402
+boss = User(username="boss", email="boss@medrad.test", full_name="Boss", hashed_password="x",
+            user_type=UserType.EMPLOYEE, role=UserRole.SUPERADMIN, is_active=True)
+db.add(boss)
+db.add(AttendanceEvent(user_id=mallory.id, event_type=AttendanceEventType.CHECK_IN, event_time=datetime(2026, 10, 1, 14, 0),
+                       timezone="America/Chicago", source=AttendanceSource.FACE,
+                       verification_status=AttendanceVerificationStatus.VERIFIED))
+db.commit()
+entered = create_event(AttendanceEventCreate(user_id=mallory.id, event_type="check_out", source="admin",
+                                             local_time=datetime(2026, 10, 1, 17, 30)), db=db, current_user=boss)
+ok("no zone chosen: the employee's most recent zone, so 17:30 Chicago is 22:30 UTC",
+   entered.timezone == "America/Chicago" and entered.event_time == datetime(2026, 10, 1, 22, 30), str((entered.timezone, entered.event_time)))
+chosen = create_event(AttendanceEventCreate(user_id=mallory.id, event_type="check_out", source="admin", timezone="Asia/Karachi",
+                                            local_time=datetime(2026, 10, 2, 17, 30)), db=db, current_user=boss)
+ok("a zone chosen is used: 17:30 Karachi is 12:30 UTC", chosen.timezone == "Asia/Karachi" and chosen.event_time == datetime(2026, 10, 2, 12, 30))
+ok("an unknown zone is refused", raises(lambda: create_event(AttendanceEventCreate(
+    user_id=mallory.id, event_type="check_out", source="admin", timezone="Mars/Base"), db=db, current_user=boss), 422))
+ok("a time in the future is refused", raises(lambda: create_event(AttendanceEventCreate(
+    user_id=mallory.id, event_type="check_out", source="admin", local_time=datetime(2099, 1, 1, 9, 0)), db=db, current_user=boss), 400))
+for extra in db.query(AttendanceEvent).filter(AttendanceEvent.user_id == mallory.id).all():
+    db.delete(extra)
+db.commit()
 
 theirs = AttendanceEvent(
     user_id=mallory.id, event_type=AttendanceEventType.CHECK_IN,

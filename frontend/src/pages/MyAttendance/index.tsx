@@ -7,14 +7,20 @@
  * payroll -- same rules engine, same answers -- which is the whole point of
  * showing this to the person being paid.
  */
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { Fragment, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Box, Card, CardContent, Chip, CircularProgress, Grid, Paper, Table, TableBody,
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Collapse, Dialog, DialogActions,
+  DialogContent, DialogTitle, Grid, IconButton, Paper, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material'
+import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material'
 
-import { fetchMyAttendanceRegister, type RegisterDay } from '@/api/attendance'
+import {
+  fetchMyAttendanceRegister, noteMyAttendanceEvent, type RegisterDay, type RegisterScan,
+} from '@/api/attendance'
+import { apiErrorMessage } from '@/utils/apiError'
+import { clock12, eventClock12, eventLocalDate, zoneShortName } from '@/utils/attendanceTime'
 import { useAuthStore } from '@/stores/authStore'
 import { isCustomerAccount } from '@/utils/staffAccount'
 import SelfCheckIn from './SelfCheckIn'
@@ -38,6 +44,34 @@ const hoursLabel = (hours: number) => {
   return minutes ? `${whole}h ${minutes}m` : `${whole}h`
 }
 
+const SCAN_LABEL: Record<string, string> = {
+  check_in: 'Check in', check_out: 'Check out', break_start: 'Break start', break_end: 'Break end',
+}
+const SOURCE_LABEL: Record<string, string> = { face: 'Face check', manual: 'Marked by hand', admin: 'Entered by HR' }
+const SCAN_STATUS: Record<string, { label: string; color: 'success' | 'warning' | 'error' }> = {
+  verified: { label: 'Verified', color: 'success' },
+  needs_review: { label: 'Waiting for HR', color: 'warning' },
+  rejected: { label: 'Rejected by HR', color: 'error' },
+}
+
+/** A day's check-in or check-out: 12-hour, "next day" past midnight, the zone named when it differs. */
+const DayTime = ({ clock, nextDay, zone }: { clock: string | null; nextDay?: boolean; zone?: string | null }) => {
+  if (!clock) return <>—</>
+  return (
+    <>
+      {clock12(clock)}
+      {nextDay && (
+        <Tooltip title="Your shift ran past midnight, so this is on the next calendar day">
+          <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>next day</Typography>
+        </Tooltip>
+      )}
+      {zone && (
+        <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>{zoneShortName(zone)}</Typography>
+      )}
+    </>
+  )
+}
+
 /** Day of week for YYYY-MM-DD, read in UTC so it means the same everywhere. */
 const dayOfWeek = (dateStr: string) => new Date(`${dateStr}T00:00:00Z`).getUTCDay()
 
@@ -49,6 +83,22 @@ const MyAttendance = () => {
 
   const [from, setFrom] = useState(monthStart)
   const [to, setTo] = useState(todayStr)
+  const [openDay, setOpenDay] = useState<string | null>(null)
+  const [noting, setNoting] = useState<RegisterScan | null>(null)
+  const [noteText, setNoteText] = useState('')
+  const queryClient = useQueryClient()
+  const saveNote = useMutation({
+    mutationFn: () => noteMyAttendanceEvent(noting!.id, noteText.trim()),
+    onSuccess: () => {
+      setNoting(null)
+      queryClient.invalidateQueries({ queryKey: ['my-attendance-register'] })
+    },
+  })
+  const startNote = (scan: RegisterScan) => {
+    setNoting(scan)
+    setNoteText(scan.employee_note || '')
+    saveNote.reset()
+  }
   const rangeValid = Boolean(from && to && from <= to)
 
   const { data, isLoading, isError, error } = useQuery({
@@ -106,7 +156,7 @@ const MyAttendance = () => {
                 {policy.shift_start && policy.shift_end
                   ? `${policy.shift_start} – ${policy.shift_end}`
                   : 'No fixed shift'}
-                {' · '}{policy.work_hours_per_day}h a day
+                {' · '}{policy.work_hours_per_day}h a day{policy.break_minutes ? ` + ${policy.break_minutes} min break` : ''}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 {policy.name} · {policy.late_grace_minutes} min grace on arrival
@@ -152,6 +202,7 @@ const MyAttendance = () => {
             <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
+                  <TableCell sx={{ width: 40 }} />
                   <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Day</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
@@ -163,8 +214,19 @@ const MyAttendance = () => {
               <TableBody>
                 {days.map(day => {
                   const look = STATUS_LOOK[day.status] ?? STATUS_LOOK.absent
+                  const scans = day.scans ?? []
+                  const open = openDay === day.date
                   return (
-                    <TableRow key={day.date} hover>
+                    <Fragment key={day.date}>
+                    <TableRow hover data-day={day.date} onClick={() => scans.length && setOpenDay(open ? null : day.date)}
+                      sx={{ cursor: scans.length ? 'pointer' : 'default', '& > td': { borderBottom: open ? 'none' : undefined } }}>
+                      <TableCell sx={{ px: 0.5 }}>
+                        {scans.length > 0 && (
+                          <IconButton size="small" aria-label={open ? 'Hide scans' : 'Show scans'}>
+                            {open ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+                          </IconButton>
+                        )}
+                      </TableCell>
                       <TableCell>{day.date}</TableCell>
                       <TableCell sx={{ color: 'text.secondary' }}>{DAY_NAMES[dayOfWeek(day.date)]}</TableCell>
                       <TableCell>
@@ -190,24 +252,79 @@ const MyAttendance = () => {
                           )}
                         </Box>
                       </TableCell>
-                      <TableCell>{day.check_in || '—'}</TableCell>
-                      <TableCell>
-                        {day.check_out || '—'}
-                        {day.check_out_next_day && (
-                          <Tooltip title="Your shift ran past midnight, so this is on the next calendar day">
-                            <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>
-                              +1d
-                            </Typography>
-                          </Tooltip>
-                        )}
+                      <TableCell data-check-in>
+                        <DayTime clock={day.check_in} zone={day.check_out_timezone ? day.timezone : null} />
+                      </TableCell>
+                      <TableCell data-check-out>
+                        <DayTime clock={day.check_out} nextDay={day.check_out_next_day} zone={day.check_out_timezone} />
                       </TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{hoursLabel(day.hours_worked)}</TableCell>
                     </TableRow>
+                    {scans.length > 0 && (
+                      <TableRow>
+                        <TableCell colSpan={7} sx={{ py: 0, bgcolor: '#F8FAFC' }}>
+                          <Collapse in={open} unmountOnExit>
+                            <Box sx={{ py: 1.5, display: 'grid', gap: 1 }} data-scans={day.date}>
+                              {day.note && (
+                                <Typography variant="body2" sx={{ color: 'text.secondary' }}>{day.note}</Typography>
+                              )}
+                              {scans.map(scan => {
+                                const status = SCAN_STATUS[scan.verification_status] ?? SCAN_STATUS.verified
+                                const scanDay = eventLocalDate(scan.event_time, scan.timezone)
+                                return (
+                                  <Paper key={scan.id} variant="outlined" sx={{ p: 1.25 }} data-scan={scan.id}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                                      <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 84 }}>
+                                        {SCAN_LABEL[scan.event_type] ?? scan.event_type}
+                                      </Typography>
+                                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                                        {eventClock12(scan.event_time, scan.timezone)}
+                                        {scanDay !== day.date && <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>{scanDay}</Typography>}
+                                        <Typography component="span" variant="caption" sx={{ ml: 0.5, color: 'text.secondary' }}>{zoneShortName(scan.timezone, new Date())}</Typography>
+                                      </Typography>
+                                      <Typography variant="caption" color="text.secondary">{SOURCE_LABEL[scan.source] ?? scan.source}</Typography>
+                                      <Chip size="small" variant="outlined" label={status.label} color={status.color} />
+                                      <Box sx={{ flex: 1 }} />
+                                      {!scan.reviewed && (
+                                        <Button size="small" onClick={e => { e.stopPropagation(); startNote(scan) }} data-add-note={scan.id}>
+                                          {scan.employee_note ? 'Change note' : 'Add a note'}
+                                        </Button>
+                                      )}
+                                    </Box>
+                                    {scan.original_event_time && (
+                                      <Typography variant="caption" sx={{ display: 'block', color: '#92400E', mt: 0.5 }}>
+                                        Time corrected by HR. First recorded at {eventClock12(scan.original_event_time, scan.timezone)}
+                                        {eventLocalDate(scan.original_event_time, scan.timezone) !== scanDay ? ` on ${eventLocalDate(scan.original_event_time, scan.timezone)}` : ''}.
+                                      </Typography>
+                                    )}
+                                    {scan.location_place && (
+                                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>Marked at {scan.location_place}</Typography>
+                                    )}
+                                    {scan.event_type === 'check_out' && scan.break_minutes != null && (
+                                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} data-my-break>
+                                        {scan.break_minutes === 0 ? 'You said you took no break' : `You said your break was ${scan.break_minutes} minutes`}
+                                      </Typography>
+                                    )}
+                                    {scan.employee_note && (
+                                      <Typography variant="body2" sx={{ mt: 0.5 }} data-my-note><b>Your note:</b> {scan.employee_note}</Typography>
+                                    )}
+                                    {scan.remark && (
+                                      <Typography variant="body2" sx={{ mt: 0.5, color: 'text.secondary' }} data-hr-note><b>HR:</b> {scan.remark}</Typography>
+                                    )}
+                                  </Paper>
+                                )
+                              })}
+                            </Box>
+                          </Collapse>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    </Fragment>
                   )
                 })}
                 {!days.length && (
                   <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                       Nothing recorded in this range.
                     </TableCell>
                   </TableRow>
@@ -219,10 +336,37 @@ const MyAttendance = () => {
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
             Times are shown where they were recorded. Days before you were enrolled, and weekends
             you did not work, are not listed. Weekend and holiday work is paid once HR approves it.
-            If something here looks wrong, raise it with HR.
+            Open a day to see each scan; if one looks wrong, add a note to it for HR.
           </Typography>
         </>
       )}
+
+      <Dialog open={Boolean(noting)} onClose={() => !saveNote.isPending && setNoting(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{noting?.employee_note ? 'Change your note' : 'Add a note'}</DialogTitle>
+        <DialogContent>
+          {noting && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              {SCAN_LABEL[noting.event_type] ?? noting.event_type} at {eventClock12(noting.event_time, noting.timezone)} on {eventLocalDate(noting.event_time, noting.timezone)}.
+              HR sees your note and reviews the scan. You can change it until HR decides.
+            </Typography>
+          )}
+          <TextField
+            autoFocus fullWidth multiline minRows={3} label="Your note"
+            placeholder="For example: I left at 5:30 PM, the scanner did not respond"
+            value={noteText} onChange={e => setNoteText(e.target.value)}
+            inputProps={{ maxLength: 2000, 'data-note-input': true }}
+          />
+          {saveNote.isError && (
+            <Alert severity="error" sx={{ mt: 1.5 }}>{apiErrorMessage(saveNote.error, 'The note could not be saved.')}</Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setNoting(null)} disabled={saveNote.isPending}>Cancel</Button>
+          <Button variant="contained" onClick={() => saveNote.mutate()} disabled={noteText.trim().length < 3 || saveNote.isPending} data-save-note>
+            Save note
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }

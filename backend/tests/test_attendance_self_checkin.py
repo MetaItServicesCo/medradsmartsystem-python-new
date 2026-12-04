@@ -238,7 +238,7 @@ for who in ("facadmin", "client"):
     ok(f"  nor read a status", as_user(who).get("/api/v1/attendance/me/status").status_code == 403)
 r = as_user("tech").get("/api/v1/attendance/me/status")
 ok("a technician sees their status: enrolled, nothing marked yet",
-   r.status_code == 200 and r.json() == {"face_enrolled": True, "last_event": None}, r.text[:120])
+   r.status_code == 200 and r.json() == {"face_enrolled": True, "last_event": None, "break_minutes": 0}, r.text[:120])
 ok("an employee without enrolment is told so", as_user("newbie").get("/api/v1/attendance/me/status").json()["face_enrolled"] is False)
 
 # ── B. by face ───────────────────────────────────────────────────────────────
@@ -412,6 +412,19 @@ check("tech", photo=b"face:tech", latitude=33.0, longitude=73.0)
 drain()
 ok("switched off: the position is kept, no lookup made", events_of("tech")[-1].latitude == 33.0 and lookups == [])
 settings.ATTENDANCE_GEOCODING_ENABLED = True
+
+section("The break asked at check-out")
+ok("the status offers the policy's break (none set: 0)", as_user("tech").get("/api/v1/attendance/me/status").json().get("break_minutes") == 0)
+clear("tech")
+r = check("tech", "check_out", photo=b"face:tech", break_minutes="0")
+ok("a check-out keeps the break the employee gave, even no break",
+   r.json().get("recorded") is True and events_of("tech")[-1].break_minutes == 0, r.text[:160])
+clear("tech")
+check("tech", "check_in", photo=b"face:tech", break_minutes="45")
+ok("  a check-in never carries a break", events_of("tech")[-1].break_minutes is None)
+clear("tech")
+ok("  a break out of range is refused", check("tech", "check_out", photo=b"face:tech", break_minutes="900").status_code == 422)
+ok("  and nothing is recorded", events_of("tech") == [])
 
 print()
 if failures:

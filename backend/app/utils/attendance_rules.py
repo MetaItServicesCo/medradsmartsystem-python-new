@@ -53,6 +53,8 @@ class PolicyRules:
     early_departure_grace_minutes: int
     late_strike_action: str             # none | half_day | full_day
     consecutive_late_limit: int
+    # Unpaid break in a shift, taken off when no break was recorded or answered.
+    break_minutes: int = 0
 
 
 FALLBACK_POLICY = PolicyRules(
@@ -119,6 +121,7 @@ def policy_rules_from(policy: Any) -> PolicyRules:
         consecutive_late_limit=max(1, int(_positive(
             getattr(policy, "consecutive_late_limit", None),
             FALLBACK_POLICY.consecutive_late_limit))),
+        break_minutes=min(240, int(_positive(getattr(policy, "break_minutes", None), 0))),
     )
 
 
@@ -189,6 +192,47 @@ def to_local(moment: datetime, timezone_name: str) -> datetime:
     return aware.astimezone(zone)
 
 
+def known_timezone(name: Optional[str]) -> Optional[str]:
+    """The zone name if it is a real IANA zone, else None."""
+    cleaned = (name or "").strip()
+    if not cleaned or ZoneInfo is None:
+        return None
+    try:
+        ZoneInfo(cleaned)
+    except Exception:
+        return None
+    return cleaned
+
+
+def utc_from_local(local: datetime, timezone_name: str) -> datetime:
+    """A wall-clock time where the employee was, as the naive UTC we store."""
+    zone = ZoneInfo(timezone_name)
+    aware = local.replace(tzinfo=zone) if local.tzinfo is None else local
+    return aware.astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
+
+
+#: Real zones run up to about three hours from sun time (western China, Spain).
+ZONE_LOCATION_TOLERANCE_HOURS = 3.5
+
+
+def zone_disagrees_with_location(timezone_name: Optional[str], longitude: Optional[float],
+                                 at: datetime) -> bool:
+    """True when a device's zone cannot be where its location says it was.
+
+    Sun time at a longitude is longitude / 15 hours from UTC. A phone whose
+    clock is set to Karachi (+5) while it stands in Texas (about -6.5) is out
+    by eleven hours, and its scan is filed on the wrong day. Without a
+    location, or with a zone we cannot read, nothing is claimed.
+    """
+    zone = known_timezone(timezone_name)
+    if zone is None or longitude is None:
+        return False
+    aware = at if at.tzinfo else at.replace(tzinfo=ZoneInfo("UTC"))
+    offset = aware.astimezone(ZoneInfo(zone)).utcoffset().total_seconds() / 3600.0
+    gap = abs(offset - longitude / 15.0) % 24
+    return min(gap, 24 - gap) > ZONE_LOCATION_TOLERANCE_HOURS
+
+
 def local_date_of(event: Any, fallback_timezone: str = DEFAULT_EVENT_TIMEZONE) -> Optional[date]:
     """The calendar day an event belongs to, where the employee was standing.
 
@@ -239,6 +283,21 @@ def break_seconds(day_events: Sequence[Any]) -> float:
     return total
 
 
+def day_break_seconds(day_events: Sequence[Any], check_outs: Sequence[Any],
+                      policy_break_minutes: int) -> tuple[float, bool]:
+    """The break to take off a day's hours, and whether it is the policy's.
+
+    Breaks marked with Start/End break count as they are. Otherwise the break
+    each check-out says was taken (0 when there was none, so all the hours
+    count). With neither, the policy's break is assumed.
+    """
+    recorded = break_seconds(day_events)
+    answered = [o.break_minutes for o in check_outs if getattr(o, "break_minutes", None) is not None]
+    if recorded or answered:
+        return recorded + sum(answered) * 60.0, False
+    return policy_break_minutes * 60.0, policy_break_minutes > 0
+
+
 # ── The verdict ──────────────────────────────────────────────────────────────
 
 FULL_DAY = "full_day"
@@ -283,6 +342,11 @@ class DayVerdict:
     note: Optional[str]
     # "weekend" or "holiday" when this is work on a day off, held for HR approval.
     off_day: Optional[str] = None
+    # The zone check_in_local is in; check_out_timezone only when the check-out
+    # was made in another zone (its time is shown in that zone).
+    timezone: Optional[str] = None
+    check_out_timezone: Optional[str] = None
+    event_ids: tuple[int, ...] = ()
 
     @property
     def attended(self) -> bool:
@@ -301,6 +365,38 @@ def _minutes_past_midnight(clock: Optional[str]) -> Optional[int]:
     return int(clock[:2]) * 60 + int(clock[3:])
 
 
+def _shifts_by_day(events: Iterable[Any], fallback_timezone: str) -> tuple[dict[date, list[dict]], dict[date, list[Any]]]:
+    """Pair scans into shifts, on their instants rather than their calendar day.
+
+    Every check-out and break belongs to the most recent check-in within
+    MAX_SHIFT; the last check-out before the next check-in closes the shift. A
+    shift belongs to the day it started, where it started. A night worker's
+    morning check-out therefore closes last night's shift, and is never paired
+    with the evening check-in that follows it on the same date.
+
+    Returns (shifts by day, loose scans by day): a loose scan had no check-in
+    to belong to -- a check-out with nothing open, say.
+    """
+    timed = sorted((e for e in events if isinstance(getattr(e, "event_time", None), datetime)),
+                   key=lambda e: e.event_time)
+    shifts: dict[date, list[dict]] = {}
+    loose: dict[date, list[Any]] = {}
+    current: Optional[dict] = None
+    for event in timed:
+        kind = event_type_of(event)
+        if kind == CHECK_IN:
+            current = {"in": event, "out": None, "events": [event]}
+            shifts.setdefault(local_date_of(event, fallback_timezone), []).append(current)
+            continue
+        if current is not None and event.event_time - current["in"].event_time <= MAX_SHIFT:
+            current["events"].append(event)
+            if kind == CHECK_OUT:
+                current["out"] = event
+            continue
+        loose.setdefault(local_date_of(event, fallback_timezone), []).append(event)
+    return shifts, loose
+
+
 def classify_range(
     days: Sequence[date],
     events: Iterable[Any],
@@ -311,6 +407,7 @@ def classify_range(
     today: Optional[date] = None,
     enrolled_from: Optional[date] = None,
     weekend_weekdays: frozenset[int] = frozenset({5, 6}),
+    now: Optional[datetime] = None,
 ) -> list[DayVerdict]:
     """Classify every day in `days` for one employee.
 
@@ -326,37 +423,11 @@ def classify_range(
     leave_days = leave_days or set()
     today = today or date.today()
 
-    by_day = group_by_local_date(events, policy.timezone or DEFAULT_EVENT_TIMEZONE)
+    fallback_zone = policy.timezone or DEFAULT_EVENT_TIMEZONE
+    shifts_on, loose_on = _shifts_by_day(events, fallback_zone)
     ordered = sorted(days)
-
-    # A check-out belonging to the previous evening's shift is moved back to
-    # it, and withheld from the morning it physically happened on -- otherwise
-    # a 6PM-3AM night is counted twice, once properly and once as a stray
-    # morning with no check-in.
-    borrowed: dict[date, Any] = {}
-    lent: set[int] = set()
-    for index, day in enumerate(ordered):
-        day_events = by_day.get(day, [])
-        check_in = next((e for e in day_events if event_type_of(e) == CHECK_IN), None)
-        if check_in is None:
-            continue
-        if any(event_type_of(e) == CHECK_OUT for e in day_events):
-            continue
-        following = ordered[index + 1] if index + 1 < len(ordered) else day + timedelta(days=1)
-        candidate = next(
-            (e for e in by_day.get(following, [])
-             if event_type_of(e) == CHECK_OUT and id(e) not in lent),
-            None,
-        )
-        if candidate is None:
-            continue
-        started, ended = check_in.event_time, candidate.event_time
-        if not isinstance(started, datetime) or not isinstance(ended, datetime):
-            continue
-        if ended <= started or (ended - started) > MAX_SHIFT:
-            continue
-        borrowed[day] = candidate
-        lent.add(id(candidate))
+    # Stored instants are naive UTC.
+    now = now or datetime.utcnow()
 
     full_day_seconds = policy.work_hours_per_day * 3600.0
     early_grace_seconds = policy.early_departure_grace_minutes * 60.0
@@ -371,11 +442,18 @@ def classify_range(
         if enrolled_from and day < enrolled_from:
             continue
 
-        day_events = [e for e in by_day.get(day, []) if id(e) not in lent]
-        check_in = next((e for e in day_events if event_type_of(e) == CHECK_IN), None)
-        own_out = next((e for e in reversed(day_events) if event_type_of(e) == CHECK_OUT), None)
-        borrowed_out = borrowed.get(day)
-        check_out = own_out or borrowed_out
+        day_shifts = shifts_on.get(day, [])
+        loose = loose_on.get(day, [])
+        day_events = sorted([e for s in day_shifts for e in s["events"]] + loose, key=lambda e: e.event_time)
+        # First check-in to last check-out of the shifts started today. A
+        # check-out with no check-in stands for the day only when nothing
+        # started on it.
+        check_in = day_shifts[0]["in"] if day_shifts else None
+        closed = [s["out"] for s in day_shifts if s["out"] is not None]
+        if day_shifts:
+            check_out = closed[-1] if closed else None
+        else:
+            check_out = next((e for e in reversed(loose) if event_type_of(e) == CHECK_OUT), None)
         attended = check_in is not None or check_out is not None
 
         # A weekend or holiday is a day off, unless someone worked it: then it
@@ -405,12 +483,15 @@ def classify_range(
 
         # A shift that is open while the day is still running is simply in
         # progress, and gets no verdict until it closes.
-        if check_out is None and day >= today:
+        if check_out is None and (day >= today or now - day_shifts[-1]["in"].event_time < MAX_SHIFT):
             continue
 
-        zone = event_timezone_of(check_in or check_out, policy.timezone or DEFAULT_EVENT_TIMEZONE)
+        zone = event_timezone_of(check_in or check_out, fallback_zone)
+        out_zone = event_timezone_of(check_out, fallback_zone) if check_out is not None else zone
         check_in_local = _hhmm(getattr(check_in, "event_time", None), zone)
-        check_out_local = _hhmm(getattr(check_out, "event_time", None), zone)
+        check_out_local = _hhmm(getattr(check_out, "event_time", None), out_zone)
+        check_out_next_day = check_in is not None and check_out is not None \
+            and to_local(check_out.event_time, out_zone).date() > day
 
         note: Optional[str] = None
         open_shift = check_out is None
@@ -425,8 +506,12 @@ def classify_range(
         else:
             gross = (check_out.event_time - check_in.event_time).total_seconds() \
                 if check_in is not None else 0.0
-            worked = max(0.0, gross - break_seconds(day_events))
+            brk, assumed = day_break_seconds(day_events, closed, policy.break_minutes) \
+                if check_in is not None else (0.0, False)
+            worked = max(0.0, gross - brk)
             hours_worked = round(worked / 3600.0, 2)
+            if assumed:
+                note = "No break recorded; the policy's {}-minute break was taken off".format(policy.break_minutes)
             if check_in is None:
                 # Checked out with no check-in: they were here, but the hours
                 # cannot be trusted.
@@ -479,8 +564,8 @@ def classify_range(
             open_shift=open_shift,
             check_in_local=check_in_local,
             check_out_local=check_out_local,
-            check_out_next_day=borrowed_out is not None and check_out is borrowed_out,
-            event_count=len(day_events) + (1 if borrowed_out is not None and check_out is borrowed_out else 0),
+            check_out_next_day=check_out_next_day,
+            event_count=len(day_events),
             needs_review=any(
                 str(getattr(getattr(e, "verification_status", None), "value",
                             getattr(e, "verification_status", ""))) == "needs_review"
@@ -488,6 +573,9 @@ def classify_range(
             ),
             note=note,
             off_day=off_day,
+            timezone=zone,
+            check_out_timezone=out_zone if out_zone != zone else None,
+            event_ids=tuple(getattr(e, "id", None) for e in day_events),
         ))
 
     return verdicts

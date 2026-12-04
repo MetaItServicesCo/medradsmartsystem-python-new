@@ -93,6 +93,8 @@ const SelfCheckIn = () => {
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [photoUrl, setPhotoUrl] = useState('')
   const [note, setNote] = useState('')
+  // The break asked at check-out, as typed.
+  const [breakText, setBreakText] = useState('')
   // undefined while it is being read, so nothing is marked before it is known.
   const [location, setLocation] = useState<Location | null | undefined>(undefined)
   const [locationBlocked, setLocationBlocked] = useState(false)
@@ -144,6 +146,7 @@ const SelfCheckIn = () => {
     setAction(next)
     setProblem('')
     setNote('')
+    setBreakText(String(statusQ.data?.break_minutes ?? 0))
     setPhoto(null)
     setPhotoUrl('')
     setPhase('camera')
@@ -185,12 +188,25 @@ const SelfCheckIn = () => {
 
   const locationFields = () => (location ? { ...location } : {})
 
+  // Checking out with no break recorded: how long was it? Undefined when not asked.
+  const breakFields = (): { break_minutes?: number } | null => {
+    if (!askBreak) return {}
+    const minutes = Number(breakText)
+    if (breakText.trim() === '' || !Number.isInteger(minutes) || minutes < 0 || minutes > 720) {
+      toast.warning('Enter your break in minutes, 0 to 720 (0 if you took no break)')
+      return null
+    }
+    return { break_minutes: minutes }
+  }
+
   const takePhotoAndMark = () => {
     const video = videoRef.current
     if (!action || !video || !video.videoWidth) {
       setProblem('The camera is not ready yet.')
       return
     }
+    const breakAnswer = breakFields()
+    if (!breakAnswer) return
     const canvas = document.createElement('canvas')
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
@@ -203,7 +219,7 @@ const SelfCheckIn = () => {
       setPhoto(blob)
       setPhotoUrl(URL.createObjectURL(blob))
       setPhase('checking')
-      mark.mutate({ event_type: action, photo: blob, ...locationFields() })
+      mark.mutate({ event_type: action, photo: blob, ...locationFields(), ...breakAnswer })
     }, 'image/jpeg', 0.85)
   }
 
@@ -213,7 +229,9 @@ const SelfCheckIn = () => {
       toast.warning('Say why it is marked by hand')
       return
     }
-    mark.mutate({ event_type: action, photo, manual: true, note: note.trim(), ...locationFields() })
+    const breakAnswer = breakFields()
+    if (!breakAnswer) return
+    mark.mutate({ event_type: action, photo, manual: true, note: note.trim(), ...locationFields(), ...breakAnswer })
   }
 
   const last = statusQ.data?.last_event
@@ -223,6 +241,9 @@ const SelfCheckIn = () => {
     : lastType === 'break_start'
       ? ['break_end', 'check_out']
       : ['break_start', 'check_out']
+  const policyBreak = statusQ.data?.break_minutes ?? 0
+  // Asked only where the policy has a break, and none was marked with the buttons.
+  const askBreak = action === 'check_out' && lastType !== 'break_end' && policyBreak > 0
   const stateText = !last
     ? 'Not checked in'
     : lastType === 'check_out'
@@ -275,6 +296,29 @@ const SelfCheckIn = () => {
       <Dialog open={Boolean(action)} onClose={close} fullScreen={fullScreen} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ fontWeight: 900 }}>{action ? ACTION_LABELS[action] : ''}</DialogTitle>
         <DialogContent>
+          {askBreak && (
+            <Box data-break-question sx={{ mb: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE' }}>
+              <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>You didn't record a break.</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                How long was your break? Your shift includes a {policyBreak}-minute break. If you took none, enter 0 and all your hours count.
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <TextField
+                  label="Break (minutes)"
+                  type="number"
+                  size="small"
+                  value={breakText}
+                  onChange={event => setBreakText(event.target.value)}
+                  inputProps={{ min: 0, max: 720, step: 5, 'data-break-input': true }}
+                  sx={{ width: 160 }}
+                />
+                <Button size="small" variant={breakText === '0' ? 'contained' : 'outlined'} data-no-break
+                  onClick={() => setBreakText('0')} sx={{ textTransform: 'none', fontWeight: 800 }}>
+                  No break
+                </Button>
+              </Box>
+            </Box>
+          )}
           {(phase === 'camera' || phase === 'checking') && (
             <Box sx={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', bgcolor: '#0F172A', aspectRatio: '4 / 3' }}>
               <Box component="video" ref={attachVideo} autoPlay playsInline muted

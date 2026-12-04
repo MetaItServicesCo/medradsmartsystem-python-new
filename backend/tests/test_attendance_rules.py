@@ -69,6 +69,7 @@ class Policy:
         self.is_active = kwargs.get("is_active", True)
         self.is_default = kwargs.get("is_default", False)
         self.applicable_roles = kwargs.get("applicable_roles")
+        self.break_minutes = kwargs.get("break_minutes", 0)
 
 
 def rules(**kwargs) -> PolicyRules:
@@ -290,6 +291,51 @@ far_apart = classify_range(days("2026-10-05", "2026-10-06"), [
 ok("a check-out a day later is not borrowed into the previous shift",
    verdicts_by_day(far_apart)["2026-10-05"].open_shift is True)
 
+# Night after night, 18:52 to 04:00 Karachi -- the screenshot that started this.
+# Each morning's check-out belongs to the night before, never to that evening.
+nights = classify_range(days("2026-12-01", "2026-12-02", "2026-12-03"), [
+    Event("2026-12-01T13:52:00", "check_in"), Event("2026-12-01T23:00:00", "check_out"),
+    Event("2026-12-02T13:50:00", "check_in"), Event("2026-12-02T23:00:00", "check_out"),
+    Event("2026-12-03T13:55:00", "check_in"), Event("2026-12-03T23:00:00", "check_out"),
+], rules(), today=date(2026, 12, 10))
+by_night = verdicts_by_day(nights)
+ok("night after night: every night is a full day of about nine hours",
+   all(by_night[d].status == FULL_DAY and by_night[d].hours_worked > 9 for d in ("2026-12-01", "2026-12-02", "2026-12-03")),
+   str([(v.day, v.status, v.hours_worked) for v in nights]))
+ok("  each check-out closes the night before, shown as the next day",
+   by_night["2026-12-02"].check_in_local == "18:50" and by_night["2026-12-02"].check_out_local == "04:00"
+   and by_night["2026-12-02"].check_out_next_day is True)
+
+double_out = classify_range(days("2026-10-05"), [
+    Event("2026-10-05T04:00:00", "check_in"), Event("2026-10-05T12:00:00", "check_out"),
+    Event("2026-10-05T12:05:00", "check_out"),
+], rules(), today=LATE_OCT)[0]
+ok("two check-out taps: the last one closes the shift", double_out.check_out_local == "17:05", double_out.check_out_local)
+
+stray = classify_range(days("2026-10-05"), [
+    Event("2026-10-04T22:00:00", "check_out"),                 # 03:00 on the 5th, nothing open
+    Event("2026-10-05T13:00:00", "check_in"), Event("2026-10-05T22:00:00", "check_out"),
+], rules(), today=LATE_OCT)[0]
+ok("a check-out with no check-in before it is never paired with the evening after it",
+   stray.check_in_local == "18:00" and stray.check_out_local == "03:00" and stray.hours_worked == 9.0,
+   str((stray.check_in_local, stray.check_out_local, stray.hours_worked)))
+ok("  and still counts as one of the day's scans", stray.event_count == 3, str(stray.event_count))
+
+running = classify_range(days("2026-10-05"), [Event("2026-10-05T13:00:00", "check_in")],
+                         rules(), today=date(2026, 10, 6), now=datetime(2026, 10, 5, 23, 0))
+ok("a night shift still running after midnight is in progress, not missing a check-out", running == [], str(running))
+
+# Checked in in Karachi at 09:00 (04:00 UTC), checked out in Dubai at 16:00 (12:00 UTC).
+two_zones = classify_range(days("2026-10-05"), [
+    Event("2026-10-05T04:00:00", "check_in", timezone="Asia/Karachi"),
+    Event("2026-10-05T12:00:00", "check_out", timezone="Asia/Dubai"),
+], rules(), today=LATE_OCT)[0]
+ok("two zones: hours come from the instants, eight hours", two_zones.hours_worked == 8.0, str(two_zones.hours_worked))
+ok("  each time is shown in the zone it was made in, and says so",
+   two_zones.check_in_local == "09:00" and two_zones.check_out_local == "16:00"
+   and two_zones.timezone == "Asia/Karachi" and two_zones.check_out_timezone == "Asia/Dubai")
+ok("one zone: no second zone is named", eight.check_out_timezone is None and eight.timezone == "Asia/Karachi")
+
 print()
 print("Lateness and the consecutive-late strike")
 print("-" * 72)
@@ -436,6 +482,49 @@ ok("needs_review on a scan is carried through",
        Event("2026-10-05T04:00:00", "check_in", verification_status="needs_review"),
        Event("2026-10-05T12:00:00", "check_out"),
    ], rules(), today=LATE_OCT)[0].needs_review is True)
+
+print()
+print("The break in a shift")
+print("-" * 72)
+
+# A 9-hour shift under an 8-hour policy with a 60-minute break: 04:00-13:00 UTC.
+def shift(out_break=None, with_scans=False):
+    events = [Event("2026-10-05T04:00:00", "check_in")]
+    if with_scans:
+        events += [Event("2026-10-05T08:00:00", "break_start"), Event("2026-10-05T08:30:00", "break_end")]
+    out = Event("2026-10-05T13:00:00", "check_out")
+    out.break_minutes = out_break
+    return classify_range(days("2026-10-05"), events + [out], rules(break_minutes=60), today=LATE_OCT)[0]
+
+v = shift()
+ok("no break recorded or answered: the policy's hour is taken off, 8 hours, a full day",
+   v.hours_worked == 8.0 and v.status == FULL_DAY and "60-minute break" in (v.note or ""), str(v))
+v = shift(out_break=0)
+ok("the employee says no break: all 9 hours count, still a full day", v.hours_worked == 9.0 and v.status == FULL_DAY
+   and not v.note, str(v))
+v = shift(out_break=30)
+ok("the employee says 30 minutes: 8.5 hours", v.hours_worked == 8.5, str(v))
+v = shift(with_scans=True)
+ok("a break marked with the buttons counts as marked, not the policy's", v.hours_worked == 8.5 and not v.note, str(v))
+v = classify_range(days("2026-10-05"), [Event("2026-10-05T04:00:00", "check_in"), Event("2026-10-05T13:00:00", "check_out")],
+                   rules(), today=LATE_OCT)[0]
+ok("a policy with no break set changes nothing", v.hours_worked == 9.0 and not v.note, str(v))
+ok("a break out of range is not trusted", rules(break_minutes=-5).break_minutes == 0 and rules(break_minutes=900).break_minutes == 240)
+
+print()
+print("A device's time zone against where it was marked")
+print("-" * 72)
+
+from app.utils.attendance_rules import utc_from_local, zone_disagrees_with_location  # noqa: E402
+NOON = datetime(2026, 12, 4, 12, 0)
+ok("Karachi in Karachi agrees", not zone_disagrees_with_location("Asia/Karachi", 67.0, NOON))
+ok("Chicago in Dallas agrees", not zone_disagrees_with_location("America/Chicago", -96.8, NOON))
+ok("a phone set to Karachi standing in Dallas disagrees", zone_disagrees_with_location("Asia/Karachi", -96.8, NOON))
+ok("western China on Beijing time is real, and agrees", not zone_disagrees_with_location("Asia/Shanghai", 87.6, NOON))
+ok("across the date line: Auckland in Auckland agrees", not zone_disagrees_with_location("Pacific/Auckland", 174.8, NOON))
+ok("no location, no claim", not zone_disagrees_with_location("Asia/Karachi", None, NOON))
+ok("an unreadable zone, no claim", not zone_disagrees_with_location("Mars/Base", -96.8, NOON))
+ok("09:00 Karachi is 04:00 UTC", utc_from_local(datetime(2026, 12, 4, 9, 0), "Asia/Karachi") == datetime(2026, 12, 4, 4, 0))
 
 print()
 print("=" * 72)

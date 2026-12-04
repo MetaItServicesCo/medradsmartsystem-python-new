@@ -98,6 +98,13 @@ class AttendanceEvent(Base):
     # saved (app.utils.geocode). Empty when there is no location or the lookup failed.
     location_place = Column(String(255), nullable=True)
     employee_note = Column(Text, nullable=True)
+    # Set when HR corrects the time: the time it was first recorded at.
+    original_event_time = Column(DateTime, nullable=True)
+    # Who decided on it, and when; once set, the employee's note is locked.
+    reviewed_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    # On a check-out with no break recorded: the break the employee says they took.
+    break_minutes = Column(Integer, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

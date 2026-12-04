@@ -42,6 +42,7 @@ from app.models.tracking import (
     TrackingSetting,
 )
 from app.models.user import User
+from app.utils.attendance_rules import DEFAULT_EVENT_TIMEZONE
 from app.utils.facility_access import is_facility_scoped_user
 from app.utils.logging import log_activity
 from app.utils import tracking_live
@@ -359,6 +360,7 @@ def _mark_payload(mark: AttendanceEvent) -> dict[str, Any]:
         "id": mark.id,
         "event_type": enum_value(mark.event_type),
         "event_time": mark.event_time,
+        "timezone": mark.timezone,
         "source": enum_value(mark.source),
         "verification_status": enum_value(mark.verification_status),
         "latitude": mark.latitude,
@@ -473,6 +475,23 @@ def tracking_overview(
         ):
             checked_in[mark.user_id] = mark
 
+    # Each person's times are shown where they are: the zone of their latest scan.
+    last_scan = dict(
+        db.query(AttendanceEvent.user_id, func.max(AttendanceEvent.event_time))
+        .filter(AttendanceEvent.user_id.in_(ids or [0]))
+        .group_by(AttendanceEvent.user_id)
+        .all()
+    )
+    zones: dict[int, str] = {}
+    if last_scan:
+        for user_id, zone, moment in (
+            db.query(AttendanceEvent.user_id, AttendanceEvent.timezone, AttendanceEvent.event_time)
+            .filter(AttendanceEvent.user_id.in_(list(last_scan)), AttendanceEvent.event_time.in_(list(last_scan.values())))
+            .all()
+        ):
+            if last_scan.get(user_id) == moment:
+                zones[user_id] = zone
+
     people = []
     for setting in sorted(tracked, key=lambda s: (users[s.user_id].full_name or "").lower()):
         user = users[setting.user_id]
@@ -506,6 +525,7 @@ def tracking_overview(
             "on_shift": shift_start is not None,
             "shift_started_at": shift_start,
             "check_in": _mark_payload(check_in) if check_in else None,
+            "timezone": (check_in.timezone if check_in else None) or zones.get(user.id) or DEFAULT_EVENT_TIMEZONE,
             "desktop_devices": desktop["count"],
             "desktop_last_seen_at": desktop["last_seen"],
             "phone_devices": phone["count"],

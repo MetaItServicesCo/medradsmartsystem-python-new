@@ -146,3 +146,32 @@ export const paddedUtcRange = (from: string, to: string) => {
       .slice(0, 10)
   return { date_from: shift(from, -1), date_to: shift(to, 1) }
 }
+
+/** "18:52" as "6:52 PM". Anything unreadable comes back as it was. */
+export const clock12 = (hhmm: string | null | undefined): string => {
+  if (!hhmm) return ''
+  const [hours, minutes] = hhmm.split(':').map(Number)
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return hhmm
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`
+}
+
+/** A stored timestamp's wall-clock time where it was made, as "6:52 PM". */
+export const eventClock12 = (value: string | null | undefined, timeZone?: string | null) =>
+  clock12(eventLocalTime(value, timeZone))
+
+/** A zone's short name at a moment, as people read it: "GMT+5", "CST". */
+export const zoneShortName = (timeZone: string | null | undefined, at: Date = new Date()): string => {
+  if (!timeZone) return ''
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' })
+      .formatToParts(at).find(part => part.type === 'timeZoneName')?.value || timeZone
+  } catch {
+    return timeZone
+  }
+}
+
+/** A stored timestamp as a datetime-local input value ("YYYY-MM-DDTHH:mm") in a zone. */
+export const localInputValue = (value: string | null | undefined, timeZone?: string | null) => {
+  const parts = eventLocalParts(value, timeZone)
+  return parts.date ? `${parts.date}T${parts.time}` : ''
+}

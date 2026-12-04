@@ -745,6 +745,7 @@ def company_policies(
         "late_arrival_grace_minutes": p.late_arrival_grace_minutes,
         "early_departure_grace_minutes": p.early_departure_grace_minutes,
         "work_hours_per_day": p.work_hours_per_day,
+        "break_minutes": p.break_minutes or 0,
         "work_days_per_week": p.work_days_per_week,
         "overtime_threshold": p.overtime_threshold,
         "overtime_rate_per_hour": float(p.overtime_rate_per_hour) if p.overtime_rate_per_hour is not None else None,

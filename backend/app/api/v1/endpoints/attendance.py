@@ -42,6 +42,9 @@ from app.utils.permissions import has_module_permission
 from app.utils.upload_security import protected_upload_path
 from app.utils import face_engine
 from app.utils.geocode import schedule_attendance_place
+from app.utils.attendance_rules import (
+    DEFAULT_EVENT_TIMEZONE, known_timezone, local_date_of, utc_from_local, zone_disagrees_with_location,
+)
 from app.core.config import settings
 
 
@@ -125,6 +128,9 @@ def _event_payload(event: AttendanceEvent) -> dict[str, Any]:
         "location_accuracy_m": event.location_accuracy_m,
         "location_place": event.location_place,
         "employee_note": event.employee_note,
+        "original_event_time": event.original_event_time,
+        "reviewed_at": event.reviewed_at,
+        "break_minutes": event.break_minutes,
         "created_by_id": event.created_by_id,
         "created_at": event.created_at,
         "user": {
@@ -586,6 +592,19 @@ def _device_timezone(reported: Optional[str]) -> str:
     return cleaned[:64] if cleaned else DEFAULT_DEVICE_TIMEZONE
 
 
+def _entry_timezone(db: Session, user_id: int, chosen: Optional[str]) -> str:
+    """The zone of a scan entered by hand: the one chosen, else the zone of the
+    employee's most recent scan, else the default."""
+    if chosen and chosen.strip():
+        zone = known_timezone(chosen)
+        if zone is None:
+            raise HTTPException(status_code=422, detail="Unknown time zone: {}".format(chosen.strip()[:64]))
+        return zone
+    last = db.query(AttendanceEvent.timezone).filter(AttendanceEvent.user_id == user_id) \
+        .order_by(desc(AttendanceEvent.event_time)).first()
+    return known_timezone(last[0] if last else None) or DEFAULT_EVENT_TIMEZONE
+
+
 @router.post("/face/recognize")
 def recognize_face_attendance(
     file: UploadFile = File(...),
@@ -806,7 +825,12 @@ def create_event(
     event_type = _enum_value(AttendanceEventType, event_in.event_type, "event_type")
     source = _enum_value(AttendanceSource, event_in.source, "source")
     verification_status = _enum_value(AttendanceVerificationStatus, event_in.verification_status, "verification_status")
+    zone = _entry_timezone(db, target_user.id, event_in.timezone)
     event_time = event_in.event_time or datetime.utcnow()
+    if event_in.local_time is not None:
+        event_time = utc_from_local(event_in.local_time, zone)
+        if event_time > datetime.utcnow():
+            raise HTTPException(status_code=400, detail="An attendance time cannot be in the future")
     remark = event_in.remark
     employee_note = None
     if not has_module_permission(current_user, "attendance", "add"):
@@ -827,7 +851,7 @@ def create_event(
         facility_id=facility_id,
         event_type=event_type,
         event_time=event_time,
-        timezone=event_in.timezone,
+        timezone=zone,
         source=source,
         verification_status=verification_status,
         confidence=event_in.confidence,
@@ -882,6 +906,8 @@ def read_attendance_event_photo(
 class AttendanceEventReview(BaseModel):
     verification_status: str
     remark: Optional[str] = None
+    # The corrected wall-clock time, read in the scan's own zone.
+    local_time: Optional[datetime] = None
 
 
 @router.patch("/events/{event_id}/review")
@@ -895,12 +921,23 @@ def review_attendance_event(
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     new_status = _enum_value(AttendanceVerificationStatus, review.verification_status, "verification_status")
+    audit: dict[str, Any] = {"verification_status": review.verification_status}
+    if review.local_time is not None:
+        corrected = utc_from_local(review.local_time, known_timezone(event.timezone) or DEFAULT_EVENT_TIMEZONE)
+        if corrected != event.event_time:
+            if corrected > datetime.utcnow():
+                raise HTTPException(status_code=400, detail="A corrected time cannot be in the future")
+            # The first recorded time is kept however many times it is corrected.
+            if event.original_event_time is None:
+                event.original_event_time = event.event_time
+            audit.update(time_from=event.event_time.isoformat(), time_to=corrected.isoformat())
+            event.event_time = corrected
     event.verification_status = new_status
     if review.remark is not None:
         event.remark = review.remark
-    log_activity(db, "attendance_events", event.id, "ATTENDANCE_EVENT_REVIEWED", current_user, {
-        "verification_status": review.verification_status,
-    })
+    event.reviewed_by_id = current_user.id
+    event.reviewed_at = datetime.utcnow()
+    log_activity(db, "attendance_events", event.id, "ATTENDANCE_EVENT_REVIEWED", current_user, audit)
     db.commit()
     # Returned as the payload every other attendance endpoint returns: the bare
     # ORM row cannot be serialised, which failed every review after saving it.
@@ -969,11 +1006,16 @@ def _register_payload(
             date_from - timedelta(days=1), time.min),
         AttendanceEvent.event_time <= datetime.combine(
             date_to + timedelta(days=1), time.max),
-        # A scan HR rejected is not attendance - here as in the timesheets.
-        AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
     ).all()
     events_by_user: dict[int, list] = {}
+    rejected_by_user: dict[int, dict] = {}
+    by_id = {event.id: event for event in events}
     for event in events:
+        if event.verification_status == AttendanceVerificationStatus.REJECTED:
+            # A scan HR rejected is not attendance - here as in the timesheets -
+            # but its owner still sees it, and why, on the day it was made.
+            rejected_by_user.setdefault(event.user_id, {}).setdefault(local_date_of(event), []).append(event)
+            continue
         events_by_user.setdefault(event.user_id, []).append(event)
 
     today = date.today()
@@ -992,6 +1034,7 @@ def _register_payload(
             enrolled_from=enrolled.get(user.id),
         )
 
+        rejected = rejected_by_user.get(user.id, {})
         days = [{
             "date": v.day.isoformat(),
             "status": v.status,
@@ -1009,6 +1052,11 @@ def _register_payload(
             "note": v.note,
             "event_count": v.event_count,
             "off_day": v.off_day,
+            "timezone": v.timezone,
+            "check_out_timezone": v.check_out_timezone,
+            "scans": [_register_scan(e) for e in sorted(
+                [by_id[i] for i in v.event_ids if i in by_id] + rejected.get(v.day, []),
+                key=lambda e: e.event_time)],
         } for v in verdicts]
 
         # A half day is half a day present. Counting it as a whole one is how
@@ -1031,6 +1079,7 @@ def _register_payload(
                 "id": policy.id,
                 "name": policy.name,
                 "work_hours_per_day": policy.work_hours_per_day,
+                "break_minutes": policy.break_minutes,
                 "shift_start": policy.shift_start,
                 "shift_end": policy.shift_end,
                 "timezone": policy.timezone,
@@ -1055,6 +1104,25 @@ def _register_payload(
         })
 
     return items
+
+
+def _register_scan(event: AttendanceEvent) -> dict[str, Any]:
+    """One scan of a day, as its owner and HR see it."""
+    return {
+        "id": event.id,
+        "event_type": event.event_type.value if hasattr(event.event_type, "value") else event.event_type,
+        "event_time": event.event_time,
+        "original_event_time": event.original_event_time,
+        "timezone": event.timezone,
+        "source": event.source.value if hasattr(event.source, "value") else event.source,
+        "verification_status": event.verification_status.value
+        if hasattr(event.verification_status, "value") else event.verification_status,
+        "employee_note": event.employee_note,
+        "remark": event.remark,
+        "location_place": event.location_place,
+        "reviewed": event.reviewed_at is not None,
+        "break_minutes": event.break_minutes,
+    }
 
 
 def _validated_span(date_from: date, date_to: date, max_days: int = 400) -> None:
@@ -1137,13 +1205,13 @@ def dispute_my_attendance_event(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_my_attendance),
 ) -> Any:
-    """Flag one of your own scans as wrong.
+    """Add or change your note on one of your own scans.
 
     Scoped on the authenticated user, so it can only ever touch your own
-    record. It sets needs_review, which is the status HR already works
-    through, rather than adding a second queue nobody watches. The reason is
-    kept on the event and written to the activity log, because a person
-    contesting what they were paid needs to outlive the conversation.
+    record. The note is the employee's own (employee_note), never HR's remark,
+    and it can be changed until HR has decided on the scan. It sets
+    needs_review, the status HR already works through, rather than adding a
+    second queue nobody watches; the activity log keeps every version.
     """
     event = db.query(AttendanceEvent).filter(
         AttendanceEvent.id == event_id,
@@ -1151,14 +1219,13 @@ def dispute_my_attendance_event(
     ).first()
     if not event:
         raise HTTPException(status_code=404, detail="Attendance event not found")
-    if event.verification_status == AttendanceVerificationStatus.NEEDS_REVIEW:
-        raise HTTPException(status_code=400, detail="This record is already under review")
+    if event.reviewed_at is not None:
+        raise HTTPException(status_code=400, detail="HR has already decided on this scan, so its note can no longer be changed")
 
     reason = payload.reason.strip()
-    stamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
-    note = "Disputed by {} on {}: {}".format(
-        current_user.full_name or current_user.username, stamp, reason)
-    event.remark = chr(10).join([event.remark, note]) if event.remark else note
+    if len(reason) < 3:
+        raise HTTPException(status_code=422, detail="Write a note of at least 3 characters")
+    event.employee_note = reason
     event.verification_status = AttendanceVerificationStatus.NEEDS_REVIEW
     log_activity(db, "attendance_events", event.id, "ATTENDANCE_EVENT_DISPUTED",
                  current_user, {"reason": reason[:500]})
@@ -1236,7 +1303,16 @@ def read_my_attendance_status(
     return {
         "face_enrolled": bool(references),
         "last_event": _event_payload(last) if last else None,
+        "break_minutes": _my_policy(db, current_user).break_minutes,
     }
+
+
+def _my_policy(db: Session, user: User):
+    from app.models.hr import AttendancePolicy, EmployeePolicyAssignment
+    from app.utils.attendance_rules import resolve_policy
+    assignment = db.query(EmployeePolicyAssignment).filter(EmployeePolicyAssignment.user_id == user.id).first()
+    return resolve_policy(db.query(AttendancePolicy).all(), assignment.policy_id if assignment else None,
+                          user.role.value if user.role else None)
 
 
 @router.post("/me/check")
@@ -1250,6 +1326,7 @@ def mark_my_attendance(
     location_accuracy_m: Optional[float] = Form(None),
     device_timezone: Optional[str] = Form(None),
     device_label: Optional[str] = Form(None),
+    break_minutes: Optional[int] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_my_attendance),
 ) -> Any:
@@ -1265,6 +1342,10 @@ def mark_my_attendance(
     event_enum = _enum_value(AttendanceEventType, event_type, "event_type")
     latitude, longitude, location_accuracy_m = _checked_location(latitude, longitude, location_accuracy_m)
     note = (note or "").strip()[:1000] or None
+    if event_enum != AttendanceEventType.CHECK_OUT:
+        break_minutes = None
+    elif break_minutes is not None and not 0 <= break_minutes <= 720:
+        raise HTTPException(status_code=422, detail="A break is 0 to 720 minutes")
 
     recent = (
         db.query(AttendanceEvent)
@@ -1341,6 +1422,11 @@ def mark_my_attendance(
         )
         audit = {"confidence": confidence, "photo": content is not None}
 
+    zone = _device_timezone(device_timezone)
+    if zone_disagrees_with_location(zone, longitude, datetime.utcnow()):
+        verification_status = AttendanceVerificationStatus.NEEDS_REVIEW
+        remark = "{}. The device's time zone ({}) does not match where it was marked - needs HR review".format(remark, zone)
+        audit["zone_mismatch"] = True
     if profile is None:
         profile = _get_or_create_profile(db, current_user)
     event = AttendanceEvent(
@@ -1349,7 +1435,7 @@ def mark_my_attendance(
         facility_id=profile.facility_id or current_user.facility_id,
         event_type=event_enum,
         event_time=datetime.utcnow(),
-        timezone=_device_timezone(device_timezone),
+        timezone=zone,
         source=source,
         verification_status=verification_status,
         confidence=confidence,
@@ -1360,12 +1446,14 @@ def mark_my_attendance(
         latitude=latitude,
         longitude=longitude,
         location_accuracy_m=location_accuracy_m,
+        break_minutes=break_minutes,
         created_by_id=current_user.id,
     )
     db.add(event)
     db.flush()
     log_activity(db, "attendance_events", event.id, "ATTENDANCE_SELF_CHECKIN", current_user, {
         "event_type": event_enum.value,
+        "break_minutes": break_minutes,
         "source": source.value,
         "verification_status": verification_status.value,
         "located": latitude is not None,

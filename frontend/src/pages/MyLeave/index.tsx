@@ -297,7 +297,7 @@ export default function MyLeave() {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  {['Type', 'From', 'To', 'Days', 'Status', 'HR Note', ''].map(h => (
+                  {['Type', 'From', 'To', 'Days', 'Status', 'Your Reason', 'HR Note', ''].map(h => (
                     <TableCell key={h} sx={{ fontWeight: 700, bgcolor: 'grey.50', fontSize: 12 }}>{h}</TableCell>
                   ))}
                 </TableRow>
@@ -305,7 +305,7 @@ export default function MyLeave() {
               <TableBody>
                 {items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 5, color: 'text.secondary' }}>
+                    <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                       No leave requests yet. Click "Apply for Leave" to get started.
                     </TableCell>
                   </TableRow>
@@ -314,6 +314,8 @@ export default function MyLeave() {
                   const typeName = r.leave_type?.name ?? null
                   const isCustomLeave = !typeName
                   const displayName = typeName ?? (r.reason ? r.reason.split(':')[0] : 'Custom')
+                  // A custom leave's reason is stored as "Name: reason"; the name is already its type.
+                  const ownReason: string = (isCustomLeave && r.reason?.includes(': ') ? r.reason.slice(r.reason.indexOf(': ') + 2) : (isCustomLeave ? '' : r.reason)) || ''
                   return (
                     <ContextTableRow
                       key={r.id}
@@ -335,6 +337,11 @@ export default function MyLeave() {
                       <TableCell><Typography variant="body2" fontWeight={600}>{r.total_days}</Typography></TableCell>
                       <TableCell>
                         <Chip size="small" label={meta.label} color={meta.color} icon={meta.icon as any} sx={{ fontWeight: 600 }} />
+                      </TableCell>
+                      <TableCell data-leave-reason>
+                        {ownReason
+                          ? <Tooltip title={ownReason}><Typography variant="caption" sx={{ maxWidth: 180, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownReason}</Typography></Tooltip>
+                          : <Typography variant="caption" color="text.disabled">—</Typography>}
                       </TableCell>
                       <TableCell>
                         {r.comments

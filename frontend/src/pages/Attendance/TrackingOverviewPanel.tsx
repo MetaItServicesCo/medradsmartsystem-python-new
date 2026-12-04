@@ -33,8 +33,8 @@ export const WARNING_LABELS: Record<TrackingWarning, string> = {
 
 const tz = DEFAULT_EVENT_TIMEZONE
 const todayIn = () => new Date().toLocaleDateString('en-CA', { timeZone: tz })
-const timeIn = (value: string) =>
-  new Date(asUtc(value)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: tz })
+const timeIn = (value: string, timeZone: string = tz) =>
+  new Date(asUtc(value)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
 const ago = (value: string | null) => {
   if (!value) return 'never'
   const minutes = Math.max(0, Math.round((Date.now() - new Date(asUtc(value)).getTime()) / 60000))
@@ -139,7 +139,7 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
                 <TableCell>
                   {person.on_shift && person.shift_started_at ? (
                     <>
-                      <Chip size="small" label={`On shift since ${timeIn(person.shift_started_at)}`} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800 }} />
+                      <Chip size="small" label={`On shift since ${timeIn(person.shift_started_at, person.timezone)}`} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800 }} />
                       <MarkPlace mark={person.check_in} prefix="Checked in at " />
                     </>
                   ) : (

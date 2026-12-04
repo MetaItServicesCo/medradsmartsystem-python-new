@@ -77,6 +77,7 @@ export interface CompanyAttendancePolicy {
   id: number; name: string; description: string | null; shift_start_time: string | null; shift_end_time: string | null
   timezone: string; late_arrival_grace_minutes: number; early_departure_grace_minutes: number
   work_hours_per_day: number; work_days_per_week: number; overtime_threshold: number; overtime_rate_per_hour: number | null
+  break_minutes?: number
   consecutive_late_limit: number; late_strike_action: 'none' | 'half_day' | 'full_day' | string; is_default: boolean; is_mine: boolean
 }
 export interface CompanyPolicies {

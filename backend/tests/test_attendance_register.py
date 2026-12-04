@@ -158,6 +158,27 @@ ok("  so no permission change can widen it",
    "UserRole" not in source and "role" not in source.split('"""')[-1])
 
 print()
+print("A day lists its own scans, to its owner")
+print("-" * 72)
+
+db.add(AttendanceEvent(
+    user_id=alice.id, event_type=AttendanceEventType.CHECK_OUT, event_time=datetime(2026, 10, 5, 13, 0),
+    timezone="Asia/Karachi", source=AttendanceSource.MANUAL, employee_note="Pressed it twice",
+    remark="Duplicate", verification_status=AttendanceVerificationStatus.REJECTED))
+db.commit()
+day = read_my_register(date_from=date(2026, 10, 5), date_to=date(2026, 10, 5), db=db, current_user=alice)["items"][0]["days"][0]
+scans = day["scans"]
+ok("the day's scans come with it, oldest first", [s["event_type"] for s in scans] == ["check_in", "check_out", "check_out"],
+   str([s["event_type"] for s in scans]))
+ok("  a scan HR rejected is shown to its owner, with HR's note and their own",
+   scans[-1]["verification_status"] == "rejected" and scans[-1]["remark"] == "Duplicate"
+   and scans[-1]["employee_note"] == "Pressed it twice")
+ok("  but it still does not count: the day is still 09:00 to 17:00",
+   day["check_out"] == "17:00" and day["hours_worked"] == 8.0, str((day["check_out"], day["hours_worked"])))
+ok("  the zone its times are in comes with it, and no second zone", day["timezone"] == "Asia/Karachi" and day["check_out_timezone"] is None)
+ok("nobody else's scans are in it", all(s["id"] in {e.id for e in db.query(AttendanceEvent).filter(AttendanceEvent.user_id == alice.id)} for s in scans))
+
+print()
 print("Ranges are bounded")
 print("-" * 72)
 
