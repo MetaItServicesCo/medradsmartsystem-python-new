@@ -94,3 +94,6 @@ docs/generated/
 
 # Agent service local venv
 agent-service/.venv/
+
+# Graphify code graph (local only, never committed)
+graphify-out/
