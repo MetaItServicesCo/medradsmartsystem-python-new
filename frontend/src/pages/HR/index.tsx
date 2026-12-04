@@ -253,6 +253,34 @@ function SimpleDialog({ open, title, fields, initial, onClose, onSave }: {
 }
 
 
+/** The most rows an HR list asks the server for; without it the server returns its default of 50.
+ *  shortcut: past this many records a list would be cut short; page on the server when HR data grows that large. */
+const HR_LIST_LIMIT = 1000
+
+/** One page of an HR list, and the pager (centred, purple, from the theme) to put under it.
+ *  The page goes back to the first when `resetKey` (a filter or search) changes, and never
+ *  points past the last page after rows are removed. */
+function usePagedRows<T>(rows: T[], resetKey?: unknown) {
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(25)
+  useEffect(() => { setPage(0) }, [resetKey])
+  const lastPage = Math.max(0, Math.ceil(rows.length / perPage) - 1)
+  const current = Math.min(page, lastPage)
+  const pageRows = useMemo(() => rows.slice(current * perPage, (current + 1) * perPage), [rows, current, perPage])
+  const pager = rows.length > 0 ? (
+    <TablePagination
+      component="div"
+      count={rows.length}
+      page={current}
+      rowsPerPage={perPage}
+      rowsPerPageOptions={[25, 50, 100]}
+      onPageChange={(_, next) => setPage(next)}
+      onRowsPerPageChange={event => { setPerPage(Number(event.target.value)); setPage(0) }}
+    />
+  ) : null
+  return { pageRows, pager, offset: current * perPage }
+}
+
 function Th({ children }: { children: React.ReactNode }) {
   return (
     <TableCell sx={{
@@ -332,8 +360,8 @@ function CalendarSection() {
   const month = viewDate.getMonth()
 
   const { data: holidays = [] } = useQuery({ queryKey: ['hr-holidays', year], queryFn: () => fetchHolidays(year) })
-  const { data: meetingsData } = useQuery({ queryKey: ['hr-meetings'], queryFn: () => fetchMeetings() })
-  const { data: leavesData } = useQuery({ queryKey: ['hr-leave-requests', 'approved'], queryFn: () => fetchLeaveRequests({ status: 'approved' }), staleTime: 0 })
+  const { data: meetingsData } = useQuery({ queryKey: ['hr-meetings'], queryFn: () => fetchMeetings({ limit: HR_LIST_LIMIT }) })
+  const { data: leavesData } = useQuery({ queryKey: ['hr-leave-requests', 'approved'], queryFn: () => fetchLeaveRequests({ status: 'approved', limit: HR_LIST_LIMIT }), staleTime: 0 })
 
   const events: CalEvent[] = useMemo(() => {
     const evts: CalEvent[] = []
@@ -537,10 +565,11 @@ function EmployeesSection() {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const { data: employees = [], isLoading } = useQuery({
-    queryKey: ['hr-employees', 'search', search, EMPLOYEE_SEARCH_LIMIT],
-    queryFn: () => fetchHREmployees({ search: search || undefined, limit: EMPLOYEE_SEARCH_LIMIT }),
+    queryKey: ['hr-employees', 'search', search, HR_LIST_LIMIT],
+    queryFn: () => fetchHREmployees({ search: search || undefined, limit: HR_LIST_LIMIT }),
   })
   const list: any[] = Array.isArray(employees) ? employees : (employees as any).items ?? []
+  const paged = usePagedRows(list, search)
 
   const { data: payrollConfigsRaw = [] } = useQuery({
     queryKey: ['hr-payroll-configs-all'],
@@ -592,6 +621,7 @@ function EmployeesSection() {
       <TextField size="small" placeholder="Search employees…" value={search}
         onChange={e => setSearch(e.target.value)} sx={{ mb: 2, width: { xs: '100%', sm: 320 } }} />
       {isLoading ? <CircularProgress /> : (
+        <>
         <TableContainer component={Paper}>
           <Table size="small">
             <TableHead><TableRow>
@@ -600,11 +630,11 @@ function EmployeesSection() {
             <TableBody>
               {list.length === 0
                 ? <TableRow><TableCell colSpan={8} align="center">No employees found</TableCell></TableRow>
-                : list.map((e: any, i: number) => {
+                : paged.pageRows.map((e: any, i: number) => {
                   const wage = formatWage(wageMap[e.id])
                   return (
                     <TableRow key={e.id} hover>
-                      <TableCell>{i + 1}</TableCell>
+                      <TableCell>{paged.offset + i + 1}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Avatar src={e.avatar_url} sx={{ width: 30, height: 30 }}>
@@ -638,6 +668,8 @@ function EmployeesSection() {
             </TableBody>
           </Table>
         </TableContainer>
+        {paged.pager}
+        </>
       )}
 
       {/* Set Wage Dialog */}
@@ -932,6 +964,7 @@ function AttendanceRecordsTab() {
   })
 
   const entries: RegisterEntry[] = (registerData as any)?.items ?? []
+  const paged = usePagedRows(entries)
   const entryTotal: number = (registerData as any)?.total ?? entries.length
   const days = datesBetween(firstDate, lastDate)
 
@@ -1020,7 +1053,7 @@ function AttendanceRecordsTab() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {entries.map((entry: RegisterEntry) => {
+            {paged.pageRows.map((entry: RegisterEntry) => {
               const verdicts = byUser.get(entry.user.id)
               return (
                 <TableRow key={entry.user.id} hover>
@@ -1069,6 +1102,7 @@ function AttendanceRecordsTab() {
           </TableBody>
         </Table>
       </TableContainer>
+      {paged.pager}
     </Box>
   )
 }
@@ -1592,6 +1626,7 @@ function PolicyAssignmentsTab() {
   const employees: any[] = Array.isArray(empData) ? empData : (empData as any)?.items ?? []
   const policies: any[] = Array.isArray(policyData) ? policyData : (policyData as any)?.items ?? []
   const list: any[] = Array.isArray(assignments) ? assignments : (assignments as any)?.items ?? []
+  const paged = usePagedRows(employees)
 
   const globalPolicy = policies.find((p: any) => p.is_default)
 
@@ -1628,7 +1663,7 @@ function PolicyAssignmentsTab() {
             {['Employee', 'Assigned Policy', 'Shift', 'Effective From', ''].map(h => <Th key={h}>{h}</Th>)}
           </TableRow></TableHead>
           <TableBody>
-            {employees.map((emp: any) => {
+            {paged.pageRows.map((emp: any) => {
               const a = assignedMap[emp.id]
               const effectivePolicy = a?.policy ?? globalPolicy
               const isOverride = !!a
@@ -1672,6 +1707,7 @@ function PolicyAssignmentsTab() {
           </TableBody>
         </Table>
       </TableContainer>
+      {paged.pager}
 
       <Dialog open={dlg} onClose={() => setDlg(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Assign Attendance Policy</DialogTitle>
@@ -1743,7 +1779,7 @@ function LeaveRequestsTab() {
 
   const { data: requests } = useQuery({
     queryKey: ['hr-leave-requests', statusFilter],
-    queryFn: () => fetchLeaveRequests(statusFilter ? { status: statusFilter } : undefined),
+    queryFn: () => fetchLeaveRequests(statusFilter ? { status: statusFilter, limit: HR_LIST_LIMIT } : { limit: HR_LIST_LIMIT }),
     staleTime: 0,
     refetchOnWindowFocus: true,
   })
@@ -1762,6 +1798,7 @@ function LeaveRequestsTab() {
   })
 
   const list: any[] = (requests as any)?.items ?? (Array.isArray(requests) ? requests : [])
+  const paged = usePagedRows(list, statusFilter)
 
   const sColor = (s: string) => s === 'approved' ? 'success' : s === 'rejected' ? 'error' : s === 'cancelled' ? 'default' : 'warning'
 
@@ -1797,7 +1834,7 @@ function LeaveRequestsTab() {
           <TableBody>
             {list.length === 0
               ? <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>No {statusFilter || ''} leave requests.</TableCell></TableRow>
-              : list.map((r: any) => (
+              : paged.pageRows.map((r: any) => (
                 <TableRow key={r.id} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -1867,6 +1904,7 @@ function LeaveRequestsTab() {
           </TableBody>
         </Table>
       </TableContainer>
+      {paged.pager}
 
       {/* Approve / Reject dialog */}
       <Dialog open={reviewDlg.open} onClose={() => setReviewDlg({ open: false })} maxWidth="xs" fullWidth>
@@ -2061,7 +2099,7 @@ function EmployeeSubmissionsTab() {
   // Always fetch all for KPI counts
   const { data: allRaw } = useQuery({
     queryKey: ['hr-employee-submissions-all'],
-    queryFn: () => fetchEmployeeSubmissions({ limit: 500 }),
+    queryFn: () => fetchEmployeeSubmissions({ limit: HR_LIST_LIMIT }),
     staleTime: 0,
   })
   const allList: any[] = (allRaw as any)?.items ?? (Array.isArray(allRaw) ? allRaw : [])
@@ -2069,10 +2107,11 @@ function EmployeeSubmissionsTab() {
   // Filtered list for the table
   const { data: raw, isLoading } = useQuery({
     queryKey: ['hr-employee-submissions', statusFilter],
-    queryFn: () => fetchEmployeeSubmissions(statusFilter ? { status: statusFilter, limit: 200 } : { limit: 200 }),
+    queryFn: () => fetchEmployeeSubmissions(statusFilter ? { status: statusFilter, limit: HR_LIST_LIMIT } : { limit: HR_LIST_LIMIT }),
     staleTime: 0,
   })
   const list: any[] = (raw as any)?.items ?? (Array.isArray(raw) ? raw : [])
+  const paged = usePagedRows(list, statusFilter)
 
   const reviewMut = useMutation({
     mutationFn: ({ id, status }: { id: number; status: string }) =>
@@ -2130,6 +2169,7 @@ function EmployeeSubmissionsTab() {
       </Box>
 
       {isLoading ? <CircularProgress /> : (
+        <>
         <TableContainer component={Paper}>
           <Table size="small">
             <TableHead><TableRow>
@@ -2140,7 +2180,7 @@ function EmployeeSubmissionsTab() {
                 ? <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                     {statusFilter === 'submitted' ? 'No pending submissions — all caught up!' : `No ${statusFilter || ''} timesheets found.`}
                   </TableCell></TableRow>
-                : list.map((ts: any) => (
+                : paged.pageRows.map((ts: any) => (
                   <TableRow key={ts.id} hover sx={ts.status === 'submitted' ? { bgcolor: 'rgba(245,158,11,0.04)' } : undefined}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -2209,6 +2249,8 @@ function EmployeeSubmissionsTab() {
             </TableBody>
           </Table>
         </TableContainer>
+        {paged.pager}
+        </>
       )}
 
       {/* Review Dialog */}
@@ -2377,7 +2419,8 @@ function AttendanceTimesheetsTab() {
       </Box>
 
       {isLoading ? <CircularProgress /> : (
-        <TableContainer component={Paper}>
+        <Paper>
+        <TableContainer>
           <Table size="small">
             <TableHead><TableRow>
               {['#','Employee','Date','Day Status','Hours','Daily Wage','Project','Review Status','Actions'].map(h => <Th key={h}>{h}</Th>)}
@@ -2442,6 +2485,8 @@ function AttendanceTimesheetsTab() {
                 })}
             </TableBody>
           </Table>
+        </TableContainer>
+          {/* Below the table's scroll area, so it stays centred on a phone. */}
           {tsTotal > TS_PAGE_SIZE && (
             <TablePagination
               component="div"
@@ -2452,7 +2497,7 @@ function AttendanceTimesheetsTab() {
               rowsPerPageOptions={[TS_PAGE_SIZE]}
             />
           )}
-        </TableContainer>
+        </Paper>
       )}
 
       {/* Manual add/edit dialog */}
@@ -2543,8 +2588,9 @@ function TimesheetsSection() {
 
 function JobOpeningsTab() {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['hr-job-openings'], queryFn: () => fetchJobOpenings() })
+  const { data } = useQuery({ queryKey: ['hr-job-openings'], queryFn: () => fetchJobOpenings({ limit: HR_LIST_LIMIT }) })
   const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
+  const paged = usePagedRows(list)
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
     { key: 'title', label: 'Job Title', required: true }, { key: 'department', label: 'Department' }, { key: 'location', label: 'Location' },
@@ -2561,7 +2607,7 @@ function JobOpeningsTab() {
       </Box>
       <TableContainer component={Paper}><Table size="small">
         <TableHead><TableRow>{['Title','Department','Location','Status','Closing',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-        <TableBody>{list.map((o: any) => (
+        <TableBody>{paged.pageRows.map((o: any) => (
           <TableRow key={o.id} hover>
             <TableCell>{o.title}</TableCell><TableCell>{o.department ?? '—'}</TableCell><TableCell>{o.location ?? '—'}</TableCell>
             <TableCell><Chip size="small" label={o.status} color={o.status === 'open' ? 'success' : 'default'} /></TableCell>
@@ -2570,6 +2616,7 @@ function JobOpeningsTab() {
           </TableRow>
         ))}</TableBody>
       </Table></TableContainer>
+      {paged.pager}
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Opening' : 'Add Opening'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
@@ -2577,11 +2624,12 @@ function JobOpeningsTab() {
 
 function CandidatesTab() {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['hr-candidates'], queryFn: () => fetchCandidates() })
-  const { data: openingsData } = useQuery({ queryKey: ['hr-job-openings'], queryFn: () => fetchJobOpenings() })
+  const { data } = useQuery({ queryKey: ['hr-candidates'], queryFn: () => fetchCandidates({ limit: HR_LIST_LIMIT }) })
+  const { data: openingsData } = useQuery({ queryKey: ['hr-job-openings'], queryFn: () => fetchJobOpenings({ limit: HR_LIST_LIMIT }) })
   const openings: any[] = (openingsData as any)?.items ?? (Array.isArray(openingsData) ? openingsData : [])
   const openingTitle = (id: number) => openings.find((o: any) => o.id === id)?.title ?? '—'
   const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
+  const paged = usePagedRows(list)
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const FIELDS: FieldDef[] = [
     { key: 'job_opening_id', label: 'Job opening', type: 'select', required: true, options: openings.map((o: any) => ({ value: o.id, label: o.title })) },
@@ -2598,7 +2646,7 @@ function CandidatesTab() {
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setDlg({ open: true })}>Add Candidate</Button></Box>
       <TableContainer component={Paper}><Table size="small">
         <TableHead><TableRow>{['Name','Job opening','Email','Phone','Status',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-        <TableBody>{list.map((c: any) => (
+        <TableBody>{paged.pageRows.map((c: any) => (
           <TableRow key={c.id} hover>
             <TableCell>{c.first_name} {c.last_name}</TableCell><TableCell>{openingTitle(c.job_opening_id)}</TableCell><TableCell>{c.email}</TableCell><TableCell>{formatUSPhone(c.phone) || '—'}</TableCell>
             <TableCell><Chip size="small" label={c.status} color={sColor(c.status) as any} /></TableCell>
@@ -2606,6 +2654,7 @@ function CandidatesTab() {
           </TableRow>
         ))}</TableBody>
       </Table></TableContainer>
+      {paged.pager}
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Candidate' : 'Add Candidate'} fields={FIELDS} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
     </Box>
   )
@@ -2630,15 +2679,16 @@ function RecruitmentSection() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 function mkLifecycleTab(
-  label: string, queryKey: string, fetcher: () => Promise<any>,
+  label: string, queryKey: string, fetcher: (params?: Record<string, any>) => Promise<any>,
   creator: (d: any) => Promise<any>, updater: (id: number, d: any) => Promise<any>,
   deleter: (id: number) => Promise<any>, fields: FieldDef[],
   columns: { key: string; label: string; render?: (row: any) => React.ReactNode }[]
 ) {
   return function Tab() {
     const qc = useQueryClient()
-    const { data } = useQuery({ queryKey: [queryKey], queryFn: fetcher })
+    const { data } = useQuery({ queryKey: [queryKey], queryFn: () => fetcher({ limit: HR_LIST_LIMIT }) })
     const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
+    const paged = usePagedRows(list)
     const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
     const mut = useMutation({ mutationFn: (d: any) => dlg.item ? updater(dlg.item.id, d) : creator(d), onSuccess: () => { qc.invalidateQueries({ queryKey: [queryKey] }); toast.success('Saved') } })
     const del = useMutation({ onError: showError, mutationFn: deleter, onSuccess: () => { qc.invalidateQueries({ queryKey: [queryKey] }); toast.success('Deleted') } })
@@ -2647,13 +2697,14 @@ function mkLifecycleTab(
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setDlg({ open: true })}>Add {label}</Button></Box>
         <TableContainer component={Paper}><Table size="small">
           <TableHead><TableRow>{[...columns.map(c => c.label), ''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-          <TableBody>{list.map((row: any) => (
+          <TableBody>{paged.pageRows.map((row: any) => (
             <TableRow key={row.id} hover>
               {columns.map(c => <TableCell key={c.key}>{c.render ? c.render(row) : (row[c.key] ?? '—')}</TableCell>)}
               <TableCell sx={{ whiteSpace: 'nowrap' }}><CrudEditBtn onEdit={() => setDlg({ open: true, item: row })} /><CrudDeleteBtn onDelete={() => del.mutate(row.id)} /></TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></TableContainer>
+        {paged.pager}
         <SimpleDialog open={dlg.open} title={dlg.item ? `Edit ${label}` : `Add ${label}`} fields={fields} initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
       </Box>
     )
@@ -2702,12 +2753,13 @@ function LifecycleSection() {
 
 function PayrollSection() {
   const qc = useQueryClient()
-  const { data: runsData } = useQuery({ queryKey: ['hr-payroll-runs'], queryFn: () => fetchPayrollRuns() })
+  const { data: runsData } = useQuery({ queryKey: ['hr-payroll-runs'], queryFn: () => fetchPayrollRuns({ limit: HR_LIST_LIMIT }) })
   const [runDlg, setRunDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const [runForm, setRunForm] = useState<any>({})
   const [slipRun, setSlipRun] = useState<any>(null)
 
   const runs: any[] = (runsData as any)?.items ?? (Array.isArray(runsData) ? runsData : [])
+  const runsPaged = usePagedRows(runs)
 
   const runMut = useMutation({ onError: showError, mutationFn: (d: any) => runDlg.item?.id ? updatePayrollRun(runDlg.item.id, d) : createPayrollRun(d), onSuccess: () => { qc.invalidateQueries({ queryKey: ['hr-payroll-runs'] }); toast.success('Saved'); setRunDlg({ open: false }) } })
   const openRun = (item?: any) => { setRunForm(item ? { period_start: item.period_start, period_end: item.period_end, notes: item.notes ?? '' } : { period_start: '', period_end: '', notes: '' }); setRunDlg({ open: true, item }) }
@@ -2744,7 +2796,7 @@ function PayrollSection() {
           <TableBody>
             {runs.length === 0
               ? <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4, color: 'text.secondary' }}>No payroll runs yet. Create one and process it to generate payslips.</TableCell></TableRow>
-              : runs.map((r: any) => {
+              : runsPaged.pageRows.map((r: any) => {
                 const totalDeductions = (r.payslips ?? []).reduce((s: number, p: any) => s + Number(p.deductions ?? 0), 0)
                 return (
                   <TableRow key={r.id} hover>
@@ -2782,6 +2834,7 @@ function PayrollSection() {
           </TableBody>
         </Table>
       </TableContainer>
+      {runsPaged.pager}
 
       {/* New Run Dialog */}
       <Dialog open={runDlg.open} onClose={() => setRunDlg({ open: false })} maxWidth="xs" fullWidth>
@@ -2876,8 +2929,9 @@ function PayrollSection() {
 
 function MeetingsSection() {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['hr-meetings'], queryFn: () => fetchMeetings() })
+  const { data } = useQuery({ queryKey: ['hr-meetings'], queryFn: () => fetchMeetings({ limit: HR_LIST_LIMIT }) })
   const list: any[] = (data as any)?.items ?? (Array.isArray(data) ? data : [])
+  const paged = usePagedRows(list)
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
   const [minDlg, setMinDlg] = useState<{ open: boolean; meeting?: any }>({ open: false })
   const [minText, setMinText] = useState('')
@@ -2893,7 +2947,7 @@ function MeetingsSection() {
       </Box>
       <TableContainer component={Paper}><Table size="small">
         <TableHead><TableRow>{['Title','Scheduled','Location','Status','Minutes',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-        <TableBody>{list.map((m: any) => (
+        <TableBody>{paged.pageRows.map((m: any) => (
           <TableRow key={m.id} hover>
             <TableCell>{m.title}</TableCell>
             <TableCell>{fmt(m.scheduled_at)}</TableCell>
@@ -2904,6 +2958,7 @@ function MeetingsSection() {
           </TableRow>
         ))}</TableBody>
       </Table></TableContainer>
+      {paged.pager}
       <SimpleDialog open={dlg.open} title={dlg.item ? 'Edit Meeting' : 'Schedule Meeting'}
         fields={[{ key: 'title', label: 'Title', required: true }, { key: 'scheduled_at', label: 'Date and time', type: 'datetime', required: true }, { key: 'location', label: 'Location' }, { key: 'status', label: 'Status', type: 'select', options: ['scheduled','in_progress','completed','cancelled'] }, { key: 'description', label: 'Description', type: 'textarea' }]}
         initial={dlg.item ?? {}} onClose={() => setDlg({ open: false })} onSave={d => mut.mutateAsync(d)} />
@@ -2943,8 +2998,8 @@ function DocumentsSection() {
   if (statusFilter) docsParams.status = statusFilter
   if (search) docsParams.search = search
 
-  const { data: docsData } = useQuery({ queryKey: ['hr-employee-documents', docsParams], queryFn: () => fetchEmployeeDocuments(docsParams), staleTime: 0 })
-  const { data: contractsData } = useQuery({ queryKey: ['hr-employee-contracts'], queryFn: () => fetchEmployeeContracts() })
+  const { data: docsData } = useQuery({ queryKey: ['hr-employee-documents', docsParams], queryFn: () => fetchEmployeeDocuments({ ...docsParams, limit: HR_LIST_LIMIT }), staleTime: 0 })
+  const { data: contractsData } = useQuery({ queryKey: ['hr-employee-contracts'], queryFn: () => fetchEmployeeContracts({ limit: HR_LIST_LIMIT }) })
   const { data: acksData } = useQuery({ queryKey: ['hr-acknowledgments'], queryFn: () => fetchAcknowledgments() })
   const { data: catsData = [] } = useQuery({ queryKey: ['hr-doc-categories'], queryFn: fetchDocumentCategories })
   const { data: ctypesData = [] } = useQuery({ queryKey: ['hr-contract-types'], queryFn: fetchContractTypes })
@@ -2954,9 +3009,12 @@ function DocumentsSection() {
   })
 
   const docs: any[] = (docsData as any)?.items ?? []
+  const docsPaged = usePagedRows(docs, JSON.stringify(docsParams))
   const kpi: any = (docsData as any)?.kpi ?? { total: 0, published: 0, expiring_soon: 0, needs_acknowledgment: 0 }
   const contracts: any[] = (contractsData as any)?.items ?? (Array.isArray(contractsData) ? contractsData : [])
+  const contractsPaged = usePagedRows(contracts)
   const acks: any[] = (acksData as any)?.items ?? (Array.isArray(acksData) ? acksData : [])
+  const acksPaged = usePagedRows(acks)
   const cats: any[] = Array.isArray(catsData) ? catsData : []
   const ctypes: any[] = Array.isArray(ctypesData) ? ctypesData : []
   const employees: any[] = (empData as any)?.items ?? (Array.isArray(empData) ? empData : [])
@@ -3058,8 +3116,8 @@ function DocumentsSection() {
               <Typography color="text.secondary">No documents found. Create your first document.</Typography>
             </Paper>
           ) : (
-            <Grid container spacing={2}>
-              {docs.map((d: any) => {
+            <><Grid container spacing={2}>
+              {docsPaged.pageRows.map((d: any) => {
                 const catColor = d.category?.color ?? '#6550BD'
                 const statusMeta = DOC_STATUS_META[d.status] ?? DOC_STATUS_META.draft
                 const isExpired = d.expires_at && new Date(d.expires_at) < new Date()
@@ -3128,7 +3186,7 @@ function DocumentsSection() {
                   </Grid>
                 )
               })}
-            </Grid>
+            </Grid>{docsPaged.pager}</>
           )}
 
           {/* Hidden file input */}
@@ -3275,7 +3333,7 @@ function DocumentsSection() {
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setCtrDlg({ open: true })}>New Contract</Button></Box>
           <TableContainer component={Paper}><Table size="small">
             <TableHead><TableRow>{['Title','Employee','Start','End','Status',''].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-            <TableBody>{contracts.map((c: any) => (
+            <TableBody>{contractsPaged.pageRows.map((c: any) => (
               <TableRow key={c.id} hover>
                 <TableCell>{c.title}</TableCell><TableCell>{c.user?.full_name ?? c.user?.email ?? c.user_id}</TableCell>
                 <TableCell>{fmt(c.start_date)}</TableCell><TableCell>{fmt(c.end_date)}</TableCell>
@@ -3284,6 +3342,7 @@ function DocumentsSection() {
               </TableRow>
             ))}</TableBody>
           </Table></TableContainer>
+          {contractsPaged.pager}
           <SimpleDialog open={ctrDlg.open} title={ctrDlg.item ? 'Edit Contract' : 'New Contract'}
             fields={[{ key: 'user_id', label: 'Employee', type: 'employee', required: true }, { key: 'title', label: 'Title', required: true }, { key: 'contract_type_id', label: 'Contract type', type: 'select', options: ctypes.map((c: any) => ({ value: c.id, label: c.name })) }, { key: 'start_date', label: 'Start Date', type: 'date' }, { key: 'end_date', label: 'End Date', type: 'date' }, { key: 'status', label: 'Status', type: 'select', options: ['draft','active','expired','terminated'] }, { key: 'notes', label: 'Notes', type: 'textarea' }]}
             initial={ctrDlg.item ?? {}} onClose={() => setCtrDlg({ open: false })} onSave={d => ctrMut.mutateAsync(d)} />
@@ -3295,13 +3354,14 @@ function DocumentsSection() {
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button startIcon={<AddIcon />} variant="contained" size="small" onClick={() => setAckDlg(true)}>Record Acknowledgment</Button></Box>
           <TableContainer component={Paper}><Table size="small">
             <TableHead><TableRow>{['Employee','Acknowledged','Notes'].map(h => <Th key={h}>{h}</Th>)}</TableRow></TableHead>
-            <TableBody>{acks.map((a: any) => (
+            <TableBody>{acksPaged.pageRows.map((a: any) => (
               <TableRow key={a.id} hover>
                 <TableCell>{a.user?.full_name ?? a.user?.email ?? a.user_id}</TableCell>
                 <TableCell>{fmt(a.acknowledged_at)}</TableCell><TableCell>{a.notes ?? '—'}</TableCell>
               </TableRow>
             ))}</TableBody>
           </Table></TableContainer>
+          {acksPaged.pager}
           <SimpleDialog open={ackDlg} title="Record Acknowledgment"
             fields={[
               { key: 'user_id', label: 'Employee', type: 'employee', required: true }, 

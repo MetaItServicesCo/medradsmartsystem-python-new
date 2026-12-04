@@ -420,7 +420,7 @@ const Reports = () => {
           </ReportTable>
         )}
 
-        <Box sx={{ px: 2.5, py: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #EEF2F7' }}>
+        <Box sx={{ px: 2.5, py: 2, display: 'flex', flexDirection: 'column-reverse', justifyContent: 'center', alignItems: 'center', gap: 0.75, borderTop: '1px solid #EEF2F7' }}>
           <Typography sx={{ color: '#64748B', fontWeight: 700 }}>
             {activeData?.total ? `${(page - 1) * LIMIT + 1}-${Math.min(page * LIMIT, activeData.total)} of ${activeData.total}` : '0 of 0'}
           </Typography>

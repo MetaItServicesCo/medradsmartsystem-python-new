@@ -220,25 +220,24 @@ export const ListPagination = ({ page, pageSize, total, onChange }: ListPaginati
   const current = Math.min(Math.max(1, page), pages)
   const from = (current - 1) * pageSize + 1
   const to = Math.min(total, current * pageSize)
+  // Centred, like every pager in the app: the pages, then what is shown of how many.
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', px: { xs: 1.5, md: 2 }, py: 1.5, borderTop: '1px solid #EAECF0' }}>
+    <Box data-list-pagination sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, px: { xs: 1.5, md: 2 }, py: 1.5, borderTop: '1px solid #EAECF0' }}>
+      <Pagination
+        count={pages}
+        page={current}
+        onChange={(_, next) => onChange(next)}
+        shape="rounded"
+        siblingCount={1}
+        boundaryCount={1}
+        sx={{
+          '& .MuiPaginationItem-root': { borderRadius: '8px', fontWeight: 500, minWidth: 36, height: 36 },
+          '& .Mui-selected': { bgcolor: `${ACCENT} !important`, color: '#fff' },
+        }}
+      />
       <Typography sx={{ fontSize: 13, fontWeight: 500, color: '#475467', fontVariantNumeric: 'tabular-nums' }}>
         {from.toLocaleString()}–{to.toLocaleString()} of {total.toLocaleString()}
       </Typography>
-      {pages > 1 && (
-        <Pagination
-          count={pages}
-          page={current}
-          onChange={(_, next) => onChange(next)}
-          shape="rounded"
-          siblingCount={1}
-          boundaryCount={1}
-          sx={{
-            '& .MuiPaginationItem-root': { borderRadius: '8px', fontWeight: 500, minWidth: 36, height: 36 },
-            '& .Mui-selected': { bgcolor: `${ACCENT} !important`, color: '#fff' },
-          }}
-        />
-      )}
     </Box>
   )
 }

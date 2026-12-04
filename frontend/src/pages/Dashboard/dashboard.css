@@ -50,7 +50,8 @@
 .medrad-dashboard .MuiInputLabel-root { color: var(--db-muted); font-weight: 500; }
 .medrad-dashboard .MuiInputLabel-root.Mui-focused { color: var(--db-purple); }
 .medrad-dashboard .MuiPaginationItem-root { border-radius: 6px; }
-.medrad-dashboard .MuiPaginationItem-root.Mui-selected { color: var(--db-purple); background: #eee9f7; }
+/* The current page is solid purple, as on every pager in the app. */
+.medrad-dashboard .MuiPaginationItem-root.Mui-selected { color: #fff; background: #6550BD; }
 .medrad-dashboard .recharts-wrapper { font-family: inherit; }
 
 .medrad-dashboard .db-period-controls { flex-wrap: wrap; }

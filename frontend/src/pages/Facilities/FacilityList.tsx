@@ -1003,7 +1003,7 @@ const FacilityList = () => {
         </TableContainer>
 
         {/* Pagination */}
-        {totalPages > 1 && (
+        {totalPages >= 1 && (
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 2.5, borderTop: '1px solid rgba(101,80,189,0.08)' }}>
             <Pagination
               count={totalPages}
@@ -1013,7 +1013,6 @@ const FacilityList = () => {
               shape="rounded"
               sx={{
                 '& .MuiPaginationItem-root': { borderRadius: '8px', fontWeight: 600 },
-                '& .Mui-selected': { background: 'linear-gradient(135deg, #6550BD, #6550BD) !important', color: '#fff' },
               }}
             />
           </Box>

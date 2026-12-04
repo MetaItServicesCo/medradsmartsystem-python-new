@@ -266,6 +266,41 @@ const theme = createTheme({
         },
       },
     },
+    // Every pager in the app sits in the centre, in the accent purple.
+    MuiTablePagination: {
+      styleOverrides: {
+        toolbar: {
+          justifyContent: 'center',
+          flexWrap: 'wrap',
+          rowGap: 4,
+          // MUI pads it 24px left and 2px right (inside a breakpoint rule); even sides keep it truly centred.
+          '&&': { paddingLeft: 8, paddingRight: 8 },
+        },
+        spacer: { display: 'none' },
+        displayedRows: { color: '#475467', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
+        selectIcon: { color: '#6550BD' },
+        actions: {
+          '& .MuiIconButton-root': { color: '#6550BD' },
+          '& .MuiIconButton-root.Mui-disabled': { color: '#D0D5DD' },
+        },
+      },
+    },
+    MuiPagination: {
+      styleOverrides: {
+        ul: { justifyContent: 'center' },
+      },
+    },
+    MuiPaginationItem: {
+      styleOverrides: {
+        root: {
+          '&.Mui-selected': {
+            backgroundColor: '#6550BD',
+            color: '#fff',
+            '&:hover': { backgroundColor: '#4E3D9E' },
+          },
+        },
+      },
+    },
     MuiTableRow: {
       styleOverrides: {
         root: {

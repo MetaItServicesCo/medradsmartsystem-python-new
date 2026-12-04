@@ -497,8 +497,8 @@ const Users = () => {
 
       {/* Total count */}
       {data && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2, gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant="caption" sx={{ color: '#9CA3AF' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', mt: 2, gap: 0.5 }}>
+          <Typography variant="caption" sx={{ color: '#667085' }}>
             Showing {users.length} of {data.total} users
           </Typography>
           <TablePagination

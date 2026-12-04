@@ -1607,7 +1607,7 @@ const Dashboard = () => {
               )}
 
               {activityDatesValid && !logsLoading && !logsError && activityTotal > 0 && (
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.2, mt: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column-reverse', gap: 0.75, mt: 2 }}>
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>
                     Showing {((activityPage - 1) * ACTIVITY_PAGE_SIZE) + 1}–{Math.min(activityPage * ACTIVITY_PAGE_SIZE, activityTotal)} of {activityTotal.toLocaleString()}
                   </Typography>
