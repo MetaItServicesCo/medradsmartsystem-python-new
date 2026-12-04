@@ -265,6 +265,9 @@ def build_service_invoice_document(
     parts, test_equipment = _work_order_items(sr) if sr else ([], [])
     status = invoice.status.value if hasattr(invoice.status, "value") else invoice.status
     technician = sr.assigned_technician.full_name if sr and sr.assigned_technician else None
+    # Work added after the invoice was paid, when its request was reopened: shown
+    # so the customer sees what was paid before and what is new.
+    additions = [row for row in getattr(invoice, "transactions", None) or [] if row.transaction_type == "reopen_addition"]
     return {
         "invoice_number": invoice.invoice_number,
         "request_number": sr.request_number if sr else None,
@@ -322,4 +325,6 @@ def build_service_invoice_document(
         "total_amount": _money_text(invoice.total_amount),
         "amount_paid": _money_text(invoice.amount_paid),
         "balance_due": _money_text(invoice.balance_due),
+        "added_after_payment": _money_text(sum((row.amount or 0 for row in additions), Decimal("0"))) if additions else None,
+        "added_after_payment_on": max(row.created_at for row in additions) if additions else None,
     }

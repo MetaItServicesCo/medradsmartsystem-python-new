@@ -231,6 +231,12 @@ export const buildServiceInvoiceHtml = async (doc: ServiceInvoiceDocument): Prom
         <p class="paid-separate-note">These service quotation charges were paid separately during this service request and are shown for history only. They are not included in this invoice total.</p>
       </section>` : ''}
 
+      ${Number(doc.added_after_payment || 0) > 0 ? `
+      <section class="paid-separate" data-added-after-payment>
+        <h2>Updated After Payment</h2>
+        <p class="paid-separate-note">This invoice was paid, then its service request was reopened. New work of ${esc(money(doc.added_after_payment))} was added on ${esc(longDate(doc.added_after_payment_on))}. What was paid stays paid; the balance below is what remains to pay.</p>
+      </section>` : ''}
+
       <div class="si-bottom">
         <section class="totals">
           ${doc.charges.map(row => charge(row.label, row.amount, row.breakdown)).join('')}

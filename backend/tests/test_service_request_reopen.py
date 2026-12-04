@@ -44,6 +44,7 @@ from app.core.deps import get_current_user  # noqa: E402
 from app.db.base import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.audit_log import AuditLog  # noqa: E402
+from app.models.bulk_invoice import BulkInvoice, BulkInvoiceStatus  # noqa: E402
 from app.models.equipment import Equipment  # noqa: E402
 from app.models.facility import Facility  # noqa: E402
 from app.models.invoice import Invoice, InvoiceStatus, InvoiceTransaction, PaymentProof  # noqa: E402
@@ -155,6 +156,8 @@ OPEN_ON_BED = request("2026-002063", bed, status=ServiceRequestStatus.IN_PROGRES
 OPEN_ON_T1 = request("2026-002064", spare_bed, status=ServiceRequestStatus.IN_PROGRESS, hours="1.00", cost="130")
 NOT_DONE = request("2026-002065", spare_bed, status=ServiceRequestStatus.IN_PROGRESS, hours="1.00", cost="130")
 QUOTED = request("2026-002066", spare_bed, cost="325")              # has an authorized quotation
+NOTHING = request("2026-002067", other_bed, cost="325")             # paid; reopened, nothing added
+BULKED = request("2026-002068", other_bed, cost="325")              # in a bulk invoice
 _quote = ServiceRequestQuotation(service_request_id=QUOTED, created_by_id=boss.id, quotation_number="2026-002066-Q01",
                                  amount=D("200"), description="Control box", status="authorized")
 seed.add(_quote)
@@ -270,23 +273,56 @@ ok("a request that is not completed cannot be reopened",
 approved = as_user("boss").patch(f"{API}/service-requests/{MAIN}", json={"billing_status": "approved"})
 ok("(the invoice is approved for billing first)", approved.status_code == 200 and invoice_row(INVOICE_ID).billing_approval_status == "approved")
 
-for label, number_id, setup in (
-    ("paid", PAID, lambda inv: setattr(inv, "amount_paid", inv.total_amount)),
-    ("partly paid", PARTLY, lambda inv: setattr(inv, "amount_paid", D("50"))),
-):
-    made = generate(number_id).json()
+CARD_FEE = D("16.63")
+
+
+def pay_in_full(invoice_id, card_fee=CARD_FEE):
+    """Approved, then paid in full by card: the fee is part of its total."""
     db = Session()
-    inv = db.get(Invoice, made["id"])
-    setup(inv)
-    if label == "paid":
-        inv.status = InvoiceStatus.PAID
+    inv = db.get(Invoice, invoice_id)
+    inv.card_fee_amount = card_fee
+    inv.total_amount = money(inv.total_amount) + card_fee
+    inv.amount_paid = inv.total_amount
+    inv.balance_due = D("0")
+    inv.status = InvoiceStatus.PAID
+    inv.billing_approval_status = "approved"
+    inv.approved_total_amount = inv.total_amount
     db.commit()
     db.close()
-    refused = as_user("admin").post(f"{API}/service-requests/{number_id}/reopen", json={"reason": "check"})
-    ok(f"a request whose invoice is {label} is never reopened, and says why",
-       refused.status_code == 409 and "paid or partly paid" in refused.json().get("detail", ""), refused.text[:200])
-    ok(f"  nor its {label} invoice cancelled",
-       as_user("boss").patch(f"{API}/service-requests/{number_id}", json={"invoice_deleted": True}).status_code == 409)
+
+
+def pay_part(invoice_id, amount):
+    db = Session()
+    inv = db.get(Invoice, invoice_id)
+    inv.amount_paid = amount
+    inv.balance_due = money(inv.total_amount) - amount
+    inv.status = InvoiceStatus.PARTIALLY_PAID
+    inv.billing_approval_status = "approved"
+    inv.approved_total_amount = inv.total_amount
+    db.commit()
+    db.close()
+
+
+PAID_INVOICE = generate(PAID).json()["id"]
+pay_in_full(PAID_INVOICE)
+PARTLY_INVOICE = generate(PARTLY).json()["id"]
+pay_part(PARTLY_INVOICE, D("50"))
+for label, number_id, invoice_id in (("paid", PAID, PAID_INVOICE), ("partly paid", PARTLY, PARTLY_INVOICE)):
+    before = invoice_row(invoice_id)
+    reopened = as_user("admin").post(f"{API}/service-requests/{number_id}/reopen", json={"reason": "More work found"})
+    ok(f"a request whose invoice is {label} can be reopened", reopened.status_code == 200
+       and reopened.json()["status"] == "in_progress" and reopened.json()["invoice_needs_revision"] is True, reopened.text[:200])
+    after = invoice_row(invoice_id)
+    ok(f"  what was paid stays paid", money(after.amount_paid) == money(before.amount_paid) and after.status == before.status,
+       (after.amount_paid, after.status))
+    ok(f"  but its {label} invoice still cannot be cancelled",
+       as_user("boss").patch(f"{API}/service-requests/{number_id}", json={"invoice_deleted": True}).status_code == 409
+       and as_user("boss").post(f"{API}/service-requests/{number_id}/cancel-invoice").status_code == 409
+       and invoice_row(invoice_id).status != InvoiceStatus.CANCELLED)
+ok("fully paid: nothing is left to pay, so it stays approved, as the customer sees it",
+   invoice_row(PAID_INVOICE).billing_approval_status == "approved")
+ok("partly paid: it leaves approval, so its balance cannot be paid while the work changes",
+   invoice_row(PARTLY_INVOICE).billing_approval_status == "pending")
 made = generate(REVIEW).json()
 db = Session()
 db.add(PaymentProof(invoice_id=made["id"], submitted_by_id=IDS["boss"], claimed_amount=D("100"),
@@ -399,6 +435,84 @@ again = generate(QUOTED, include_quotations=True, quotation_ids=[QUOTE]).json()
 ok("  so the new invoice bills it again", again["id"] != with_quote["id"]
    and money(again["subtotal"]) == money(with_quote["subtotal"]) and quote_state()[0] == "included_in_invoice",
    (again.get("subtotal"), quote_state()))
+
+print("\nThe paid request closed again with more work: its invoice grows, what was paid stays")
+fixed = as_user("boss").post(f"{API}/service-requests/{PAID}/hours-corrections", json={"total_hours": "3.50", "reason": "Extra hour found"})
+ok("(an hour more is recorded: 3.5 hrs)", fixed.status_code == 200, fixed.text[:200])
+closed = as_user("boss").patch(f"{API}/service-requests/{PAID}", json={"status": "completed"})
+ok("(closed again)", closed.status_code == 200, closed.text[:200])
+paid_before = invoice_row(PAID_INVOICE)
+revised = generate(PAID)
+inv = invoice_row(PAID_INVOICE)
+ok("Update Invoice: the same invoice, $150 fee + 3.5 hrs x $130 = $605, plus the card fee already paid",
+   revised.status_code == 200 and revised.json()["id"] == PAID_INVOICE
+   and money(inv.total_amount) == D("605.00") + CARD_FEE and money(inv.card_fee_amount) == CARD_FEE, revised.text[:300])
+ok("  what was paid stays paid; the new $130 is its balance", money(inv.amount_paid) == money(paid_before.amount_paid)
+   and money(inv.balance_due) == D("130.00"), (inv.amount_paid, inv.balance_due))
+ok("  it is partly paid now, and must be approved before the balance is paid",
+   inv.status == InvoiceStatus.PARTIALLY_PAID and inv.billing_approval_status == "pending", (inv.status, inv.billing_approval_status))
+ok("  its ledger records the work added after payment", "reopen_addition" in ledger(PAID_INVOICE), ledger(PAID_INVOICE))
+entry = (sr_row(PAID).history or [])[-1]
+ok("  and the request's history", entry["action"] == "service_invoice_revised" and entry["changes"]["added_after_payment"] == "130.00", entry)
+document = as_user("boss").get(f"{API}/service-invoices/{PAID_INVOICE}/document").json()
+ok("  the invoice says what was added after payment", document.get("added_after_payment") == "130.00"
+   and document.get("added_after_payment_on") and document.get("amount_paid") == f"{money(paid_before.amount_paid):.2f}", document.get("added_after_payment"))
+approved = as_user("boss").put(f"{API}/billing/invoices/{PAID_INVOICE}/approve")
+ok("  Billing approves the new balance as for any invoice", approved.status_code == 200
+   and invoice_row(PAID_INVOICE).billing_approval_status == "approved", approved.text[:200])
+
+print("\nA paid invoice can never go down")
+lower = as_user("boss").post(f"{API}/service-requests/{PARTLY}/hours-corrections", json={"total_hours": "1.00", "reason": "Fewer hours"})
+ok("(the partly paid request's hours are lowered to 1 hr)", lower.status_code == 200, lower.text[:200])
+as_user("boss").patch(f"{API}/service-requests/{PARTLY}", json={"status": "completed"})
+refused = generate(PARTLY)
+ok("Update Invoice is refused: $475 would become $280", refused.status_code == 409
+   and "only have work added" in refused.text and "475.00" in refused.text and "280.00" in refused.text, refused.text[:250])
+inv = invoice_row(PARTLY_INVOICE)
+ok("  the invoice is untouched, and still waits for its update", money(inv.total_amount) == D("475.00")
+   and money(inv.amount_paid) == D("50.00") and sr_row(PARTLY).invoice_needs_revision is True, (inv.total_amount, inv.amount_paid))
+reopen_again = as_user("admin").post(f"{API}/service-requests/{PARTLY}/reopen", json={"reason": "Hours corrected back"})
+back = as_user("boss").post(f"{API}/service-requests/{PARTLY}/hours-corrections", json={"total_hours": "2.50", "reason": "Back to 2.5"})
+as_user("boss").patch(f"{API}/service-requests/{PARTLY}", json={"status": "completed"})
+same = generate(PARTLY)
+inv = invoice_row(PARTLY_INVOICE)
+ok("with nothing lowered, it updates: $475, $50 paid, $425 still owed", reopen_again.status_code == 200 and back.status_code == 200
+   and same.status_code == 200 and money(inv.total_amount) == D("475.00") and money(inv.balance_due) == D("425.00")
+   and inv.status == InvoiceStatus.PARTIALLY_PAID, (same.status_code, inv.total_amount, inv.balance_due, inv.status))
+ok("  nothing was added, so no addition in its ledger", "reopen_addition" not in ledger(PARTLY_INVOICE), ledger(PARTLY_INVOICE))
+
+print("\nA fully paid request reopened and closed with nothing added")
+NOTHING_INVOICE = generate(NOTHING).json()["id"]
+pay_in_full(NOTHING_INVOICE)
+as_user("admin").post(f"{API}/service-requests/{NOTHING}/reopen", json={"reason": "Checking the report"})
+as_user("boss").patch(f"{API}/service-requests/{NOTHING}", json={"status": "completed"})
+updated = generate(NOTHING)
+inv = invoice_row(NOTHING_INVOICE)
+ok("it stays paid and approved, its total and card fee as they were", updated.status_code == 200 and inv.status == InvoiceStatus.PAID
+   and inv.billing_approval_status == "approved" and money(inv.total_amount) == D("475.00") + CARD_FEE
+   and money(inv.balance_due) == D("0.00"), (inv.status, inv.billing_approval_status, inv.total_amount))
+ok("  and the invoice shows no addition", as_user("boss").get(f"{API}/service-invoices/{NOTHING_INVOICE}/document").json().get("added_after_payment") is None)
+
+print("\nBulk invoices")
+BULKED_INVOICE = generate(BULKED).json()["id"]
+db = Session()
+bulk = BulkInvoice(bulk_number="INV-BULK-000900", bill_to_name="Clinic", status=BulkInvoiceStatus.SENT)
+db.add(bulk)
+db.flush()
+db.get(Invoice, BULKED_INVOICE).bulk_invoice_id = bulk.id
+BULK_ID = bulk.id
+db.commit()
+db.close()
+refused = as_user("admin").post(f"{API}/service-requests/{BULKED}/reopen", json={"reason": "check"})
+ok("in a bulk invoice not yet paid: refused, remove it from the bulk invoice first", refused.status_code == 409
+   and "INV-BULK-000900" in refused.text and "remove it from the bulk invoice first" in refused.text, refused.text[:250])
+db = Session()
+db.get(BulkInvoice, BULK_ID).status = BulkInvoiceStatus.PAID
+db.commit()
+db.close()
+pay_in_full(BULKED_INVOICE, card_fee=D("0"))
+allowed = as_user("admin").post(f"{API}/service-requests/{BULKED}/reopen", json={"reason": "More work after the bulk invoice was paid"})
+ok("once the bulk invoice is paid: reopened like any paid request", allowed.status_code == 200, allowed.text[:200])
 
 print("\nEditing a tier's rates")
 edited = as_user("boss").put(f"{API}/tiers/{T1}", json={"labor_rate_per_hour": "140.00"})

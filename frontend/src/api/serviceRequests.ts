@@ -217,6 +217,8 @@ export interface ServiceInvoice {
   tax_amount: number
   discount_amount: number
   total_amount: number
+  /** The card processing fee paid on it; part of its total. */
+  card_fee_amount?: number | string | null
   amount_paid: number
   balance_due: number
   status: string
@@ -800,6 +802,9 @@ export interface ServiceInvoiceDocument {
   total_amount: string
   amount_paid: string
   balance_due: string
+  /** New work added after the invoice was paid, when its request was reopened; null when none. */
+  added_after_payment?: string | null
+  added_after_payment_on?: string | null
   paid_quotations?: { quotation_number: string; description: string | null; paid_amount: string; paid_at: string | null }[]
 }
 

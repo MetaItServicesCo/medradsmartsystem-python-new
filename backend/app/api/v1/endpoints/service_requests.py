@@ -98,6 +98,7 @@ from app.utils.rate_limit import enforce_rate_limit
 from app.core.config import settings
 from app.models.payment_operation import PaymentOperation
 from app.utils.card_fee import card_charge, card_fee_label, remember_card_charge, succeeded_response
+from app.utils.bulk_invoice_lock import locking_bulk
 from app.utils.payment_idempotency import (
     get_or_create_operation,
     mark_operation_failed,
@@ -998,11 +999,23 @@ def _active_service_invoice(db: Session, request_id: int, *, for_update: bool = 
     return query.first()
 
 
-def _invoice_payment_block(db: Session, invoice: Invoice) -> Optional[str]:
+def _has_payment(invoice: Invoice) -> bool:
+    return _money(invoice.amount_paid) > 0 or invoice.status in {InvoiceStatus.PAID, InvoiceStatus.PARTIALLY_PAID}
+
+
+def _invoice_payment_block(db: Session, invoice: Invoice, *, paid_ok: bool = False) -> Optional[str]:
     """Why this invoice may not be reopened, revised or cancelled -- money has
-    reached it or is on its way -- or None."""
-    if _money(invoice.amount_paid) > 0 or invoice.status in {InvoiceStatus.PAID, InvoiceStatus.PARTIALLY_PAID}:
+    reached it or is on its way -- or None.
+
+    paid_ok: reopening and revising may go ahead once it is paid or partly paid
+    (new work is added to it; it never goes down). Cancelling never may. Money
+    on its way, or a bulk invoice it is still paid through, blocks all three.
+    """
+    if not paid_ok and _has_payment(invoice):
         return "has been paid or partly paid"
+    bulk = locking_bulk(invoice)
+    if bulk is not None:
+        return "is in bulk invoice {}; remove it from the bulk invoice first".format(bulk.bulk_number)
     try:
         require_no_other_service_payment(db, invoice)
     except HTTPException as exc:
@@ -1899,7 +1912,7 @@ def generate_service_invoice(
     if existing_invoice and not revising:
         return _service_invoice_response(existing_invoice)
     if revising:
-        blocked = _invoice_payment_block(db, existing_invoice)
+        blocked = _invoice_payment_block(db, existing_invoice, paid_ok=True)
         if blocked:
             raise HTTPException(
                 status_code=409,
@@ -2066,7 +2079,23 @@ def _revise_service_invoice(
 
     The invoice keeps its number, issue date and payment link; its figures
     become what the request now says. Every change is in its ledger.
+
+    A paid or partly paid invoice keeps what was paid, and any card fee paid
+    on it stays part of its total. It can only grow: the new work is its
+    balance, approved by Billing before it can be paid.
     """
+    paid = _has_payment(invoice)
+    card_fee = _money(invoice.card_fee_amount)
+    previous_charges = (_money(invoice.total_amount) - card_fee).quantize(Decimal("0.01"))
+    if paid and total_amount < previous_charges:
+        raise HTTPException(
+            status_code=409,
+            detail="Invoice {} has been paid: updating it would lower it from ${:,.2f} to ${:,.2f}. "
+                   "A paid invoice can only have work added.".format(invoice.invoice_number, previous_charges, total_amount),
+        )
+    added = (total_amount - previous_charges).quantize(Decimal("0.01"))
+    total_amount = (total_amount + card_fee).quantize(Decimal("0.01"))
+    previous_status = invoice.status
     before_values = {field: getattr(invoice, field) for field in ("subtotal", "tax_amount", "discount_amount", "total_amount")}
     before_line_items = editable_line_items(invoice.notes)
     before_summary_rows = editable_summary_rows(invoice.notes)
@@ -2101,15 +2130,26 @@ def _revise_service_invoice(
             details={"invoice_id": invoice.id, "invoice_number": invoice.invoice_number},
         )
 
-    # It must be approved again before it can be paid.
-    invalidate_invoice_approval(db, invoice, user, reason="Service invoice updated after the request was reopened")
+    if paid:
+        invoice.status = InvoiceStatus.PAID if invoice.balance_due <= 0 else InvoiceStatus.PARTIALLY_PAID
+        record_status_change(db, invoice, previous_status, user)
+        if added > 0:
+            add_invoice_transaction(
+                db, invoice, "reopen_addition", added,
+                description="{} reopened after payment: ${:,.2f} of new work added".format(db_sr.request_number, added),
+                user=user, reference_prefix="REV",
+            )
+    # It must be approved again before it can be paid -- a paid invoice only
+    # when it now has more to pay; one with nothing added stays as it was.
+    if not paid or added > 0:
+        invalidate_invoice_approval(db, invoice, user, reason="Service invoice updated after the request was reopened")
+        db_sr.billing_status = "pending"
     record_invoice_edit(
         db, invoice, before_values=before_values, before_line_items=before_line_items,
         before_summary_rows=before_summary_rows, user=user,
     )
     db_sr.invoice_needs_revision = False
     db_sr.invoice_deleted = False
-    db_sr.billing_status = "pending"
     history = list(db_sr.history or [])
     history.append(_history_entry("service_invoice_revised", user, {
         "invoice_id": invoice.id,
@@ -2125,6 +2165,8 @@ def _revise_service_invoice(
         "tax_amount": str(tax_amount),
         "tax_entered": tax_entered,
         "total_amount": str(total_amount),
+        "amount_paid": str(_money(invoice.amount_paid)),
+        "added_after_payment": str(added) if paid else None,
     }))
     db_sr.history = history
     db.commit()
@@ -2150,6 +2192,10 @@ def reopen_service_request(
     keeps its number; it is taken out of approval -- so it cannot be paid --
     and is updated when the request is closed again. Internal: the facility is
     not notified.
+
+    A paid or partly paid invoice may be reopened too: new work is added to it
+    when the request is closed again, and it never goes down. Fully paid, it
+    has nothing to pay, so it stays approved and as the customer sees it.
     """
     _require_reopen_admin(current_user)
     db.query(ServiceRequest.id).filter(ServiceRequest.id == request_id).with_for_update().first()
@@ -2164,15 +2210,17 @@ def reopen_service_request(
         raise HTTPException(status_code=400, detail="Give the reason for reopening")
 
     invoice = _active_service_invoice(db, db_sr.id, for_update=True)
+    fully_paid = invoice is not None and _has_payment(invoice) and _money(invoice.balance_due) <= 0
     if invoice is not None:
-        blocked = _invoice_payment_block(db, invoice)
+        blocked = _invoice_payment_block(db, invoice, paid_ok=True)
         if blocked:
             raise HTTPException(
                 status_code=409,
                 detail="{} cannot be reopened: its invoice {} {}.".format(
                     db_sr.request_number, invoice.invoice_number, blocked),
             )
-        invalidate_invoice_approval(db, invoice, current_user, reason="Service request reopened: {}".format(reason))
+        if not fully_paid:
+            invalidate_invoice_approval(db, invoice, current_user, reason="Service request reopened: {}".format(reason))
         add_invoice_transaction(
             db, invoice, "revision_started", invoice.total_amount,
             description="{} reopened: {}. Invoice {} will be updated when the request is closed again.".format(
@@ -2182,7 +2230,8 @@ def reopen_service_request(
 
     db_sr.status = ServiceRequestStatus.IN_PROGRESS
     db_sr.completed_at = None
-    db_sr.billing_status = "pending"
+    if not fully_paid:
+        db_sr.billing_status = "pending"
     db_sr.invoice_needs_revision = invoice is not None
     if invoice is not None:
         # A live invoice: whatever the old flag said, it was never deleted.
@@ -2193,6 +2242,7 @@ def reopen_service_request(
         "status": {"from": ServiceRequestStatus.COMPLETED.value, "to": ServiceRequestStatus.IN_PROGRESS.value},
         "invoice_number": invoice.invoice_number if invoice is not None else None,
         "invoice_total": str(invoice.total_amount) if invoice is not None else None,
+        "invoice_paid": str(_money(invoice.amount_paid)) if invoice is not None else None,
     }))
     db_sr.history = history
     db.commit()

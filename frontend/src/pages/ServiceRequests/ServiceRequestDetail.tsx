@@ -964,16 +964,15 @@ const ServiceRequestDetail = () => {
   // Until it is completed, a request's report so far can be downloaded; completed, its
   // report is in Reports as before, and a cancelled request has none.
   const canDownloadProgressReport = !isTerminal && canViewServiceReports
-  // Reopening is for Admins and Super Admins, and never once money has reached the invoice.
+  // Reopening is for Admins and Super Admins. A paid or partly paid invoice can be
+  // reopened too: new work is added to it; never while a payment is waiting.
   const canReopen = sr.status === 'completed' && ['superadmin', 'admin'].includes(String(user?.role || ''))
   const invoiceHasPayment = Boolean(resolvedInvoice && (
     Number(resolvedInvoice.amount_paid || 0) > 0 || ['paid', 'partially_paid'].includes(String(resolvedInvoice.status))
   ))
-  const reopenBlockedReason = invoiceHasPayment
-    ? `Its invoice ${resolvedInvoice?.invoice_number} has been paid or partly paid, so it cannot be reopened.`
-    : resolvedInvoice?.payment_pending_review
-      ? `A payment for invoice ${resolvedInvoice.invoice_number} is waiting for review.`
-      : null
+  const reopenBlockedReason = resolvedInvoice?.payment_pending_review
+    ? `A payment for invoice ${resolvedInvoice.invoice_number} is waiting for review.`
+    : null
   // Labour as billed: once invoiced, the invoice's labour line -- the stored
   // cost can predate a change of tier and disagree with what was billed.
   const invoiceLabourLine = resolvedInvoice && !sr.invoice_needs_revision
@@ -982,9 +981,8 @@ const ServiceRequestDetail = () => {
   const displayedLabourCost = resolvedInvoice && !sr.invoice_needs_revision
     ? Number(invoiceLabourLine?.total_amount || 0)
     : Number(sr.total_cost || 0)
-  // Reopened and closed again: generating updates the same invoice.
-  // A paid invoice is final: never offered for updating, whatever the request says.
-  const revisingInvoice = Boolean(sr.invoice_needs_revision && resolvedInvoice && !invoiceHasPayment)
+  // Reopened and closed again: generating updates the same invoice, paid or not.
+  const revisingInvoice = Boolean(sr.invoice_needs_revision && resolvedInvoice)
   const downloadProgressReport = async () => {
     if (downloadingProgressReport) return
     setDownloadingProgressReport(true)
@@ -1154,9 +1152,13 @@ const ServiceRequestDetail = () => {
 
       {revisingInvoice && resolvedInvoice && (
         <Alert severity="warning" data-revision-notice sx={{ mb: 2, borderRadius: '14px', fontWeight: 600 }}>
-          {sr.status === 'completed'
-            ? `Reopened and closed again: update invoice ${resolvedInvoice.invoice_number} to put the current work and rates on it. It keeps its number, and cannot be paid until it is updated and approved.`
-            : `Reopened: invoice ${resolvedInvoice.invoice_number} will be updated when this request is closed again. It cannot be paid until then.`}
+          {invoiceHasPayment
+            ? sr.status === 'completed'
+              ? `Reopened and closed again: update invoice ${resolvedInvoice.invoice_number} to add the new work to it. What was paid stays paid; the new work becomes its balance, to be approved by Billing.`
+              : `Reopened: new work will be added to invoice ${resolvedInvoice.invoice_number} when this request is closed again. What was paid stays paid.`
+            : sr.status === 'completed'
+              ? `Reopened and closed again: update invoice ${resolvedInvoice.invoice_number} to put the current work and rates on it. It keeps its number, and cannot be paid until it is updated and approved.`
+              : `Reopened: invoice ${resolvedInvoice.invoice_number} will be updated when this request is closed again. It cannot be paid until then.`}
         </Alert>
       )}
 
@@ -2501,6 +2503,13 @@ const ServiceRequestDetail = () => {
                 Invoice {resolvedInvoice?.invoice_number} keeps its number. Its figures are worked out again from this
                 request now, at the equipment's current tier rates. Quotations already on it stay on it.
               </Alert>
+              {invoiceHasPayment && (
+                <Alert severity="warning" data-paid-revision sx={{ borderRadius: '12px' }}>
+                  ${Number(resolvedInvoice?.amount_paid || 0).toFixed(2)} already paid stays paid. The invoice cannot go below
+                  ${(Number(resolvedInvoice?.total_amount || 0) - Number(resolvedInvoice?.card_fee_amount || 0)).toFixed(2)}
+                  ; the new work becomes its balance, approved by Billing before it can be paid.
+                </Alert>
+              )}
               {resolvedInvoice?.edited_in_billing && (
                 <Alert severity="warning" sx={{ borderRadius: '12px' }}>
                   Billing hand-edited this invoice's lines. Updating it replaces those edits with the figures below.
@@ -2808,9 +2817,11 @@ const ServiceRequestDetail = () => {
         <DialogContent dividers>
           <Typography sx={{ color: '#475569', fontSize: 14, mb: 1.5, lineHeight: 1.6 }}>
             The request goes back to In Progress so its work can be changed, then closed again.
-            {resolvedInvoice
-              ? ` Invoice ${resolvedInvoice.invoice_number} keeps its number. It is taken out of billing approval and cannot be paid until the request is closed again and the invoice is updated.`
-              : ''}
+            {resolvedInvoice && invoiceHasPayment
+              ? ` Invoice ${resolvedInvoice.invoice_number} has $${Number(resolvedInvoice.amount_paid || 0).toFixed(2)} paid, which stays paid. When the request is closed again, the invoice is updated: new work is added as its balance, and it can never go below its current total.`
+              : resolvedInvoice
+                ? ` Invoice ${resolvedInvoice.invoice_number} keeps its number. It is taken out of billing approval and cannot be paid until the request is closed again and the invoice is updated.`
+                : ''}
             {' '}The facility is not notified.
           </Typography>
           <TextField
