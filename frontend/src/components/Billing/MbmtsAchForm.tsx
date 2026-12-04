@@ -22,13 +22,13 @@ const MbmtsAchForm = () => (
     data-mbmts-ach-form
     sx={{ p: 2.5, bgcolor: '#FDF4FF', borderRadius: '14px', border: '1px solid rgba(162,28,175,0.15)' }}
   >
-    <Typography sx={{ fontWeight: 900, color: '#A21CAF', mb: 0.5, textAlign: 'center' }}>ACH Authorization Form</Typography>
+    <Typography sx={{ fontWeight: 600, color: '#A21CAF', mb: 0.5, textAlign: 'center' }}>ACH Authorization Form</Typography>
     <Typography sx={{ fontSize: 12, color: '#9CA3AF', mb: 2, textAlign: 'center' }}>Use the listed information for MBMTS ACH payment.</Typography>
     <Divider sx={{ mb: 2 }} />
     {MBMTS_ACH_DETAILS.map(row => (
       <Box key={row.label} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.8, borderBottom: '1px solid #F3E8FF', gap: 2 }}>
-        <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#6B7280' }}>{row.label}</Typography>
-        <Typography sx={{ fontSize: 13, fontWeight: 900, color: '#1E1B4B', textAlign: 'right', overflowWrap: 'anywhere' }}>{row.value}</Typography>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#6B7280' }}>{row.label}</Typography>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#1E1B4B', textAlign: 'right', overflowWrap: 'anywhere' }}>{row.value}</Typography>
       </Box>
     ))}
     <Typography sx={{ mt: 1.5, fontSize: 11.5, color: '#9CA3AF', textAlign: 'center', fontStyle: 'italic' }}>

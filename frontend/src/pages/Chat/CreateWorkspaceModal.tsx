@@ -96,7 +96,7 @@ const CreateWorkspaceModal = ({ open, onClose }: Props) => {
                     label={m.full_name}
                     size="small"
                     onDelete={() => removeMember(m.id)}
-                    sx={{ backgroundColor: '#F5F3FF', color: '#7C3AED', fontWeight: 500 }}
+                    sx={{ backgroundColor: '#F7F6FC', color: '#6550BD', fontWeight: 500 }}
                   />
                 ))}
               </Box>
@@ -113,7 +113,7 @@ const CreateWorkspaceModal = ({ open, onClose }: Props) => {
               {searchResults.map((u) => (
                 <ListItemButton key={u.id} onClick={() => addMember(u)} sx={{ borderRadius: '8px' }}>
                   <ListItemAvatar>
-                    <Avatar sx={{ width: 32, height: 32, backgroundColor: '#7C3AED', fontSize: '0.75rem', fontWeight: 700 }}>
+                    <Avatar sx={{ width: 32, height: 32, backgroundColor: '#6550BD', fontSize: '0.75rem', fontWeight: 700 }}>
                       {u.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                     </Avatar>
                   </ListItemAvatar>

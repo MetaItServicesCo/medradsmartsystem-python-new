@@ -29,11 +29,13 @@ import {
   Tabs,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
 import BadgeIcon from '@mui/icons-material/Badge'
 import CameraAltIcon from '@mui/icons-material/CameraAlt'
 import CoffeeIcon from '@mui/icons-material/Coffee'
 import DoneAllIcon from '@mui/icons-material/DoneAll'
+import FingerprintIcon from '@mui/icons-material/Fingerprint'
 import LoginIcon from '@mui/icons-material/Login'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ModelTrainingIcon from '@mui/icons-material/ModelTraining'
@@ -44,6 +46,10 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { toast } from 'react-toastify'
 import { useSearchParams } from 'react-router-dom'
 import ContextTableRow from '@/components/ContextTableRow'
+import {
+  COMPACT_LIST_QUERY, EmptyState, PageHeader, RecordCard, RecordCardList, StatSummary, StatusChip,
+  cardSx, enterSx, hideBelow, listHeadCellSx, listTableSx, primaryActionSx, rowIconButtonSx,
+} from '@/components/ui'
 
 import {
   createAttendanceEvent,
@@ -78,10 +84,10 @@ const EVENT_LABELS: Record<string, string> = {
 }
 
 const EVENT_COLORS: Record<string, { bg: string; color: string }> = {
-  check_in: { bg: '#D1FAE5', color: '#047857' },
-  check_out: { bg: '#E0E7FF', color: '#4338CA' },
-  break_start: { bg: '#FEF3C7', color: '#B45309' },
-  break_end: { bg: '#ECFDF5', color: '#059669' },
+  check_in: { bg: '#F2F4F7', color: '#344054' },
+  check_out: { bg: '#F2F4F7', color: '#344054' },
+  break_start: { bg: '#F2F4F7', color: '#344054' },
+  break_end: { bg: '#F2F4F7', color: '#344054' },
 }
 
 const ACTION_MENU_PAPER = {
@@ -89,7 +95,7 @@ const ACTION_MENU_PAPER = {
   sx: {
     minWidth: 210,
     borderRadius: '18px',
-    border: '1px solid rgba(124,58,237,0.14)',
+    border: '1px solid rgba(101,80,189,0.14)',
     boxShadow: '0 24px 60px rgba(30,27,75,0.18)',
     overflow: 'hidden',
   },
@@ -99,7 +105,7 @@ const ACTION_MENU_ITEM = {
   gap: 1,
   px: 2,
   py: 1.2,
-  fontWeight: 800,
+  fontWeight: 600,
   color: '#1E1B4B',
   '& .MuiListItemIcon-root': { minWidth: 30, color: 'inherit' },
 }
@@ -494,20 +500,6 @@ const Attendance = () => {
 
   const profileOptions = useMemo(() => profiles.filter(item => item.id > 0), [profiles])
 
-  const renderKpi = (label: string, value: number | undefined, icon: JSX.Element, color: string) => (
-    <Card sx={{ p: 2.4, borderRadius: '20px', border: '1px solid #E9E5FF', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Box sx={{ width: 48, height: 48, borderRadius: '16px', display: 'grid', placeItems: 'center', background: `${color}16`, color }}>
-          {icon}
-        </Box>
-        <Box>
-          <Typography sx={{ color: '#8B95A7', fontWeight: 900, fontSize: 12, textTransform: 'uppercase' }}>{label}</Typography>
-          <Typography sx={{ color: '#1E1B4B', fontWeight: 900, fontSize: 28 }}>{typeof value === 'number' ? <AnimatedNumber value={value} /> : (value ?? 0)}</Typography>
-        </Box>
-      </Box>
-    </Card>
-  )
-
   const markOwnAttendance = (type: AttendanceEventPayload['event_type']) => {
     eventMut.mutate({
       event_type: type, user_id: currentUser?.id, source: 'manual', remark: 'Self service attendance',
@@ -647,7 +639,7 @@ const Attendance = () => {
       : '#F59E0B'
     : recognitionResult
     ? '#EF4444'
-    : '#8B5CF6'
+    : '#6550BD'
 
   const captureLiveSample = () => {
     if (!activeEnrollProfile || !videoRef.current || !canvasRef.current) return
@@ -658,45 +650,52 @@ const Attendance = () => {
 
   return (
     <Box sx={{ p: { xs: 0, sm: 2, md: 4 }, minHeight: '100%', background: '#F8FAFF' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'center', mb: 3, flexWrap: 'wrap' }}>
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 900, color: '#1E1B4B' }}>Smart Attendance</Typography>
-          <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>Face enrollment, shift attendance, breaks, and HR review.</Typography>
-        </Box>
-        <TextField
-          type="date"
-          size="small"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          sx={{ width: { xs: '100%', sm: 180 }, '& .MuiOutlinedInput-root': { borderRadius: '14px', background: '#fff' } }}
-        />
-      </Box>
+      <PageHeader
+        title="Attendance"
+        subtitle="Face enrolment, shifts, breaks and HR review"
+        icon={<FingerprintIcon />}
+        actions={(
+          <TextField
+            type="date"
+            size="small"
+            label="Day"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            InputLabelProps={{ shrink: true }}
+            sx={{ width: { xs: '100%', sm: 180 }, '& .MuiOutlinedInput-root': { borderRadius: '12px', background: '#fff' } }}
+          />
+        )}
+      />
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(5, 1fr)' }, gap: 2, mb: 3 }}>
-        {renderKpi('Employees', stats?.total_employees, <BadgeIcon />, '#7C3AED')}
-        {renderKpi('Face Enrolled', stats?.enrolled_faces, <CameraAltIcon />, '#EC4899')}
-        {renderKpi('Checked In', stats?.checked_in, <LoginIcon />, '#059669')}
-        {renderKpi('On Break', stats?.on_break, <CoffeeIcon />, '#D97706')}
-        {renderKpi('Needs Review', stats?.needs_review, <WarningAmberIcon />, '#DC2626')}
-      </Box>
+      <StatSummary
+        ariaLabel="Attendance on this day"
+        tiles={[
+          { label: 'Employees', value: <AnimatedNumber value={stats?.total_employees ?? 0} />, color: '#6550BD', icon: <BadgeIcon /> },
+          { label: 'Face enrolled', value: <AnimatedNumber value={stats?.enrolled_faces ?? 0} />, color: '#DB2777', icon: <CameraAltIcon /> },
+          { label: 'Checked in', value: <AnimatedNumber value={stats?.checked_in ?? 0} />, color: '#059669', icon: <LoginIcon /> },
+          { label: 'On break', value: <AnimatedNumber value={stats?.on_break ?? 0} />, color: '#D97706', icon: <CoffeeIcon /> },
+          { label: 'Needs review', value: <AnimatedNumber value={stats?.needs_review ?? 0} />, color: '#DC2626', icon: <WarningAmberIcon /> },
+        ]}
+      />
 
-      <Card sx={{ mb: 3, p: 2, borderRadius: '22px', border: '1px solid #E9E5FF', background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)', color: '#fff' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Box>
-            <Typography sx={{ fontWeight: 900, fontSize: 20 }}>Quick Attendance</Typography>
-            <Typography sx={{ color: 'rgba(255,255,255,0.82)', fontWeight: 700 }}>All attendance and break actions require face recognition.</Typography>
+      <Card component="section" aria-label="Quick Attendance" sx={{ ...cardSx, p: { xs: 1.5, md: 2 }, mb: 2, ...enterSx }}>
+        <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between', gap: 1.5, flexDirection: { xs: 'column', lg: 'row' } }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15 }}>Quick Attendance</Typography>
+            <Typography sx={{ color: '#667085', fontWeight: 400, fontSize: 14 }}>All attendance and break actions require face recognition.</Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button onClick={() => openFaceAttendance('check_in')} startIcon={<VideocamIcon />} variant="contained" sx={{ bgcolor: '#111827', color: '#fff', fontWeight: 900, '&:hover': { bgcolor: '#1F2937' } }}>Face Check In</Button>
-            <Button onClick={() => openFaceAttendance('check_out')} startIcon={<VideocamIcon />} variant="contained" sx={{ bgcolor: '#111827', color: '#fff', fontWeight: 900, '&:hover': { bgcolor: '#1F2937' } }}>Face Check Out</Button>
-            <Button onClick={() => openFaceAttendance('break_start')} startIcon={<CoffeeIcon />} variant="contained" sx={{ bgcolor: '#fff', color: '#5B21B6', fontWeight: 900, '&:hover': { bgcolor: '#F5F3FF' } }}>Face Break Start</Button>
-            <Button onClick={() => openFaceAttendance('break_end')} startIcon={<DoneAllIcon />} variant="contained" sx={{ bgcolor: '#fff', color: '#5B21B6', fontWeight: 900, '&:hover': { bgcolor: '#F5F3FF' } }}>Face Break End</Button>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, auto)' }, gap: 1 }}>
+            <Button onClick={() => openFaceAttendance('check_in')} startIcon={<VideocamIcon />} variant="contained" sx={primaryActionSx}>Face Check In</Button>
+            <Button onClick={() => openFaceAttendance('check_out')} startIcon={<VideocamIcon />} variant="contained" sx={primaryActionSx}>Face Check Out</Button>
+            <Button onClick={() => openFaceAttendance('break_start')} startIcon={<CoffeeIcon />} variant="outlined" sx={primaryActionSx}>Face Break Start</Button>
+            <Button onClick={() => openFaceAttendance('break_end')} startIcon={<DoneAllIcon />} variant="outlined" sx={primaryActionSx}>Face Break End</Button>
           </Box>
         </Box>
       </Card>
 
-      <Card sx={{ borderRadius: '24px', border: '1px solid #E9E5FF', overflow: 'hidden', boxShadow: '0 20px 55px rgba(49,46,129,0.08)' }}>
-        <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ px: 2, borderBottom: '1px solid #EEF0F6', '& .Mui-selected': { color: '#7C3AED !important', fontWeight: 900 } }}>
+      <Card component="section" aria-label="Attendance records" sx={{ ...cardSx, overflow: 'hidden', minWidth: 0, ...enterSx }}>
+        <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
+          sx={{ px: { xs: 0.5, md: 2 }, borderBottom: '1px solid #EAECF0', '& .MuiTab-root': { textTransform: 'none', minHeight: 48 } }}>
           <Tab label="Today" />
           <Tab label="Employees" />
           <Tab label="History" />
@@ -704,31 +703,36 @@ const Attendance = () => {
         </Tabs>
 
         {tab === 0 && (
-          <Box sx={{ p: 3 }}>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 2 }}>Recent Activity</Typography>
-            <EventTable rows={latestEvents} onReview={startReview} />
+          <Box>
+            <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15, px: { xs: 1.5, md: 2 }, py: 1.5, display: 'flex', alignItems: 'baseline' }}>
+              Recent Activity
+              <Box component="span" sx={{ ml: 1, fontSize: 13, fontWeight: 500, color: '#667085', fontVariantNumeric: 'tabular-nums' }}>{latestEvents.length}</Box>
+            </Typography>
+            <EventTable rows={latestEvents} onReview={startReview} loading={summaryQ.isLoading} />
           </Box>
         )}
 
         {tab === 1 && (
-          <Box sx={{ p: 3 }}>
+          <Box sx={{ p: { xs: 1.5, md: 2 } }}>
             <TextField
               placeholder="Search employees..."
+              inputProps={{ 'aria-label': 'Search employees' }}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> }}
-              sx={{ mb: 2, maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '16px' } }}
+              size="small"
+              sx={{ mb: 1.5, width: '100%', maxWidth: 420, '& .MuiOutlinedInput-root': { borderRadius: '12px' } }}
             />
-            <TableContainer className="list-scroll-panel">
-              <Table stickyHeader>
+            <TableContainer className="list-scroll-panel" sx={{ border: '1px solid #EEF0F6', borderRadius: '14px' }}>
+              <Table stickyHeader sx={listTableSx}>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Employee</TableCell>
-                    <TableCell>Facility</TableCell>
-                    <TableCell>Code</TableCell>
-                    <TableCell>Face Status</TableCell>
-                    <TableCell>Samples</TableCell>
-                    <TableCell align="right">Actions</TableCell>
+                    <TableCell sx={listHeadCellSx}>Employee</TableCell>
+                    <TableCell sx={{ ...listHeadCellSx, ...hideBelow('md'), width: '18%' }}>Facility</TableCell>
+                    <TableCell sx={{ ...listHeadCellSx, ...hideBelow('lg'), width: '12%' }}>Code</TableCell>
+                    <TableCell sx={{ ...listHeadCellSx, width: { xs: 120, sm: '18%' } }}>Face Status</TableCell>
+                    <TableCell sx={{ ...listHeadCellSx, ...hideBelow('sm'), width: '9%' }}>Samples</TableCell>
+                    <TableCell align="right" sx={{ ...listHeadCellSx, width: 64 }}>Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -741,19 +745,19 @@ const Attendance = () => {
                         recordLabel={profile.user.full_name}
                       >
                         <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <Avatar src={resolveUploadUrl(profile.user.avatar_url)}>{profile.user.full_name.charAt(0)}</Avatar>
-                            <Box>
-                              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{profile.user.full_name}</Typography>
-                              <Typography sx={{ color: '#8B95A7', fontSize: 13 }}>{profile.user.email}</Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                            <Avatar src={resolveUploadUrl(profile.user.avatar_url)} sx={{ display: { xs: 'none', sm: 'flex' } }}>{profile.user.full_name.charAt(0)}</Avatar>
+                            <Box sx={{ minWidth: 0 }}>
+                              <Typography noWrap title={profile.user.full_name} sx={{ fontWeight: 600, color: '#1E1B4B' }}>{profile.user.full_name}</Typography>
+                              <Typography noWrap title={profile.user.email} sx={{ color: '#6B7280', fontSize: 13 }}>{profile.user.email}</Typography>
                             </Box>
                           </Box>
                         </TableCell>
-                        <TableCell>{profile.facility?.name || '-'}</TableCell>
-                        <TableCell>{profile.employee_code || profile.user_id}</TableCell>
+                        <TableCell sx={hideBelow('md')}>{profile.facility?.name || '-'}</TableCell>
+                        <TableCell sx={hideBelow('lg')}>{profile.employee_code || profile.user_id}</TableCell>
                         <TableCell>
                           <Box sx={{ display: 'grid', gap: 0.5 }}>
-                            <Chip label={status.label} sx={{ width: 'fit-content', bgcolor: status.bg, color: status.color, fontWeight: 900 }} />
+                            <StatusChip label={status.label} dot={status.color} bg={status.bg} ink={status.color} />
                             {profile.face_model_version && (
                               <Typography sx={{ color: '#8B95A7', fontSize: 12, fontWeight: 700 }}>
                                 Model: {profile.face_model_version}
@@ -761,9 +765,9 @@ const Attendance = () => {
                             )}
                           </Box>
                         </TableCell>
-                        <TableCell>{profile.face_samples_count}</TableCell>
+                        <TableCell sx={hideBelow('sm')}>{profile.face_samples_count}</TableCell>
                         <TableCell align="right">
-                          <IconButton size="small" onClick={(event) => openActions(event, profile)} sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                          <IconButton aria-label={`Actions for ${profile.user.full_name}`} onClick={(event) => openActions(event, profile)} sx={rowIconButtonSx}>
                             <MoreVertIcon fontSize="small" />
                           </IconButton>
                         </TableCell>
@@ -853,16 +857,16 @@ const Attendance = () => {
         )}
 
         {tab === 2 && (
-          <Box sx={{ p: 3 }}>
-            <EventTable rows={eventRows} onReview={startReview} />
+          <Box>
+            <EventTable rows={eventRows} onReview={startReview} loading={eventsQ.isLoading} />
           </Box>
         )}
       </Card>
 
       <Dialog open={Boolean(activeEventProfile)} onClose={() => setEventDialog(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Mark Attendance Event</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Mark Attendance Event</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
-          <Typography sx={{ fontWeight: 800 }}>{activeEventProfile?.user.full_name}</Typography>
+          <Typography sx={{ fontWeight: 600 }}>{activeEventProfile?.user.full_name}</Typography>
           <TextField select label="Event" value={eventType} onChange={(e) => setEventType(e.target.value as AttendanceEventPayload['event_type'])}>
             {Object.entries(EVENT_LABELS).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
           </TextField>
@@ -881,7 +885,7 @@ const Attendance = () => {
           <TextField label="Remark" value={remark} onChange={(e) => setRemark(e.target.value)} multiline rows={3} />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setEventDialog(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setEventDialog(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             disabled={eventMut.isPending || !activeEventProfile}
@@ -894,7 +898,7 @@ const Attendance = () => {
               local_time: eventWhenLocal || undefined,
               timezone: eventZone || undefined,
             })}
-            sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+            sx={{ fontWeight: 600 }}
           >
             Save Event
           </Button>
@@ -902,7 +906,7 @@ const Attendance = () => {
       </Dialog>
 
       <Dialog open={attendanceCameraOpen} onClose={closeFaceAttendance} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Face Recognition Attendance
           <Typography sx={{ color: '#8B95A7', fontWeight: 700, fontSize: 13 }}>
             {EVENT_LABELS[attendanceEventType]} with live face detection
@@ -947,8 +951,8 @@ const Attendance = () => {
                 }}
               >
                 <Box>
-                  <CircularProgress size={28} sx={{ color: '#A78BFA', mb: 1.5 }} />
-                  <Typography sx={{ fontWeight: 900 }}>{attendanceCameraStatus}</Typography>
+                  <CircularProgress size={28} sx={{ color: '#D0D5DD', mb: 1.5 }} />
+                  <Typography sx={{ fontWeight: 600 }}>{attendanceCameraStatus}</Typography>
                   <Typography sx={{ fontSize: 12, color: '#94A3B8', mt: 0.5 }}>
                     Allow camera access and wait for the preview to appear.
                   </Typography>
@@ -956,7 +960,7 @@ const Attendance = () => {
                     size="small"
                     variant="contained"
                     onClick={retryFaceAttendanceCamera}
-                    sx={{ mt: 1.5, borderRadius: '10px', fontWeight: 900, bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' } }}
+                    sx={{ mt: 1.5, borderRadius: '10px', fontWeight: 600 }}
                   >
                     Retry Camera
                   </Button>
@@ -981,7 +985,7 @@ const Attendance = () => {
                     pointerEvents: 'none',
                   }}
                 >
-                  <Box sx={{ position: 'absolute', left: 0, top: -30, px: 1, py: 0.3, borderRadius: '8px', bgcolor: recognitionColor, color: '#fff', fontSize: 12, fontWeight: 900 }}>
+                  <Box sx={{ position: 'absolute', left: 0, top: -30, px: 1, py: 0.3, borderRadius: '8px', bgcolor: recognitionColor, color: '#fff', fontSize: 12, fontWeight: 600 }}>
                     Face {Math.round((face.confidence || 0) * 100)}%
                   </Box>
                 </Box>
@@ -1006,7 +1010,7 @@ const Attendance = () => {
                 pointerEvents: 'none',
               }}
             >
-              <Typography sx={{ fontWeight: 800, fontSize: 13, color: '#fff', lineHeight: 1.35 }}>
+              <Typography sx={{ fontWeight: 600, fontSize: 13, color: '#fff', lineHeight: 1.35 }}>
                 {recognitionResult?.message || (detectedFaces.length ? 'Face detected - press Scan & Mark' : 'Waiting for a face...')}
               </Typography>
               {recognitionResult && (
@@ -1018,13 +1022,13 @@ const Attendance = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={closeFaceAttendance} sx={{ fontWeight: 900 }}>Close</Button>
+          <Button onClick={closeFaceAttendance} sx={{ fontWeight: 600 }}>Close</Button>
           <Button
             variant="contained"
             startIcon={recognitionBusy ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <VideocamIcon />}
             disabled={recognitionBusy || !attendanceStream || !attendanceCameraReady}
             onClick={scanAndMarkAttendance}
-            sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+            sx={{ fontWeight: 600 }}
           >
             Scan & Mark
           </Button>
@@ -1032,10 +1036,10 @@ const Attendance = () => {
       </Dialog>
 
       <Dialog open={Boolean(activeEnrollProfile)} onClose={closeLiveEnroll} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Live Face Enrollment</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Live Face Enrollment</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
           <Box>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{activeEnrollProfile?.user.full_name}</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{activeEnrollProfile?.user.full_name}</Typography>
             <Typography sx={{ color: '#8B95A7', fontWeight: 700, fontSize: 13 }}>
               Center the face in the frame, use clear light, then capture one or more samples.
             </Typography>
@@ -1045,7 +1049,7 @@ const Attendance = () => {
               position: 'relative',
               borderRadius: '18px',
               overflow: 'hidden',
-              border: '1px solid #E9E5FF',
+              border: '1px solid #E4E0F5',
               background: '#111827',
               aspectRatio: '4 / 3',
             }}
@@ -1084,8 +1088,8 @@ const Attendance = () => {
                 }}
               >
                 <Box>
-                  <CircularProgress size={28} sx={{ color: '#A78BFA', mb: 1.5 }} />
-                  <Typography sx={{ fontWeight: 900 }}>{cameraStatus}</Typography>
+                  <CircularProgress size={28} sx={{ color: '#D0D5DD', mb: 1.5 }} />
+                  <Typography sx={{ fontWeight: 600 }}>{cameraStatus}</Typography>
                   <Typography sx={{ fontSize: 12, color: '#94A3B8', mt: 0.5 }}>
                     If the preview stays dark, check browser camera permissions or choose another camera in Chrome.
                   </Typography>
@@ -1093,7 +1097,7 @@ const Attendance = () => {
                     size="small"
                     variant="contained"
                     onClick={retryLiveEnrollCamera}
-                    sx={{ mt: 1.5, borderRadius: '10px', fontWeight: 900, bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' } }}
+                    sx={{ mt: 1.5, borderRadius: '10px', fontWeight: 600 }}
                   >
                     Retry Camera
                   </Button>
@@ -1103,13 +1107,13 @@ const Attendance = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={closeLiveEnroll} sx={{ fontWeight: 900 }}>Close</Button>
+          <Button onClick={closeLiveEnroll} sx={{ fontWeight: 600 }}>Close</Button>
           <Button
             variant="contained"
             startIcon={<CameraAltIcon />}
             disabled={faceSampleMut.isPending || !cameraStream || !cameraReady}
             onClick={captureLiveSample}
-            sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+            sx={{ fontWeight: 600 }}
           >
             Capture Sample
           </Button>
@@ -1117,13 +1121,13 @@ const Attendance = () => {
       </Dialog>
 
       <Dialog open={Boolean(reviewing)} onClose={() => setReviewing(null)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {reviewing?.status === 'verified' ? 'Approve attendance' : 'Reject attendance'}
         </DialogTitle>
         <DialogContent dividers>
           {reviewing && (
             <Box sx={{ display: 'grid', gap: 1.5 }}>
-              <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                 {reviewing.event.user.full_name} · {EVENT_LABELS[reviewing.event.event_type] || reviewing.event.event_type} · {eventWhen(reviewing.event.event_time, reviewing.event.timezone)}
               </Typography>
               {reviewing.event.original_event_time && (
@@ -1167,7 +1171,7 @@ const Attendance = () => {
             color={reviewing?.status === 'rejected' ? 'error' : 'success'}
             disabled={reviewMut.isPending || (reviewing?.status === 'rejected' && reviewNote.trim().length < 3)}
             onClick={() => reviewing && reviewMut.mutate({ event: reviewing.event, status: reviewing.status, note: reviewNote.trim(), time: reviewTime })}
-            sx={{ fontWeight: 900, textTransform: 'none' }}
+            sx={{ fontWeight: 600, textTransform: 'none' }}
           >
             {reviewing?.status === 'verified' ? 'Approve' : 'Reject'}
           </Button>
@@ -1183,129 +1187,202 @@ const STATUS_LOOK: Record<string, { label: string; bg: string; color: string }> 
   rejected: { label: 'Rejected', bg: '#FEE2E2', color: '#DC2626' },
 }
 
-// The review actions stay in view however wide the notes and evidence make the row.
-const STICKY_REVIEW_CELL = {
-  whiteSpace: 'nowrap', position: 'sticky', right: 0, zIndex: 1, bgcolor: '#fff',
-  boxShadow: 'inset 1px 0 0 #E5E7EB',
-} as const
-const STICKY_REVIEW_HEAD = { ...STICKY_REVIEW_CELL, zIndex: 4, bgcolor: '#F9FAFB' } as const
+const eventLabel = (event: AttendanceEvent) => EVENT_LABELS[event.event_type] || event.event_type
 
-const EventTable = ({ rows, onReview }: { rows: AttendanceEvent[]; onReview?: (event: AttendanceEvent, status: 'verified' | 'rejected') => void }) => (
-  <TableContainer className="list-scroll-panel">
-    <Table stickyHeader>
-      <TableHead>
-        <TableRow>
-          <TableCell>Employee</TableCell>
-          <TableCell>Event</TableCell>
-          <TableCell>Time</TableCell>
-          <TableCell>Facility</TableCell>
-          <TableCell>Source</TableCell>
-          <TableCell>Status</TableCell>
-          <TableCell sx={{ minWidth: 220 }}>Notes</TableCell>
-          <TableCell>Evidence</TableCell>
-          {onReview && <TableCell align="right" sx={STICKY_REVIEW_HEAD}>Review</TableCell>}
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {rows.map((event) => {
-          const colors = EVENT_COLORS[event.event_type] || { bg: '#F3F4F6', color: '#374151' }
-          return (
+const EventChip = ({ event }: { event: AttendanceEvent }) => {
+  const colors = EVENT_COLORS[event.event_type] || { bg: '#F3F4F6', color: '#374151' }
+  return <Chip size="small" label={eventLabel(event)} sx={{ bgcolor: colors.bg, color: colors.color, fontWeight: 600, width: 'fit-content' }} />
+}
+
+const VerificationChip = ({ event }: { event: AttendanceEvent }) => {
+  const look = STATUS_LOOK[event.verification_status] || STATUS_LOOK.needs_review
+  return <StatusChip label={look.label} dot={look.color} bg={look.bg} ink={look.color} />
+}
+
+const EventTime = ({ event }: { event: AttendanceEvent }) => (
+  <Box>
+    <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#344054', whiteSpace: 'nowrap' }}>{eventWhen(event.event_time, event.timezone)}</Typography>
+    {event.original_event_time && (
+      <Typography sx={{ fontSize: 11.5, color: '#92400E' }} title={`First recorded at ${eventWhen(event.original_event_time, event.timezone)}`}>
+        corrected, was {eventClock12(event.original_event_time, event.timezone)}
+      </Typography>
+    )}
+  </Box>
+)
+
+// The employee's own note (why it was marked by hand, or a dispute), then HR's.
+const EventNotes = ({ event }: { event: AttendanceEvent }) => (
+  <Box sx={{ minWidth: 0 }}>
+    {event.employee_note && (
+      <Typography sx={{ fontSize: 13, color: '#1E1B4B', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+        <b>Employee:</b> {event.employee_note}
+      </Typography>
+    )}
+    {event.remark && (
+      <Typography sx={{ fontSize: 13, color: '#475569', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', mt: event.employee_note ? 0.5 : 0 }}>
+        <b>{event.employee_note ? 'HR / system:' : 'Note:'}</b> {event.remark}
+      </Typography>
+    )}
+    {!event.employee_note && !event.remark && <Typography sx={{ fontSize: 13, color: '#94A3B8' }}>-</Typography>}
+  </Box>
+)
+
+const EventEvidence = ({ event }: { event: AttendanceEvent }) => (
+  <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+      {event.image_url && (
+        <AttendancePhotoButton eventId={event.id}
+          label={`${event.user.full_name} · ${eventLabel(event)} · ${formatDateTime(event.event_time)}`} />
+      )}
+      {event.latitude != null && event.longitude != null && (
+        <Button size="small" href={`https://www.google.com/maps?q=${event.latitude},${event.longitude}`}
+          target="_blank" rel="noreferrer" sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0 }}
+          title={event.location_accuracy_m != null ? `Accurate to about ${Math.round(event.location_accuracy_m)} m` : undefined}>
+          Location
+        </Button>
+      )}
+      {typeof event.confidence === 'number' && (
+        <Typography component="span" sx={{ fontSize: 12, color: '#64748B' }} title="How closely the photo matched the enrolled face">
+          match {Math.round(event.confidence * 100)}%
+        </Typography>
+      )}
+    </Box>
+    {event.location_place && (
+      <Typography title={event.location_place}
+        sx={{ fontSize: 12, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {event.location_place}
+      </Typography>
+    )}
+    {event.latitude != null && event.longitude != null && (
+      <Typography sx={{
+        fontSize: 11.5, fontWeight: isRoughLocation(event.location_accuracy_m) ? 800 : 500,
+        color: isRoughLocation(event.location_accuracy_m) ? '#B45309' : '#64748B',
+      }}>
+        {accuracyLabel(event.location_accuracy_m)}{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
+      </Typography>
+    )}
+    {event.latitude == null && event.source !== 'admin' && (
+      <Typography sx={{ fontSize: 11.5, color: '#94A3B8' }}>
+        No location recorded{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
+      </Typography>
+    )}
+    {!event.image_url && event.latitude == null && typeof event.confidence !== 'number' && event.source === 'admin' && '-'}
+  </Box>
+)
+
+type ReviewHandler = (event: AttendanceEvent, status: 'verified' | 'rejected') => void
+
+const ReviewButtons = ({ event, onReview, large = false }: { event: AttendanceEvent; onReview: ReviewHandler; large?: boolean }) => (
+  <Box sx={large
+    ? { display: 'flex', gap: 1 }
+    : { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25, mt: -0.5 }}>
+    {event.verification_status !== 'verified' && (
+      <Button size="small" variant={large ? 'outlined' : 'text'} color="success" onClick={() => onReview(event, 'verified')}
+        sx={{ textTransform: 'none', fontWeight: 600, minHeight: large ? 44 : undefined, flex: large ? 1 : undefined }}>
+        Approve
+      </Button>
+    )}
+    {event.verification_status !== 'rejected' && (
+      <Button size="small" variant={large ? 'outlined' : 'text'} color="error" onClick={() => onReview(event, 'rejected')}
+        sx={{ textTransform: 'none', fontWeight: 600, minHeight: large ? 44 : undefined, flex: large ? 1 : undefined }}>
+        Reject
+      </Button>
+    )}
+  </Box>
+)
+
+const SOURCE_LABELS: Record<string, string> = { face: 'Face', manual: 'By hand', admin: 'By HR' }
+
+const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent[]; onReview?: ReviewHandler; loading?: boolean }) => {
+  const compact = useMediaQuery(COMPACT_LIST_QUERY)
+  if (loading) return <Box sx={{ p: 3, display: 'grid', placeItems: 'center' }}><CircularProgress size={24} aria-label="Loading" /></Box>
+  if (rows.length === 0) return <EmptyState title="No attendance events found" detail="Scans for this day show here as people check in." />
+
+  if (compact) {
+    return (
+      <RecordCardList ariaLabel="Attendance events">
+        {rows.map(event => (
+          <RecordCard
+            key={event.id}
+            recordKey={`attendance-event-${event.id}`}
+            label={`${event.user.full_name} · ${eventLabel(event)}`}
+            title={(
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{event.user.full_name}</Typography>
+                <EventChip event={event} />
+              </Box>
+            )}
+            lines={[
+              <EventTime key="time" event={event} />,
+              <Box key="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <VerificationChip event={event} />
+                <Typography sx={{ fontSize: 12.5, color: '#6B7280', fontWeight: 700 }}>
+                  {SOURCE_LABELS[event.source] || event.source}{event.facility?.name ? ` · ${event.facility.name}` : ''}
+                </Typography>
+              </Box>,
+              <EventNotes key="notes" event={event} />,
+              <EventEvidence key="evidence" event={event} />,
+              ...(onReview ? [<Box key="review" sx={{ mt: 0.5 }}><ReviewButtons event={event} onReview={onReview} large /></Box>] : []),
+            ]}
+          />
+        ))}
+      </RecordCardList>
+    )
+  }
+
+  return (
+    <TableContainer className="list-scroll-panel">
+      <Table stickyHeader sx={listTableSx}>
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ ...listHeadCellSx, width: '17%' }}>Employee</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, width: '19%' }}>Event</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, width: '14%' }}>Status</TableCell>
+            <TableCell sx={listHeadCellSx}>Notes</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, ...hideBelow('lg'), width: '18%' }}>Evidence</TableCell>
+            {onReview && <TableCell align="right" sx={{ ...listHeadCellSx, width: 104 }}>Review</TableCell>}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {rows.map((event) => (
             <ContextTableRow
               key={event.id}
               recordKey={`attendance-event-${event.id}`}
-              recordLabel={`${event.user.full_name} · ${EVENT_LABELS[event.event_type] || event.event_type}`}
+              recordLabel={`${event.user.full_name} · ${eventLabel(event)}`}
             >
-              <TableCell sx={{ fontWeight: 900, color: '#1E1B4B' }}>{event.user.full_name}</TableCell>
-              <TableCell><Chip label={EVENT_LABELS[event.event_type] || event.event_type} sx={{ bgcolor: colors.bg, color: colors.color, fontWeight: 900 }} /></TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                {eventWhen(event.event_time, event.timezone)}
-                {event.original_event_time && (
-                  <Typography sx={{ fontSize: 11, color: '#92400E' }} title={`First recorded at ${eventWhen(event.original_event_time, event.timezone)}`}>
-                    corrected, was {eventClock12(event.original_event_time, event.timezone)}
-                  </Typography>
-                )}
+              <TableCell sx={{ verticalAlign: 'top' }}>
+                <Typography noWrap title={event.user.full_name} sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14 }}>{event.user.full_name}</Typography>
+                <Typography noWrap title={event.facility?.name || ''} sx={{ fontSize: 12.5, color: '#6B7280' }}>{event.facility?.name || '-'}</Typography>
               </TableCell>
-              <TableCell>{event.facility?.name || '-'}</TableCell>
-              <TableCell sx={{ textTransform: 'capitalize' }}>{event.source}</TableCell>
-              <TableCell>
-                {(() => {
-                  const look = STATUS_LOOK[event.verification_status] || STATUS_LOOK.needs_review
-                  return <Chip size="small" label={look.label} sx={{ bgcolor: look.bg, color: look.color, fontWeight: 800 }} />
-                })()}
+              <TableCell sx={{ verticalAlign: 'top' }}>
+                <Box sx={{ display: 'grid', gap: 0.5 }}>
+                  <EventChip event={event} />
+                  <EventTime event={event} />
+                </Box>
               </TableCell>
-              <TableCell sx={{ maxWidth: 320 }}>
-                {/* The employee's own note (why it was marked by hand, or a dispute), then HR's. */}
-                {event.employee_note && (
-                  <Typography sx={{ fontSize: 13, color: '#1E1B4B', whiteSpace: 'pre-wrap' }}>
-                    <b>Employee:</b> {event.employee_note}
-                  </Typography>
-                )}
-                {event.remark && (
-                  <Typography sx={{ fontSize: 13, color: '#475569', whiteSpace: 'pre-wrap', mt: event.employee_note ? 0.5 : 0 }}>
-                    <b>{event.employee_note ? 'HR / system:' : 'Note:'}</b> {event.remark}
-                  </Typography>
-                )}
-                {!event.employee_note && !event.remark && '-'}
+              <TableCell sx={{ verticalAlign: 'top' }}>
+                <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
+                  <VerificationChip event={event} />
+                  <Typography sx={{ fontSize: 12.5, color: '#6B7280', fontWeight: 700 }}>{SOURCE_LABELS[event.source] || event.source}</Typography>
+                </Box>
               </TableCell>
-              <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                {event.image_url && (
-                  <AttendancePhotoButton eventId={event.id}
-                    label={`${event.user.full_name} · ${EVENT_LABELS[event.event_type] || event.event_type} · ${formatDateTime(event.event_time)}`} />
-                )}
-                {event.latitude != null && event.longitude != null && (
-                  <Button size="small" href={`https://www.google.com/maps?q=${event.latitude},${event.longitude}`}
-                    target="_blank" rel="noreferrer" sx={{ textTransform: 'none', fontWeight: 800, minWidth: 0 }}
-                    title={event.location_accuracy_m != null ? `Accurate to about ${Math.round(event.location_accuracy_m)} m` : undefined}>
-                    Location
-                  </Button>
-                )}
-                {event.location_place && (
-                  <Typography title={event.location_place}
-                    sx={{ fontSize: 12, color: '#475569', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {event.location_place}
-                  </Typography>
-                )}
-                {event.latitude != null && event.longitude != null && (
-                  <Typography sx={{
-                    fontSize: 11, fontWeight: isRoughLocation(event.location_accuracy_m) ? 800 : 500,
-                    color: isRoughLocation(event.location_accuracy_m) ? '#B45309' : '#64748B',
-                  }}>
-                    {accuracyLabel(event.location_accuracy_m)}{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
-                  </Typography>
-                )}
-                {event.latitude == null && event.source !== 'admin' && (
-                  <Typography sx={{ fontSize: 11, color: '#94A3B8' }}>
-                    No location recorded{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
-                  </Typography>
-                )}
-                {typeof event.confidence === 'number' && (
-                  <Typography component="span" sx={{ fontSize: 12, color: '#64748B', ml: 0.5 }} title="How closely the photo matched the enrolled face">
-                    match {Math.round(event.confidence * 100)}%
-                  </Typography>
-                )}
-                {!event.image_url && event.latitude == null && typeof event.confidence !== 'number' && event.source === 'admin' && '-'}
+              <TableCell sx={{ verticalAlign: 'top' }}>
+                <EventNotes event={event} />
+                {/* Without the Evidence column, the evidence sits under the notes. */}
+                <Box sx={{ display: { xs: 'block', lg: 'none' }, mt: 0.75 }}><EventEvidence event={event} /></Box>
               </TableCell>
+              <TableCell sx={{ ...hideBelow('lg'), verticalAlign: 'top' }}><EventEvidence event={event} /></TableCell>
               {onReview && (
-                <TableCell align="right" sx={STICKY_REVIEW_CELL}>
-                  {event.verification_status !== 'verified' && (
-                    <Button size="small" onClick={() => onReview(event, 'verified')} sx={{ textTransform: 'none', fontWeight: 800, color: '#047857' }}>
-                      Approve
-                    </Button>
-                  )}
-                  {event.verification_status !== 'rejected' && (
-                    <Button size="small" onClick={() => onReview(event, 'rejected')} sx={{ textTransform: 'none', fontWeight: 800, color: '#DC2626' }}>
-                      Reject
-                    </Button>
-                  )}
+                <TableCell align="right" sx={{ verticalAlign: 'top', px: '8px !important' }}>
+                  <ReviewButtons event={event} onReview={onReview} />
                 </TableCell>
               )}
             </ContextTableRow>
-          )
-        })}
-        {rows.length === 0 && <TableRow><TableCell colSpan={onReview ? 9 : 8}>No attendance events found</TableCell></TableRow>}
-      </TableBody>
-    </Table>
-  </TableContainer>
-)
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  )
+}
 
 export default Attendance

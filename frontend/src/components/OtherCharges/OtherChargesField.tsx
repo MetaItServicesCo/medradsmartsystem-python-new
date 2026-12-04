@@ -88,14 +88,14 @@ export const OtherChargesField = ({ lineLabel, charges, onChange, rental = false
             disabled={readOnly && !list.length}
             onClick={() => setOpen(true)}
             aria-label={list.length ? `Other charges for ${lineLabel}: ${list.length}, ${money(total)}` : `Add other charges for ${lineLabel}`}
-            sx={{ minWidth: 0, whiteSpace: 'nowrap', fontWeight: 800, borderRadius: '10px', textTransform: 'none' }}
+            sx={{ minWidth: 0, whiteSpace: 'nowrap', fontWeight: 600, borderRadius: '10px', textTransform: 'none' }}
           >
             {summary}
           </Button>
         </span>
       </Tooltip>
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B', pb: 0.5 }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B', pb: 0.5 }}>
           Other charges
           <Typography component="div" sx={{ fontSize: 13, color: '#64748B', fontWeight: 600 }}>{lineLabel}</Typography>
         </DialogTitle>
@@ -189,7 +189,7 @@ export const OtherChargesField = ({ lineLabel, charges, onChange, rental = false
                 startIcon={<AddIcon />}
                 disabled={draft.length >= MAX_OTHER_CHARGES}
                 onClick={() => setDraft(current => [...current, newOtherCharge(rental)])}
-                sx={{ fontWeight: 800, textTransform: 'none' }}
+                sx={{ fontWeight: 600, textTransform: 'none' }}
               >
                 Add other charge
               </Button>
@@ -199,13 +199,13 @@ export const OtherChargesField = ({ lineLabel, charges, onChange, rental = false
             </Box>
           )}
           {tried && problem && <Alert severity="error" sx={{ borderRadius: '12px' }}>{problem}</Alert>}
-          <Typography sx={{ textAlign: 'right', fontWeight: 900, color: '#1E1B4B' }}>
+          <Typography sx={{ textAlign: 'right', fontWeight: 600, color: '#1E1B4B' }}>
             Total {money(otherChargesTotal(draft).total)}
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5 }}>
-          <Button onClick={() => setOpen(false)} sx={{ fontWeight: 800 }}>{readOnly ? 'Close' : 'Cancel'}</Button>
-          {!readOnly && <Button variant="contained" onClick={save} sx={{ fontWeight: 800, borderRadius: '12px' }}>Save charges</Button>}
+          <Button onClick={() => setOpen(false)} sx={{ fontWeight: 600 }}>{readOnly ? 'Close' : 'Cancel'}</Button>
+          {!readOnly && <Button variant="contained" onClick={save} sx={{ fontWeight: 600, borderRadius: '12px' }}>Save charges</Button>}
         </DialogActions>
       </Dialog>
     </>

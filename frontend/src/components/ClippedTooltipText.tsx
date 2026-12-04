@@ -68,7 +68,7 @@ const ClippedTooltipText = ({
         cursor: clickable ? 'pointer' : undefined,
         transition: clickable ? 'all 0.15s ease' : undefined,
         '&:hover .MuiTypography-root': clickable ? {
-          color: '#7C3AED',
+          color: '#6550BD',
           textDecoration: 'underline',
           textUnderlineOffset: '3px',
         } : undefined,
@@ -82,8 +82,8 @@ const ClippedTooltipText = ({
           display: 'flex',
           alignItems: 'center',
           '&:hover': clickable ? {
-            borderColor: '#A78BFA',
-            bgcolor: '#F5F3FF',
+            borderColor: '#8B7AD6',
+            bgcolor: '#F7F6FC',
           } : undefined,
         } : {}),
         ...sx,

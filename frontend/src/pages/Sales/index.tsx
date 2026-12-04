@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import SalesHeaderIcon from '@mui/icons-material/PointOfSaleOutlined'
 import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -116,15 +118,15 @@ const SALES_COMPLETED_HISTORY_SEARCH_FIELDS = [
   ...SALES_ORDER_SEARCH_FIELDS,
   { value: 'activity', label: 'Activity / user' },
 ]
-const SYSTEM_GRADIENT = 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)'
-const SYSTEM_PANEL_BORDER = '#E9D5FF'
+const SYSTEM_GRADIENT = '#6550BD'
+const SYSTEM_PANEL_BORDER = '#E4E0F5'
 const SYSTEM_PANEL_BG = '#F8FAFF'
 const ACTION_MENU_PAPER = {
   mt: 1,
   minWidth: 260,
   borderRadius: '18px',
-  border: '1px solid #E9D5FF',
-  boxShadow: '0 22px 55px rgba(49,46,129,0.18)',
+  border: '1px solid #E4E0F5',
+  boxShadow: '0 22px 55px rgba(16,24,40,0.18)',
   overflow: 'hidden',
   '& .MuiList-root': { p: 0.8 },
 }
@@ -133,9 +135,9 @@ const ACTION_MENU_ITEM = {
   my: 0.3,
   gap: 1,
   borderRadius: '12px',
-  fontWeight: 900,
+  fontWeight: 600,
   color: '#312E81',
-  '&:hover': { bgcolor: '#F5F3FF', color: '#6D28D9' },
+  '&:hover': { bgcolor: '#F7F6FC', color: '#4E3D9E' },
   '&.Mui-disabled': { opacity: 0.45 },
 }
 const ACTION_MENU_DANGER = {
@@ -159,8 +161,8 @@ const SALES_LIST_TABLE_SX = {
     py: 1.05,
     color: '#64748B',
     fontSize: 11.5,
-    fontWeight: 900,
-    textTransform: 'uppercase',
+    fontWeight: 600,
+    textTransform: 'none',
   },
 }
 
@@ -171,7 +173,7 @@ const SALES_PAGINATION_SX = {
     px: { xs: 0.5, sm: 1 },
   },
   '& .MuiTablePagination-selectLabel': { display: { xs: 'none', sm: 'block' } },
-  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 750, color: '#64748B' },
+  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 600, color: '#64748B' },
 }
 
 const SALES_ACTION_BUTTON_SX = {
@@ -180,14 +182,14 @@ const SALES_ACTION_BUTTON_SX = {
   borderRadius: '10px',
   bgcolor: '#F3F4F6',
   color: '#4F46E5',
-  '&:hover': { bgcolor: '#EDE9FE' },
+  '&:hover': { bgcolor: '#F2F0FA' },
 }
 
 const statusChip = (value: string) => {
   const map: Record<string, { bg: string; color: string }> = {
     draft: { bg: '#F3F4F6', color: '#4B5563' },
     sent: { bg: '#DBEAFE', color: '#1D4ED8' },
-    viewed: { bg: '#EDE9FE', color: '#6D28D9' },
+    viewed: { bg: '#F2F0FA', color: '#4E3D9E' },
     changes_requested: { bg: '#FFEDD5', color: '#C2410C' },
     declined: { bg: '#FEE2E2', color: '#DC2626' },
     accepted: { bg: '#D1FAE5', color: '#047857' },
@@ -243,8 +245,8 @@ const SalesStatusChip = ({ value, label }: { value: string; label?: string }) =>
         color: colors.color,
         borderRadius: '8px',
         fontSize: 11,
-        fontWeight: 900,
-        textTransform: 'uppercase',
+        fontWeight: 600,
+        textTransform: 'none',
         '& .MuiChip-label': { px: 1.05, overflow: 'hidden', textOverflow: 'ellipsis' },
       }}
     />
@@ -1415,7 +1417,7 @@ const Sales = () => {
         minWidth: 0,
         borderRadius: '16px',
         border: tab === targetTab ? `2px solid ${color}` : '1px solid #EEF0F6',
-        boxShadow: tab === targetTab ? `0 18px 40px ${color}24` : '0 14px 34px rgba(49,46,129,0.07)',
+        boxShadow: tab === targetTab ? `0 18px 40px ${color}24` : '0 14px 34px rgba(16,24,40,0.07)',
         cursor: 'pointer',
         transform: tab === targetTab ? 'translateY(-2px)' : 'none',
         transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
@@ -1426,8 +1428,8 @@ const Sales = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.1, minWidth: 0 }}>
         <Avatar sx={{ width: 40, height: 40, bgcolor: `${color}18`, color, borderRadius: '12px', flexShrink: 0 }}>{icon}</Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap title={label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-          <Typography noWrap title={String(value)} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 900, lineHeight: 1.2 }}>{value}</Typography>
+          <Typography noWrap title={label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+          <Typography noWrap title={String(value)} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>
         </Box>
       </Box>
     </Card>
@@ -1649,15 +1651,15 @@ const Sales = () => {
                 id={`sales-quotation-${item.id}`}
                 hover
                 sx={highlighted ? {
-                  bgcolor: '#F5F3FF',
-                  outline: '2px solid #7C3AED',
+                  bgcolor: '#F7F6FC',
+                  outline: '2px solid #6550BD',
                   outlineOffset: '-2px',
-                  '& td': { borderTop: '1px solid #DDD6FE', borderBottom: '1px solid #DDD6FE' },
+                  '& td': { borderTop: '1px solid #E4E0F5', borderBottom: '1px solid #E4E0F5' },
                 } : undefined}
               >
-                <TableCell><ClippedTooltipText value={item.id} monospace fontWeight={800} /></TableCell>
-                <TableCell><ClippedTooltipText value={item.work_order} monospace color="#1E40AF" fontWeight={900} onClick={() => setViewQuotation(item)} /></TableCell>
-                <TableCell><ClippedTooltipText value={item.facility_name || item.customer_name} fontWeight={800} onClick={item.facility_name ? () => navigate(`/facilities?search=${encodeURIComponent(item.facility_name!)}`) : undefined} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.id} monospace fontWeight={600} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.work_order} monospace color="#1E40AF" fontWeight={600} onClick={() => setViewQuotation(item)} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.facility_name || item.customer_name} fontWeight={600} onClick={item.facility_name ? () => navigate(`/facilities?search=${encodeURIComponent(item.facility_name!)}`) : undefined} /></TableCell>
                 <TableCell><ClippedTooltipText value={item.quotation_type.replace(/_/g, ' ')} /></TableCell>
                 <TableCell><ClippedTooltipText value={item.created_by_name || '-'} /></TableCell>
                 <TableCell>{formatDate(item.requested_date)}</TableCell>
@@ -1692,10 +1694,10 @@ const Sales = () => {
                   {item.status === 'in_progress' && (
                     <Box sx={{ mt: 0.75, maxWidth: 128 }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.35 }}>
-                        <Typography sx={{ color: '#64748B', fontSize: 10, fontWeight: 800 }}>Payment</Typography>
-                        <Typography sx={{ color: '#1E1B4B', fontSize: 10, fontWeight: 900 }}>{quotationPaymentPercent(item)}%</Typography>
+                        <Typography sx={{ color: '#64748B', fontSize: 10, fontWeight: 600 }}>Payment</Typography>
+                        <Typography sx={{ color: '#1E1B4B', fontSize: 10, fontWeight: 600 }}>{quotationPaymentPercent(item)}%</Typography>
                       </Box>
-                      <LinearProgress variant="determinate" value={quotationPaymentPercent(item)} sx={{ height: 6, borderRadius: 6, bgcolor: '#EEF2FF', '& .MuiLinearProgress-bar': { borderRadius: 6, bgcolor: '#7C3AED' } }} />
+                      <LinearProgress variant="determinate" value={quotationPaymentPercent(item)} sx={{ height: 6, borderRadius: 6, bgcolor: '#EEF2FF', '& .MuiLinearProgress-bar': { borderRadius: 6, bgcolor: '#6550BD' } }} />
                     </Box>
                   )}
                 </TableCell>
@@ -1757,17 +1759,17 @@ const Sales = () => {
                 id={`sales-invoice-${invoice.id}`}
                 hover
                 sx={highlighted ? {
-                  bgcolor: '#F5F3FF',
-                  outline: '2px solid #7C3AED',
+                  bgcolor: '#F7F6FC',
+                  outline: '2px solid #6550BD',
                   outlineOffset: '-2px',
-                  '& td': { borderTop: '1px solid #DDD6FE', borderBottom: '1px solid #DDD6FE' },
+                  '& td': { borderTop: '1px solid #E4E0F5', borderBottom: '1px solid #E4E0F5' },
                 } : undefined}
               >
-                <TableCell><ClippedTooltipText value={invoice.invoice_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInvoiceDocument(invoice)} /></TableCell>
-                <TableCell><ClippedTooltipText value={invoice.work_order || '-'} monospace fontWeight={800} onClick={() => openLinkedQuotation(invoice.sales_quotation_id)} /></TableCell>
-                <TableCell><ClippedTooltipText value={invoice.customer_name} fontWeight={800} /></TableCell>
+                <TableCell><ClippedTooltipText value={invoice.invoice_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInvoiceDocument(invoice)} /></TableCell>
+                <TableCell><ClippedTooltipText value={invoice.work_order || '-'} monospace fontWeight={600} onClick={() => openLinkedQuotation(invoice.sales_quotation_id)} /></TableCell>
+                <TableCell><ClippedTooltipText value={invoice.customer_name} fontWeight={600} /></TableCell>
                 <TableCell><ClippedTooltipText value={invoice.facility_name || '-'} onClick={invoice.facility_name ? () => navigate(`/facilities?search=${encodeURIComponent(invoice.facility_name!)}`) : undefined} /></TableCell>
-                <TableCell sx={{ color: '#059669', fontWeight: 900 }}>{money(invoice.total_amount)}</TableCell>
+                <TableCell sx={{ color: '#059669', fontWeight: 600 }}>{money(invoice.total_amount)}</TableCell>
                 <TableCell>{money(invoice.net_paid ?? invoice.amount_paid)}</TableCell>
                 <TableCell>
                   <SalesStatusChip value={invoice.refund_status !== 'none' ? invoice.refund_status : invoice.status} />
@@ -1852,37 +1854,36 @@ const Sales = () => {
 
   return (
     <Box className="page-enter" sx={{ width: '100%', maxWidth: 'none', mx: 'auto' }}>
-      <Card sx={{ p: { xs: 2, md: 2.5 }, mb: 2.5, borderRadius: '22px', border: '1px solid #E9D5FF', background: 'linear-gradient(135deg, #F8FAFF 0%, #F5F3FF 100%)', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Box>
-            <Typography variant="h4" sx={{ color: '#1E1B4B', fontWeight: 900 }}>Sales Module</Typography>
-            <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>Create quotations from inventory parts marked for Sales, convert them to invoices, and track progress through completion.</Typography>
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'flex-end', ml: 'auto' }}>
-            <Button startIcon={<AddIcon />} variant="contained" onClick={() => openCreate(tab === 1 ? 'invoice' : 'quotation')} sx={{ borderRadius: '14px', px: 3, py: 1.4, textTransform: 'none', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}>
+      <PageHeader
+        title="Sales"
+        subtitle="Quotations from inventory parts marked for Sales, converted to invoices and followed through to completion"
+        icon={<SalesHeaderIcon />}
+        actions={(
+          <>
+            <Button startIcon={<AddIcon />} variant="contained" onClick={() => openCreate(tab === 1 ? 'invoice' : 'quotation')} sx={{ minHeight: 44, px: 2.5 }}>
               {tab === 1 ? 'New Invoice' : 'New Quotation'}
             </Button>
             {/* Same shape as the button beside it. Lease to Own is its own page;
                 shown to the roles that may create Sales quotations, the only
                 ones its API accepts. */}
             {canConfigureDefaults && (
-              <Button startIcon={<HandshakeIcon />} variant="contained" onClick={() => navigate('/sales/lease-to-own')} sx={{ borderRadius: '14px', px: 3, py: 1.4, textTransform: 'none', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}>
+              <Button startIcon={<HandshakeIcon />} variant="outlined" onClick={() => navigate('/sales/lease-to-own')} sx={{ minHeight: 44, px: 2.5 }}>
                 Lease to Own
               </Button>
             )}
-          </Box>
-        </Box>
-      </Card>
+          </>
+        )}
+      />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' }, gap: { xs: 1.25, md: 1.75 }, mb: 2.5 }}>
         {renderKpi('Quotations', stats.quotations, <AssignmentIcon />, '#4F46E5', 0)}
         {renderKpi('Invoices', stats.invoices, <ReceiptLongIcon />, '#2563EB', 1)}
         {renderKpi('In Progress', stats.inProgress, <ShoppingCartIcon />, '#F59E0B', 2)}
         {renderKpi('Completed', stats.completed, <CheckCircleIcon />, '#059669', 3)}
-        {renderKpi('History', stats.history, <HistoryIcon />, '#7C3AED', 3)}
+        {renderKpi('History', stats.history, <HistoryIcon />, '#6550BD', 3)}
       </Box>
 
-      <Card sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid #EEF0F6', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
+      <Card sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid #EEF0F6', boxShadow: '0 18px 45px rgba(16,24,40,0.08)' }}>
         <Tabs value={tab} onChange={(_, value) => handleTabChange(value)} variant="scrollable" scrollButtons={false} sx={{ px: 2, borderBottom: '1px solid #EEF0F6' }}>
           <Tab icon={<AssignmentIcon />} iconPosition="start" label="Quotations" />
           <Tab icon={<ReceiptLongIcon />} iconPosition="start" label="Invoice" />
@@ -1894,14 +1895,14 @@ const Sales = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Quotation Parts List</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Quotation Parts List</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>{summary?.parts ?? 0} sales part{(summary?.parts ?? 0) === 1 ? '' : 's'} available from inventory.</Typography>
               </Box>
               {renderSearchControl('Search quotations')}
             </Box>
             <Box sx={{ p: { xs: 1.25, md: 2 } }}>
-              <Box sx={{ display: 'flex', gap: 2, mb: 2, color: '#2434B6', fontWeight: 900, flexWrap: 'wrap' }}>
-                {['None', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map(letter => <Typography key={letter} sx={{ fontWeight: 900, fontSize: 14 }}>{letter}</Typography>)}
+              <Box sx={{ display: 'flex', gap: 2, mb: 2, color: '#2434B6', fontWeight: 600, flexWrap: 'wrap' }}>
+                {['None', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')].map(letter => <Typography key={letter} sx={{ fontWeight: 600, fontSize: 14 }}>{letter}</Typography>)}
               </Box>
               {renderQuotationTable(pendingQuotations, 'No pending sales quotations found.')}
               {renderPagination(quotationsQ.data?.total || 0, quotationsPage, setQuotationsPage)}
@@ -1912,7 +1913,7 @@ const Sales = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Sales Invoices</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Sales Invoices</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Search by invoice, customer, facility, quotation, status, amount, or date.</Typography>
               </Box>
               {renderSearchControl('Search invoices')}
@@ -1926,17 +1927,17 @@ const Sales = () => {
             <Card sx={{ p: 2.5, mb: 2, borderRadius: '18px', border: '1px solid #EEF0F6', bgcolor: '#F8FAFF' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', mb: 1 }}>
                 <Box>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Total Sale In Progress</Typography>
-                  <Typography sx={{ color: '#1E1B4B', fontSize: 30, fontWeight: 900 }}>{money(inProgressTotal)}</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Total Sale In Progress</Typography>
+                  <Typography sx={{ color: '#1E1B4B', fontSize: 30, fontWeight: 600 }}>{money(inProgressTotal)}</Typography>
                 </Box>
                 <Box sx={{ textAlign: { xs: 'left', md: 'right' } }}>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Payment Collected</Typography>
-                  <Typography sx={{ color: '#059669', fontSize: 24, fontWeight: 900 }}>{money(inProgressPaid)}</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Payment Collected</Typography>
+                  <Typography sx={{ color: '#059669', fontSize: 24, fontWeight: 600 }}>{money(inProgressPaid)}</Typography>
                 </Box>
                 {renderSearchControl('Search in-progress sales')}
               </Box>
-              <LinearProgress variant="determinate" value={inProgressPaymentPercent} sx={{ height: 10, borderRadius: 10, bgcolor: '#E0E7FF', '& .MuiLinearProgress-bar': { borderRadius: 10, bgcolor: '#7C3AED' } }} />
-              <Typography sx={{ mt: 1, color: '#6B7280', fontWeight: 800, fontSize: 12 }}>{inProgressPaymentPercent}% collected across active sales.</Typography>
+              <LinearProgress variant="determinate" value={inProgressPaymentPercent} sx={{ height: 10, borderRadius: 10, bgcolor: '#E0E7FF', '& .MuiLinearProgress-bar': { borderRadius: 10, bgcolor: '#6550BD' } }} />
+              <Typography sx={{ mt: 1, color: '#6B7280', fontWeight: 600, fontSize: 12 }}>{inProgressPaymentPercent}% collected across active sales.</Typography>
             </Card>
               {renderQuotationTable(inProgressQuotations, 'No sales orders in progress.')}
               {renderPagination(inProgressQ.data?.total || 0, inProgressPage, setInProgressPage)}
@@ -1947,8 +1948,8 @@ const Sales = () => {
             <Card sx={{ p: 2.5, mb: 2, borderRadius: '18px', border: '1px solid #EEF0F6', bgcolor: '#F7FEF9' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Box>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Total Completed Sales</Typography>
-                  <Typography sx={{ color: '#059669', fontSize: 30, fontWeight: 900 }}>{money(completedTotal)}</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Total Completed Sales</Typography>
+                  <Typography sx={{ color: '#059669', fontSize: 30, fontWeight: 600 }}>{money(completedTotal)}</Typography>
                 </Box>
                 {renderSearchControl('Search completed sales')}
               </Box>
@@ -1957,7 +1958,7 @@ const Sales = () => {
                   <Chip
                     key={method}
                     label={`${paymentMethodLabel(method)}: ${summary?.completed_payment_methods?.[method] || 0}`}
-                    sx={{ fontWeight: 900, bgcolor: '#ECFDF5', color: '#047857' }}
+                    sx={{ fontWeight: 600, bgcolor: '#ECFDF5', color: '#047857' }}
                   />
                 ))}
               </Box>
@@ -1970,10 +1971,10 @@ const Sales = () => {
           <Box>
           <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
             <Box>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Sales History</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Sales History</Typography>
               <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Search by work order, quotation, customer, facility, activity, user, or date.</Typography>
             </Box>
-            <Typography sx={{ color: '#7C3AED', fontWeight: 800, fontSize: 13 }}>
+            <Typography sx={{ color: '#6550BD', fontWeight: 600, fontSize: 13 }}>
               Uses the Completed &amp; History filters above
             </Typography>
           </Box>
@@ -2003,11 +2004,11 @@ const Sales = () => {
                     hover
                   >
                     <TableCell>{formatDate(item.at)}</TableCell>
-                    <TableCell><ClippedTooltipText value={item.work_order} monospace fontWeight={900} onClick={() => openLinkedQuotation(item.quotation_id)} /></TableCell>
-                    <TableCell><ClippedTooltipText value={item.quotation_number} monospace color="#7161D8" fontWeight={900} onClick={() => openLinkedQuotation(item.quotation_id)} /></TableCell>
+                    <TableCell><ClippedTooltipText value={item.work_order} monospace fontWeight={600} onClick={() => openLinkedQuotation(item.quotation_id)} /></TableCell>
+                    <TableCell><ClippedTooltipText value={item.quotation_number} monospace color="#6550BD" fontWeight={600} onClick={() => openLinkedQuotation(item.quotation_id)} /></TableCell>
                     <TableCell><ClippedTooltipText value={item.customer_name} /></TableCell>
                     <TableCell><ClippedTooltipText value={item.facility_name || '-'} onClick={item.facility_name ? () => navigate(`/facilities?search=${encodeURIComponent(item.facility_name!)}`) : undefined} /></TableCell>
-                    <TableCell><ClippedTooltipText value={item.action.replace(/_/g, ' ')} fontWeight={800} /></TableCell>
+                    <TableCell><ClippedTooltipText value={item.action.replace(/_/g, ' ')} fontWeight={600} /></TableCell>
                     <TableCell><ClippedTooltipText value={item.by} /></TableCell>
                   </ContextTableRow>
                 ))}
@@ -2230,7 +2231,7 @@ const Sales = () => {
         ledgerTransactions={quotationLedgerTransactions(printQuotation)}
         moduleLabel="Sales"
         primaryDocumentLabel={printQuotation?.converted_invoice_id ? 'Invoice' : 'Quotation'}
-        accent="#7C3AED"
+        accent="#6550BD"
         acceptance={printQuotation?.acceptance || null}
       />
 
@@ -2277,11 +2278,11 @@ const Sales = () => {
         lineItems={invoiceLineItems(printInvoice)}
         ledgerTransactions={invoiceLedgerTransactions(printInvoice)}
         moduleLabel="Sales"
-        accent="#7C3AED"
+        accent="#6550BD"
       />
 
       <Dialog open={quotationDialog} onClose={() => setQuotationDialog(false)} maxWidth="xl" fullWidth fullScreen={fullScreenDialog} PaperProps={{ sx: { borderRadius: fullScreenDialog ? 0 : '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {editingQuotation
             ? `Edit Sales ${salesDocumentMode === 'invoice' ? 'Invoice' : 'Quotation'}`
             : salesDocumentMode === 'invoice' ? 'Create Sales Invoice' : 'Create Sales Quotation'}
@@ -2298,7 +2299,7 @@ const Sales = () => {
               </Box>
             ) : null
           })()}
-          <Typography sx={{ color: '#1E1B4B', fontWeight: 900, mb: 1.5 }}>
+          <Typography sx={{ color: '#1E1B4B', fontWeight: 600, mb: 1.5 }}>
             Customer &amp; {salesDocumentMode === 'invoice' ? 'Invoice' : 'Quotation'} Details
           </Typography>
           <Box sx={{
@@ -2346,11 +2347,11 @@ const Sales = () => {
                   }))}
                   renderOption={(props, option) => (
                     <li {...props}>
-                      <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#EDE9FE', color: '#6D28D9', fontSize: 13, fontWeight: 800 }}>
+                      <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#F2F0FA', color: '#4E3D9E', fontSize: 13, fontWeight: 600 }}>
                         {(option.full_name || option.email).slice(0, 1).toUpperCase()}
                       </Avatar>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ color: '#1E1B4B', fontWeight: 750, lineHeight: 1.2 }}>{option.full_name}</Typography>
+                        <Typography sx={{ color: '#1E1B4B', fontWeight: 600, lineHeight: 1.2 }}>{option.full_name}</Typography>
                         <Typography sx={{ color: '#64748B', fontSize: 12 }}>{option.email}</Typography>
                       </Box>
                     </li>
@@ -2390,11 +2391,11 @@ const Sales = () => {
                   })}
                   renderOption={(props, option) => (
                     <li {...props}>
-                      <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#EDE9FE', color: '#6D28D9', fontSize: 13, fontWeight: 800 }}>
+                      <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#F2F0FA', color: '#4E3D9E', fontSize: 13, fontWeight: 600 }}>
                         {(option.name || option.email).slice(0, 1).toUpperCase()}
                       </Avatar>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ color: '#1E1B4B', fontWeight: 750, lineHeight: 1.2 }}>{option.name}</Typography>
+                        <Typography sx={{ color: '#1E1B4B', fontWeight: 600, lineHeight: 1.2 }}>{option.name}</Typography>
                         <Typography sx={{ color: '#64748B', fontSize: 12 }}>{option.email}</Typography>
                       </Box>
                     </li>
@@ -2409,7 +2410,7 @@ const Sales = () => {
                         {...tagProps}
                         avatar={<Avatar>{(recipient.name || recipient.email).slice(0, 1).toUpperCase()}</Avatar>}
                         label={`${recipient.name} · ${recipient.email}`}
-                        sx={{ maxWidth: 320, bgcolor: '#F3E8FF', color: '#5B21B6', fontWeight: 700 }}
+                        sx={{ maxWidth: 320, bgcolor: '#F3E8FF', color: '#4E3D9E', fontWeight: 700 }}
                       />
                     )
                   })}
@@ -2454,7 +2455,7 @@ const Sales = () => {
                         {...tagProps}
                         avatar={<Avatar>{recipient.email.slice(0, 1).toUpperCase()}</Avatar>}
                         label={recipient.email}
-                        sx={{ maxWidth: 320, bgcolor: '#EDE9FE', color: '#5B21B6', fontWeight: 700 }}
+                        sx={{ maxWidth: 320, bgcolor: '#F2F0FA', color: '#4E3D9E', fontWeight: 700 }}
                       />
                     )
                   })}
@@ -2504,7 +2505,7 @@ const Sales = () => {
           <Divider sx={{ my: 3 }} />
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1.25, mb: 1.5 }}>
             <Box>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Sales Parts</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Sales Parts</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13 }}>Select a part, complete its pricing and fees, then add it to the document.</Typography>
             </Box>
             <Button
@@ -2512,7 +2513,7 @@ const Sales = () => {
               variant="contained"
               onClick={addLineItem}
               disabled={!selectedPart || selectedPartQty < 1 || selectedPartQty > selectedPartRemaining}
-              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900, minHeight: 42, px: 2.5, whiteSpace: 'nowrap', alignSelf: { xs: 'stretch', sm: 'center' } }}
+              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, minHeight: 42, px: 2.5, whiteSpace: 'nowrap', alignSelf: { xs: 'stretch', sm: 'center' } }}
             >
               Add Part
             </Button>
@@ -2537,8 +2538,8 @@ const Sales = () => {
                 fetchParts={fetchSalesParts}
                 queryKey="sales-parts-picker"
                 icon={<Inventory2Icon fontSize="small" />}
-                avatarBg="#F5F3FF"
-                avatarColor="#7C3AED"
+                avatarBg="#F7F6FC"
+                avatarColor="#6550BD"
                 getOptionDisabled={part => {
                   const alreadyAdded = quotationForm.items.reduce(
                     (total, item) => total + (
@@ -2591,11 +2592,11 @@ const Sales = () => {
                 p: 1.5,
                 mb: 2,
                 borderRadius: '14px',
-                borderColor: selectedPart.quantity_reserved > 0 ? '#FCA5A5' : '#DDD6FE',
-                bgcolor: selectedPart.quantity_reserved > 0 ? '#FFF7F7' : '#FAF8FF',
+                borderColor: selectedPart.quantity_reserved > 0 ? '#FCA5A5' : '#E4E0F5',
+                bgcolor: selectedPart.quantity_reserved > 0 ? '#FFF7F7' : '#F7F6FC',
               }}
             >
-              <Typography sx={{ color: '#312E81', fontWeight: 900, mb: 1 }}>
+              <Typography sx={{ color: '#312E81', fontWeight: 600, mb: 1 }}>
                 Stock position for {selectedPart.part_number}
               </Typography>
               <Box sx={{ display: 'flex', gap: 0.8, flexWrap: 'wrap' }}>
@@ -2620,7 +2621,7 @@ const Sales = () => {
               </Box>
               {selectedPart.stock_commitments.length > 0 && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap', mt: 1 }}>
-                  <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 800 }}>
+                  <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 600 }}>
                     Related:
                   </Typography>
                   {selectedPart.stock_commitments.map(commitment => (
@@ -2636,7 +2637,7 @@ const Sales = () => {
                       }
                       color={commitment.invoice_id ? 'error' : 'warning'}
                       variant="outlined"
-                      sx={{ fontWeight: 850 }}
+                      sx={{ fontWeight: 600 }}
                     />
                   ))}
                 </Box>
@@ -2645,7 +2646,7 @@ const Sales = () => {
           )}
 
           {quotationStockIssues.length > 0 && (
-            <Alert severity="error" sx={{ mb: 2, borderRadius: '14px', fontWeight: 800 }}>
+            <Alert severity="error" sx={{ mb: 2, borderRadius: '14px', fontWeight: 600 }}>
               {quotationStockIssues[0].message}
             </Alert>
           )}
@@ -2654,20 +2655,20 @@ const Sales = () => {
             <Table size="small" stickyHeader sx={{ minWidth: 920 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#F9FAFB' }}>
-                  <TableCell sx={{ fontWeight: 900 }}>Image</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Type</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Item Number</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Item Description</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Amount</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Quantity</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Shipping & Packing</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Delivery & Setup</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Labor</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Total</TableCell>
-                  {quotationForm.quotation_type !== 'standard' && <TableCell sx={{ fontWeight: 900 }}>Default</TableCell>}
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Actions</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Image</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Item Number</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Item Description</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Amount</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Quantity</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Shipping & Packing</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Delivery & Setup</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Labor</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Others</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Condition</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Total</TableCell>
+                  {quotationForm.quotation_type !== 'standard' && <TableCell sx={{ fontWeight: 600 }}>Default</TableCell>}
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -2700,12 +2701,12 @@ const Sales = () => {
                   return (
                     <TableRow key={`${item.part_id}-${index}`}>
                       <TableCell>
-                        <Avatar src={resolveUploadUrl(itemImage)} variant="rounded" sx={{ width: 42, height: 42, bgcolor: '#F5F3FF', color: '#7C3AED', borderRadius: '10px' }}>
+                        <Avatar src={resolveUploadUrl(itemImage)} variant="rounded" sx={{ width: 42, height: 42, bgcolor: '#F7F6FC', color: '#6550BD', borderRadius: '10px' }}>
                           <Inventory2Icon fontSize="small" />
                         </Avatar>
                       </TableCell>
                       <TableCell><Chip size="small" label={itemLabel} color={item.item_kind === 'refund' ? 'error' : item.item_kind === 'trade_in' ? 'warning' : 'primary'} /></TableCell>
-                      <TableCell><ClippedTooltipText value={itemNumber} monospace fontWeight={900} onClick={item.item_kind === 'product' ? () => openSalesPartInfo(part, item) : undefined} /></TableCell>
+                      <TableCell><ClippedTooltipText value={itemNumber} monospace fontWeight={600} onClick={item.item_kind === 'product' ? () => openSalesPartInfo(part, item) : undefined} /></TableCell>
                       <TableCell>
                         {item.item_kind !== 'product'
                           ? <TextField size="small" value={item.description || ''} onChange={e => setQuotationForm(prev => ({
@@ -2755,7 +2756,7 @@ const Sales = () => {
                         ) : <Typography sx={{ color: '#94A3B8' }}>—</Typography>}
                       </TableCell>
                       <TableCell>{item.condition || 'New'}</TableCell>
-                      <TableCell sx={{ color: '#059669', fontWeight: 900 }}>{money(lineTotal(item))}</TableCell>
+                      <TableCell sx={{ color: '#059669', fontWeight: 600 }}>{money(lineTotal(item))}</TableCell>
                       {quotationForm.quotation_type !== 'standard' && (
                         <TableCell>
                           {item.item_kind !== 'product' ? (
@@ -2791,11 +2792,11 @@ const Sales = () => {
           <Card sx={{ p: 2, mt: 2, mb: 0, borderRadius: '16px', bgcolor: '#FFF7ED', border: '1px solid #FED7AA' }}>
             <FormControlLabel
               control={<Checkbox checked={tradeInEnabled} onChange={event => setTradeInEnabled(event.target.checked)} />}
-              label={<Typography sx={{ fontWeight: 900, color: '#9A3412' }}>Add Trade-In</Typography>}
+              label={<Typography sx={{ fontWeight: 600, color: '#9A3412' }}>Add Trade-In</Typography>}
             />
             {tradeInEnabled && (
               <Box sx={{ mt: 1.5, display: 'grid', gap: 2 }}>
-                <Typography sx={{ color: '#9A3412', fontSize: 13, fontWeight: 800 }}>
+                <Typography sx={{ color: '#9A3412', fontSize: 13, fontWeight: 600 }}>
                   Register the incoming part now. It will enter global Parts Inventory only after this invoice is fully paid.
                 </Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
@@ -2818,7 +2819,7 @@ const Sales = () => {
                   <TextField label="Inventory Location" value={tradeInPart.location || ''} onChange={e => setTradeInPart(prev => ({ ...prev, location: e.target.value }))} />
                 </Box>
 
-                <Typography sx={{ fontWeight: 900, color: '#7C2D12' }}>Source / Contact</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#7C2D12' }}>Source / Contact</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
                   <TextField label="Company" value={tradeInPart.supplier_name || ''} onChange={e => setTradeInPart(prev => ({ ...prev, supplier_name: e.target.value }))} />
                   <TextField label="Phone" value={tradeInPart.supplier_phone || ''} onChange={e => setTradeInPart(prev => ({ ...prev, supplier_phone: formatUSPhoneInput(e.target.value) }))} />
@@ -2827,7 +2828,7 @@ const Sales = () => {
                   <TextField label="Email" type="email" value={tradeInPart.supplier_email || ''} onChange={e => setTradeInPart(prev => ({ ...prev, supplier_email: e.target.value }))} />
                 </Box>
 
-                <Typography sx={{ fontWeight: 900, color: '#7C2D12' }}>Acquired From (Optional)</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#7C2D12' }}>Acquired From (Optional)</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: 1.5 }}>
                   <TextField label="Vendor Name" value={tradeInPart.vendor_name || ''} onChange={e => setTradeInPart(prev => ({ ...prev, vendor_name: e.target.value }))} />
                   <TextField label="Purchase Location" value={tradeInPart.purchase_location || ''} onChange={e => setTradeInPart(prev => ({ ...prev, purchase_location: e.target.value }))} />
@@ -2837,7 +2838,7 @@ const Sales = () => {
                 </Box>
 
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-                  <Button component="label" variant="outlined" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+                  <Button component="label" variant="outlined" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
                     Choose Part Image
                     <input hidden type="file" accept="image/*" onChange={event => handleTradeInImage(event.target.files?.[0])} />
                   </Button>
@@ -2846,7 +2847,7 @@ const Sales = () => {
                       <Inventory2Icon />
                     </Avatar>
                   )}
-                  <Button variant="contained" startIcon={<AddIcon />} onClick={addTradeIn} sx={{ ml: { md: 'auto' }, borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+                  <Button variant="contained" startIcon={<AddIcon />} onClick={addTradeIn} sx={{ ml: { md: 'auto' }, borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
                     Add Trade-In Part
                   </Button>
                 </Box>
@@ -2857,7 +2858,7 @@ const Sales = () => {
           <Card sx={{ p: 2, mt: 2, mb: 0, borderRadius: '16px', bgcolor: '#FEF2F2', border: '1px solid #FECACA' }}>
             <FormControlLabel
               control={<Checkbox checked={refundAdjustmentEnabled} onChange={event => setRefundAdjustmentEnabled(event.target.checked)} />}
-              label={<Typography sx={{ fontWeight: 900, color: '#B91C1C' }}>Refund Payment</Typography>}
+              label={<Typography sx={{ fontWeight: 600, color: '#B91C1C' }}>Refund Payment</Typography>}
             />
             {refundAdjustmentEnabled && (
               <>
@@ -2884,7 +2885,7 @@ const Sales = () => {
                     variant="contained"
                     startIcon={<PaymentIcon />}
                     onClick={addRefundAdjustment}
-                    sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+                    sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
                   >
                     Add Refund
                   </Button>
@@ -2909,7 +2910,7 @@ const Sales = () => {
             </Box>
             <Box sx={{ display: 'grid', gap: 1 }}>
               {quotationForm.quotation_type !== 'standard' && (
-                <Typography sx={{ fontSize: 12, color: hasDefaultProduct ? '#94A3B8' : '#B45309', fontWeight: 800, textAlign: { xs: 'left', lg: 'right' }, lineHeight: 1.4 }}>
+                <Typography sx={{ fontSize: 12, color: hasDefaultProduct ? '#94A3B8' : '#B45309', fontWeight: 600, textAlign: { xs: 'left', lg: 'right' }, lineHeight: 1.4 }}>
                   {hasDefaultProduct
                     ? 'Preview reflects the default option customers see pre-selected.'
                     : 'No default option marked — previewing the first option. Tick “Default” to set which option customers see first.'}
@@ -2922,12 +2923,12 @@ const Sales = () => {
           {selectedFacility && <Typography sx={{ color: '#8B95A7', mt: 1, fontWeight: 700, fontSize: 13 }}>Using billing details from {selectedFacility.name}.</Typography>}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setQuotationDialog(false)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setQuotationDialog(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             disabled={saveQuotationMut.isPending}
             onClick={() => submitQuotation('draft')}
             variant="outlined"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Save as Draft
           </Button>
@@ -2936,7 +2937,7 @@ const Sales = () => {
             startIcon={<LinkIcon />}
             onClick={() => submitQuotation('link')}
             variant="outlined"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Share Link Only
           </Button>
@@ -2945,7 +2946,7 @@ const Sales = () => {
             startIcon={saveQuotationMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />}
             onClick={() => submitQuotation('send')}
             variant="contained"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Send {salesDocumentMode === 'invoice' ? 'Invoice' : 'Quotation'}
           </Button>
@@ -2959,7 +2960,7 @@ const Sales = () => {
       />
 
       <Dialog open={Boolean(convertQuotation)} onClose={() => setConvertQuotation(null)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: 'center' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: 'center' }}>
           Sale Quotation
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             Acknowledgement Form
@@ -2969,15 +2970,15 @@ const Sales = () => {
           {convertQuotation && (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 340px' }, gap: 2 }}>
               <Box sx={{ display: 'grid', gap: 2 }}>
-                <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(49,46,129,0.08)' }}>
-                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 900 }}>About Facility and Inventory</Box>
+                <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(16,24,40,0.08)' }}>
+                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>About Facility and Inventory</Box>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 900 }}>Facility</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Email</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Phone</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Address</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Facility</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Phone</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Address</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -2992,8 +2993,8 @@ const Sales = () => {
                 </Card>
 
                 {convertQuotation.quotation_type !== 'standard' && (
-                  <Card sx={{ p: 2, borderRadius: '14px', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(49,46,129,0.08)' }}>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                  <Card sx={{ p: 2, borderRadius: '14px', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(16,24,40,0.08)' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                       {convertQuotation.quotation_type === 'choice_single' ? 'Choose one option' : 'Choose one or more options'}
                     </Typography>
                     <Typography sx={{ color: '#6B7280', fontSize: 13, mb: 1.5 }}>
@@ -3009,8 +3010,8 @@ const Sales = () => {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 1,
-                            borderColor: selectedQuoteOptions.includes(line.id) ? '#8B5CF6' : '#E5E7EB',
-                            bgcolor: selectedQuoteOptions.includes(line.id) ? '#F5F3FF' : '#fff',
+                            borderColor: selectedQuoteOptions.includes(line.id) ? '#6550BD' : '#E5E7EB',
+                            bgcolor: selectedQuoteOptions.includes(line.id) ? '#F7F6FC' : '#fff',
                           }}
                         >
                           <Checkbox
@@ -3025,10 +3026,10 @@ const Sales = () => {
                             })}
                           />
                           <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <ClippedTooltipText value={`${line.part_number || 'Part'} · ${line.description}`} fontWeight={850} />
-                            <Typography sx={{ color: '#059669', fontWeight: 900 }}>{money(line.total)}</Typography>
+                            <ClippedTooltipText value={`${line.part_number || 'Part'} · ${line.description}`} fontWeight={600} />
+                            <Typography sx={{ color: '#059669', fontWeight: 600 }}>{money(line.total)}</Typography>
                           </Box>
-                          {line.is_default && <Chip size="small" label="Default" sx={{ bgcolor: '#EDE9FE', color: '#6D28D9', fontWeight: 900 }} />}
+                          {line.is_default && <Chip size="small" label="Default" sx={{ bgcolor: '#F2F0FA', color: '#4E3D9E', fontWeight: 600 }} />}
                         </Card>
                       ))}
                     </Box>
@@ -3050,7 +3051,7 @@ const Sales = () => {
                       bgcolor: conversionStockBlocked ? '#FFF7F7' : '#F7FFF9',
                     }}
                   >
-                    <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>
+                    <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>
                       Live inventory commitment check
                     </Typography>
                     <Typography sx={{ color: '#64748B', fontSize: 12.5, mb: 1 }}>
@@ -3070,7 +3071,7 @@ const Sales = () => {
                             }}
                           >
                             <Box sx={{ display: 'flex', gap: 0.7, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <Typography sx={{ fontWeight: 850, color: '#312E81', mr: 'auto' }}>
+                              <Typography sx={{ fontWeight: 600, color: '#312E81', mr: 'auto' }}>
                                 {line.part_number || line.description}
                               </Typography>
                               <Chip size="small" label={`Required: ${required}`} />
@@ -3110,7 +3111,7 @@ const Sales = () => {
                                     }
                                     color={commitment.invoice_id ? 'error' : 'warning'}
                                     variant="outlined"
-                                    sx={{ fontWeight: 800 }}
+                                    sx={{ fontWeight: 600 }}
                                   />
                                 ))}
                               </Box>
@@ -3127,21 +3128,21 @@ const Sales = () => {
                   </Card>
                 )}
 
-                <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(49,46,129,0.08)' }}>
-                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 900 }}>Parts Used</Box>
+                <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, boxShadow: '0 14px 35px rgba(16,24,40,0.08)' }}>
+                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>Parts Used</Box>
                   <Table>
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 900 }}>Number</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Description</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Unit Amount</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Quantity</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Shipping & Packing</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Delivery & Setup</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Labor</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 900 }}>Total</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Number</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Unit Amount</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Quantity</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Shipping & Packing</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Delivery & Setup</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Labor</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Others</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Condition</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -3153,7 +3154,7 @@ const Sales = () => {
                         const part = parts.find(item => item.id === line.part_id)
                         return (
                           <TableRow key={line.id}>
-                            <TableCell><ClippedTooltipText value={line.item_kind === 'refund' ? 'REFUND' : line.item_kind === 'trade_in' ? line.trade_in_part?.part_number || 'TRADE-IN' : line.part_number} monospace fontWeight={900} onClick={line.item_kind === 'product' ? () => openSalesPartInfo(part, line) : undefined} /></TableCell>
+                            <TableCell><ClippedTooltipText value={line.item_kind === 'refund' ? 'REFUND' : line.item_kind === 'trade_in' ? line.trade_in_part?.part_number || 'TRADE-IN' : line.part_number} monospace fontWeight={600} onClick={line.item_kind === 'product' ? () => openSalesPartInfo(part, line) : undefined} /></TableCell>
                             <TableCell><ClippedTooltipText value={line.description} field /></TableCell>
                             <TableCell>{money(line.unit_price)}</TableCell>
                             <TableCell>{line.quantity}</TableCell>
@@ -3167,7 +3168,7 @@ const Sales = () => {
                               {!otherChargesFrom(line.other_charges).some(charge => charge.amount > 0) && '-'}
                             </TableCell>
                             <TableCell>{line.condition || part?.condition || '-'}</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 900 }}>{money(line.total)}</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>{money(line.total)}</TableCell>
                           </TableRow>
                         )
                       })}
@@ -3180,21 +3181,21 @@ const Sales = () => {
                         [`Sales Tax (${SALES_TAX_RATE}%)`, convertTaxAmount],
                       ].map(([label, value]) => (
                         <TableRow key={String(label)}>
-                          <TableCell colSpan={8} align="right" sx={{ fontWeight: 900 }}>{label}</TableCell>
+                          <TableCell colSpan={8} align="right" sx={{ fontWeight: 600 }}>{label}</TableCell>
                           <TableCell align="right">{money(value as number)}</TableCell>
                         </TableRow>
                       ))}
                       <TableRow>
-                        <TableCell colSpan={8} align="right" sx={{ fontWeight: 900 }}>Grand Total</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 900 }}>{money(convertGrandTotal)}</TableCell>
+                        <TableCell colSpan={8} align="right" sx={{ fontWeight: 600 }}>Grand Total</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>{money(convertGrandTotal)}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
                 </Card>
               </Box>
 
-              <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, alignSelf: 'start', boxShadow: '0 14px 35px rgba(49,46,129,0.08)' }}>
-                <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 900, textAlign: 'center' }}>Invoice Details</Box>
+              <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}`, alignSelf: 'start', boxShadow: '0 14px 35px rgba(16,24,40,0.08)' }}>
+                <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600, textAlign: 'center' }}>Invoice Details</Box>
                 <Box sx={{ p: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                   <TextField size="small" select label="Select Action" value={invoiceDetails.action || ''} onChange={e => setInvoiceDetails(prev => ({ ...prev, action: e.target.value }))} sx={{ gridColumn: '1 / -1' }}>
                     <MenuItem value="">Select Action</MenuItem>
@@ -3232,7 +3233,7 @@ const Sales = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setConvertQuotation(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setConvertQuotation(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             disabled={
@@ -3241,7 +3242,7 @@ const Sales = () => {
               || (conversionNeedsStock && (convertPartsQ.isFetching || conversionStockBlocked))
             }
             onClick={applyConvertAction}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}
           >
             {convertMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Apply Action'}
           </Button>
@@ -3289,12 +3290,12 @@ const Sales = () => {
               />
               {(viewQuotation.acceptance || Boolean(viewQuotation.payment_authorizations?.length)) && (
                 <Box sx={{ mt: 4, pt: 3, borderTop: '1px solid #E2E8F0' }}>
-                <Typography sx={{ mb: 2, color: '#64748B', fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                <Typography sx={{ mb: 2, color: '#64748B', fontSize: 12, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
                   Internal acceptance and payment record
                 </Typography>
                 {viewQuotation.acceptance && (
-                  <Card sx={{ p: 2.2, mb: 2, borderRadius: '16px', border: '1px solid #DDD6FE', bgcolor: '#FAF8FF' }}>
-                    <Typography sx={{ fontWeight: 950, color: '#312E81' }}>Signed Acceptance Record</Typography>
+                  <Card sx={{ p: 2.2, mb: 2, borderRadius: '16px', border: '1px solid #E4E0F5', bgcolor: '#F7F6FC' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#312E81' }}>Signed Acceptance Record</Typography>
                     <Typography sx={{ color: '#64748B', fontSize: 13 }}>
                       {viewQuotation.acceptance.accepted_by_name} · {formatDate(viewQuotation.acceptance.accepted_at)}
                     </Typography>
@@ -3310,15 +3311,15 @@ const Sales = () => {
                 )}
                 {Boolean(viewQuotation.payment_authorizations?.length) && (
                   <Card sx={{ p: 2.2, borderRadius: '16px', border: '1px solid #E2E8F0' }}>
-                    <Typography sx={{ fontWeight: 950, color: '#1E1B4B', mb: 1 }}>Payment Authorization Audit</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Payment Authorization Audit</Typography>
                     <Box sx={{ display: 'grid', gap: 1 }}>
                       {viewQuotation.payment_authorizations!.map(authorization => (
                         <Box key={authorization.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr auto auto' }, gap: 1, p: 1.2, borderRadius: '10px', bgcolor: '#F8FAFC' }}>
-                          <Typography sx={{ fontWeight: 800 }}>
+                          <Typography sx={{ fontWeight: 600 }}>
                             {authorization.authorization_reference || `Authorization #${authorization.id}`}
                             {authorization.card_last_four ? ` · ${authorization.card_brand || 'Card'} ending ${authorization.card_last_four}` : ''}
                           </Typography>
-                          <Typography sx={{ fontWeight: 900 }}>{money(authorization.amount)}</Typography>
+                          <Typography sx={{ fontWeight: 600 }}>{money(authorization.amount)}</Typography>
                           <Chip size="small" label={authorization.status.replace(/_/g, ' ')} color={authorization.status === 'processed' ? 'success' : authorization.status === 'submitted' ? 'warning' : 'default'} />
                         </Box>
                       ))}
@@ -3329,7 +3330,7 @@ const Sales = () => {
               )}
               {viewQuotation.history && viewQuotation.history.length > 0 && (
                 <Box sx={{ mt: 4, pt: 3, borderTop: '1px solid #E2E8F0' }}>
-                  <Typography sx={{ mb: 2, color: '#64748B', fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+                  <Typography sx={{ mb: 2, color: '#64748B', fontSize: 12, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
                     Revision &amp; activity history
                   </Typography>
                   <QuotationHistoryTimeline history={viewQuotation.history} />
@@ -3339,12 +3340,12 @@ const Sales = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setViewQuotation(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Close</Button>
+          <Button onClick={() => setViewQuotation(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(viewInvoice)} onClose={() => setViewInvoice(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Sales Invoice Details</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Sales Invoice Details</DialogTitle>
         <DialogContent dividers>
           {viewInvoice && (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -3363,12 +3364,12 @@ const Sales = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setViewInvoice(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900 }}>Close</Button>
+          <Button onClick={() => setViewInvoice(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600 }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(partInfo)} onClose={() => setPartInfo(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Sales Part Details
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             View-only inventory information
@@ -3378,12 +3379,12 @@ const Sales = () => {
           {partInfo && (
             <Box sx={{ display: 'grid', gap: 2 }}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                <Avatar src={resolveUploadUrl(partInfo.imageUrl)} variant="rounded" sx={{ width: 76, height: 76, bgcolor: '#F5F3FF', color: '#7C3AED', borderRadius: '18px' }}>
+                <Avatar src={resolveUploadUrl(partInfo.imageUrl)} variant="rounded" sx={{ width: 76, height: 76, bgcolor: '#F7F6FC', color: '#6550BD', borderRadius: '18px' }}>
                   <Inventory2Icon />
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <ClippedTooltipText value={partInfo.partNumber} monospace color="#7C3AED" fontWeight={900} />
-                  <ClippedTooltipText value={partInfo.description} field fontWeight={800} />
+                  <ClippedTooltipText value={partInfo.partNumber} monospace color="#6550BD" fontWeight={600} />
+                  <ClippedTooltipText value={partInfo.description} field fontWeight={600} />
                 </Box>
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 1.5 }}>
@@ -3397,8 +3398,8 @@ const Sales = () => {
                   ['Status', partInfo.status || '-'],
                 ].map(([label, value]) => (
                   <Card key={label} sx={{ p: 1.5, borderRadius: '14px', border: '1px solid #EEF0F6', bgcolor: '#F8FAFC' }}>
-                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-                    <Typography sx={{ color: '#1E1B4B', fontWeight: 850 }}>{value}</Typography>
+                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+                    <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>{value}</Typography>
                   </Card>
                 ))}
               </Box>
@@ -3406,12 +3407,12 @@ const Sales = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setPartInfo(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Close</Button>
+          <Button onClick={() => setPartInfo(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(invoiceEdit)} onClose={() => setInvoiceEdit(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Update Sales Invoice</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Update Sales Invoice</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
             <TextField label="Amount Paid" type="number" value={invoiceForm.amount_paid} onChange={e => setInvoiceForm(prev => ({ ...prev, amount_paid: Number(e.target.value) }))} />
@@ -3433,32 +3434,32 @@ const Sales = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setInvoiceEdit(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button onClick={() => invoiceEdit && invoiceMut.mutate({ id: invoiceEdit.id, data: invoiceForm })} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+          <Button onClick={() => setInvoiceEdit(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button onClick={() => invoiceEdit && invoiceMut.mutate({ id: invoiceEdit.id, data: invoiceForm })} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
             Save Invoice
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(refundInvoice)} onClose={() => setRefundInvoice(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Refund Sales Payment</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Refund Sales Payment</DialogTitle>
         <DialogContent dividers>
           {refundInvoice && (
             <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
               <Card sx={{ p: 2, borderRadius: '14px', bgcolor: '#FFF7ED', border: '1px solid #FED7AA' }}>
-                <Typography sx={{ fontWeight: 900 }}>{refundInvoice.invoice_number}</Typography>
-                <Typography sx={{ color: '#9A3412', fontWeight: 800 }}>
+                <Typography sx={{ fontWeight: 600 }}>{refundInvoice.invoice_number}</Typography>
+                <Typography sx={{ color: '#9A3412', fontWeight: 600 }}>
                   Refundable: {money(Math.max(0, Number(refundInvoice.amount_paid || 0) - Number(refundInvoice.refunded_amount || 0)))}
                 </Typography>
                 <Typography sx={{ color: '#6B7280', fontSize: 12 }}>
                   Refunds do not automatically restock a sold part.
                 </Typography>
                 {(refundInvoice.transactions || []).some(t => t.transaction_type === 'payment' && Boolean(t.reference_number)) ? (
-                  <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 800, mt: 0.5 }}>
+                  <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
                     This will refund the amount to the customer's card through Square.
                   </Typography>
                 ) : (
-                  <Typography sx={{ color: '#92400E', fontSize: 12, fontWeight: 800, mt: 0.5 }}>
+                  <Typography sx={{ color: '#92400E', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
                     Paid offline — recorded as a manual refund (return the money via the original method).
                   </Typography>
                 )}
@@ -3475,12 +3476,12 @@ const Sales = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRefundInvoice(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setRefundInvoice(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             disabled={!refundInvoice || refundForm.amount <= 0 || refundMut.isPending}
             onClick={() => refundInvoice && refundMut.mutate({ id: refundInvoice.id, data: refundForm })}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Record Refund
           </Button>
@@ -3494,16 +3495,16 @@ const Sales = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '22px' } }}
       >
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Create Quotation Revision?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Create Quotation Revision?</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gap: 1.5 }}>
-            <Typography sx={{ color: '#1E1B4B', fontWeight: 800 }}>
+            <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>
               {revisionQuotation?.quotation_number} will become Revision {(revisionQuotation?.revision || 1) + 1}.
             </Typography>
             <Typography sx={{ color: '#64748B' }}>
               The current revision will remain in the audit history. Existing customer links will stop working, and the new revision will open as a draft for editing and resending.
             </Typography>
-            <Typography sx={{ color: '#B45309', fontWeight: 800 }}>
+            <Typography sx={{ color: '#B45309', fontWeight: 600 }}>
               Signed, accepted, invoiced, or paid quotations cannot be revised.
             </Typography>
             {(() => {
@@ -3516,7 +3517,7 @@ const Sales = () => {
           <Button
             onClick={() => setRevisionQuotation(null)}
             disabled={revisionMut.isPending}
-            sx={{ fontWeight: 900, textTransform: 'none' }}
+            sx={{ fontWeight: 600, textTransform: 'none' }}
           >
             Cancel
           </Button>
@@ -3525,7 +3526,7 @@ const Sales = () => {
             disabled={!revisionQuotation || revisionMut.isPending}
             variant="contained"
             startIcon={revisionMut.isPending ? <CircularProgress size={16} color="inherit" /> : <HistoryIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Create Revision
           </Button>

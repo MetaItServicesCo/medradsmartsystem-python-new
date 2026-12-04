@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import UsersHeaderIcon from '@mui/icons-material/PeopleAltOutlined'
 import { useEffect, useState } from 'react'
 import {
   Box, Typography, Button, TextField, Table, TableBody, TableCell,
@@ -63,8 +65,8 @@ const USER_SEARCH_FIELDS = [
 ]
 
 const ROLE_COLORS: Record<string, string> = {
-  superadmin: '#7C3AED',
-  admin: '#6D28D9',
+  superadmin: '#6550BD',
+  admin: '#4E3D9E',
   facility_admin: '#2563EB',
   technician: '#059669',
   hr_manager: '#D97706',
@@ -86,7 +88,7 @@ const ACTION_MENU_ITEM = {
   px: 1.5,
   mx: 0.75,
   borderRadius: '10px',
-  fontWeight: 800,
+  fontWeight: 600,
 }
 
 const Users = () => {
@@ -262,9 +264,11 @@ const Users = () => {
 
   return (
     <Box className="page-enter">
-      <Typography variant="body2" sx={{ color: '#9CA3AF', mb: 3 }}>
-        Manage system users, credentials, and role assignments.
-      </Typography>
+      <PageHeader
+        title="Users"
+        subtitle="System users, their sign-in details and roles"
+        icon={<UsersHeaderIcon />}
+      />
 
       {facilityIdParam && !facilityId && (
         <Alert severity="warning" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={clearFacilityFilter}>Clear</Button>}>
@@ -323,14 +327,14 @@ const Users = () => {
         </FormControl>
         <Box sx={{ flex: 1 }} />
         {isFetching && !isLoading && (
-          <CircularProgress size={18} thickness={5} sx={{ color: '#7C3AED' }} />
+          <CircularProgress size={18} thickness={5} sx={{ color: '#6550BD' }} />
         )}
         {facilityId && selectedFacility && canAddUsers && (
           <Button
             variant="outlined"
             startIcon={<GroupAddOutlinedIcon />}
             onClick={() => setAddExistingOpen(true)}
-            sx={{ borderRadius: '12px', fontWeight: 900 }}
+            sx={{ borderRadius: '12px', fontWeight: 600 }}
           >
             Add Existing User
           </Button>
@@ -342,8 +346,8 @@ const Users = () => {
             onClick={() => setCreateOpen(true)}
             disabled={Boolean(facilityId) && !selectedFacility}
             sx={{
-              background: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)',
-              boxShadow: '0 4px 14px rgba(124,58,237,0.3)',
+              background: '#6550BD',
+              boxShadow: '0 4px 14px rgba(16,24,40,0.08)',
             }}
           >
             Create User
@@ -354,7 +358,7 @@ const Users = () => {
       {/* Table */}
       {isLoading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress sx={{ color: '#7C3AED' }} />
+          <CircularProgress sx={{ color: '#6550BD' }} />
         </Box>
       ) : (
         <TableContainer component={Paper} className="list-scroll-panel" sx={{ borderRadius: '16px' }}>
@@ -390,7 +394,7 @@ const Users = () => {
                         <Avatar
                           sx={{
                             width: 36, height: 36,
-                            backgroundColor: ROLE_COLORS[u.role] || '#7C3AED',
+                            backgroundColor: ROLE_COLORS[u.role] || '#6550BD',
                             fontSize: '0.85rem', fontWeight: 700,
                           }}
                         >
@@ -412,8 +416,8 @@ const Users = () => {
                           size="small"
                           onClick={() => { setRoleEditUser(u); setSelectedRole(u.role) }}
                           sx={{
-                            backgroundColor: `${ROLE_COLORS[u.role] || '#7C3AED'}18`,
-                            color: ROLE_COLORS[u.role] || '#7C3AED',
+                            backgroundColor: `${ROLE_COLORS[u.role] || '#6550BD'}18`,
+                            color: ROLE_COLORS[u.role] || '#6550BD',
                             fontWeight: 600,
                             cursor: 'pointer',
                             '&:hover': { opacity: 0.8 },
@@ -424,8 +428,8 @@ const Users = () => {
                           label={getRoleLabel(u.role)}
                           size="small"
                           sx={{
-                            backgroundColor: `${ROLE_COLORS[u.role] || '#7C3AED'}18`,
-                            color: ROLE_COLORS[u.role] || '#7C3AED',
+                            backgroundColor: `${ROLE_COLORS[u.role] || '#6550BD'}18`,
+                            color: ROLE_COLORS[u.role] || '#6550BD',
                             fontWeight: 600,
                           }}
                         />
@@ -476,7 +480,7 @@ const Users = () => {
                           <IconButton
                             size="small"
                             onClick={(event) => openActions(event, u)}
-                            sx={{ borderRadius: '12px', bgcolor: '#F3F4F6', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}
+                            sx={{ borderRadius: '12px', bgcolor: '#F3F4F6', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}
                           >
                             <MoreVertIcon fontSize="small" />
                           </IconButton>
@@ -515,7 +519,7 @@ const Users = () => {
       <Menu anchorEl={actionAnchor} open={Boolean(actionAnchor)} onClose={closeActions} PaperProps={ACTION_MENU_PAPER}>
         {actionUser && (
           <MenuItem sx={ACTION_MENU_ITEM} onClick={() => { setEditUser(actionUser); closeActions() }}>
-            <ListItemIcon><EditIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><EditIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             Edit User
           </MenuItem>
         )}
@@ -532,7 +536,7 @@ const Users = () => {
             onClick={() => { impersonateMutation.mutate(actionUser.id); closeActions() }}
           >
             <ListItemIcon>
-              {impersonateMutation.isPending ? <CircularProgress size={18} /> : <LoginIcon fontSize="small" sx={{ color: '#8B5CF6' }} />}
+              {impersonateMutation.isPending ? <CircularProgress size={18} /> : <LoginIcon fontSize="small" sx={{ color: '#6550BD' }} />}
             </ListItemIcon>
             Login as User
           </MenuItem>

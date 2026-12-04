@@ -143,7 +143,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
     const detail = (invoiceQ.error as any)?.response?.data?.detail
     return (
       <Notice>
-        <Typography sx={{ fontWeight: 900, fontSize: 18, mb: 1 }}>This invoice is not available</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>This invoice is not available</Typography>
         <Typography sx={{ color: '#475569' }}>{typeof detail === 'string' ? detail : 'Please check the link, or ask for a new one.'}</Typography>
       </Notice>
     )
@@ -152,7 +152,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
   if (data.state === 'in_bulk') {
     return (
       <Notice>
-        <Typography sx={{ fontWeight: 900, fontSize: 18, mb: 1 }}>Invoice {data.invoice_number} is part of invoice {data.bulk_number}</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>Invoice {data.invoice_number} is part of invoice {data.bulk_number}</Typography>
         <Typography sx={{ color: '#475569' }}>It is paid together with the other invoices in {data.bulk_number}. Please pay it through the link we sent you for that invoice.</Typography>
       </Notice>
     )
@@ -160,7 +160,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
   if (data.state === 'under_review') {
     return (
       <Notice>
-        <Typography sx={{ fontWeight: 900, fontSize: 18, mb: 1 }}>Invoice {data.invoice_number} is being updated</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>Invoice {data.invoice_number} is being updated</Typography>
         <Typography sx={{ color: '#475569' }}>Please check back shortly. It cannot be paid until the update is finished.</Typography>
       </Notice>
     )
@@ -177,16 +177,16 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
           {data.state === 'paid' ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#047857' }}>
               <CheckCircleOutlineIcon />
-              <Typography sx={{ fontWeight: 900 }}>Invoice {data.invoice_number} is paid. Thank you.</Typography>
+              <Typography sx={{ fontWeight: 600 }}>Invoice {data.invoice_number} is paid. Thank you.</Typography>
             </Box>
           ) : (
             <Box>
-              <Typography sx={{ fontWeight: 900 }}>Invoice {data.invoice_number}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>Invoice {data.invoice_number}</Typography>
               <Typography sx={{ color: '#475569' }}>Balance {money(data.balance_due)}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button startIcon={<PrintIcon />} disabled={!html} onClick={() => print(`Invoice ${data.invoice_number}`, html)} sx={{ fontWeight: 800 }}>
+            <Button startIcon={<PrintIcon />} disabled={!html} onClick={() => print(`Invoice ${data.invoice_number}`, html)} sx={{ fontWeight: 600 }}>
               Print
             </Button>
             {offersOther && (
@@ -196,7 +196,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
                 disabled={!data.can_report_payment}
                 onClick={() => setReportOpen(true)}
                 data-pay-other
-                sx={{ fontWeight: 900, borderRadius: '12px' }}
+                sx={{ fontWeight: 600, borderRadius: '12px' }}
               >
                 Pay by ACH or cheque
               </Button>
@@ -207,7 +207,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
                 startIcon={<CreditCardIcon />}
                 disabled={!data.can_pay}
                 onClick={() => setPayOpen(true)}
-                sx={{ fontWeight: 900, borderRadius: '12px' }}
+                sx={{ fontWeight: 600, borderRadius: '12px' }}
               >
                 Pay {money(data.balance_due)}
               </Button>
@@ -232,7 +232,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
       </Box>
 
       <Dialog open={payOpen} onClose={() => !pay.isPending && setPayOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Pay invoice {data.invoice_number}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Pay invoice {data.invoice_number}</DialogTitle>
         <DialogContent dividers>
           {data.charge_amount ? (
             <CardChargeBreakdown charge={{
@@ -243,7 +243,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
               charge_amount: data.charge_amount,
             }} />
           ) : (
-            <Typography sx={{ mb: 2, fontWeight: 800, color: '#475569' }}>Balance {money(data.balance_due)}</Typography>
+            <Typography sx={{ mb: 2, fontWeight: 600, color: '#475569' }}>Balance {money(data.balance_due)}</Typography>
           )}
           <TextField
             label="Your name"

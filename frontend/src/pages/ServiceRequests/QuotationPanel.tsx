@@ -72,7 +72,7 @@ const ACTION_MENU_ITEM = {
   px: 1.5,
   mx: 0.75,
   borderRadius: '10px',
-  fontWeight: 800,
+  fontWeight: 600,
 }
 
 const STATUS_CHIP: Record<string, { bg: string; color: string }> = {
@@ -446,14 +446,14 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
     canModify && !['paid', 'partially_paid', 'included_in_invoice'].includes(quotation.status)
   )
 
-  const cardSx = { p: 3, border: '1px solid rgba(124,58,237,0.15)' }
+  const cardSx = { p: 3, border: '1px solid rgba(101,80,189,0.15)' }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       {/* Header */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <RequestQuoteIcon sx={{ color: '#7C3AED' }} />
+          <RequestQuoteIcon sx={{ color: '#6550BD' }} />
           <Typography sx={{ fontWeight: 700, color: '#1E1B4B', fontSize: '1.1rem' }}>
             Quotations ({quotations.length})
           </Typography>
@@ -461,7 +461,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
         {canCreate && (
           <Button size="small" variant="contained" startIcon={<AddIcon />}
             onClick={() => { resetForm(); setCreateOpen(true) }}
-            sx={{ background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)', borderRadius: '10px', fontWeight: 700, textTransform: 'none' }}>
+            sx={{ background: '#6550BD', borderRadius: '10px', fontWeight: 700, textTransform: 'none' }}>
             New Quotation
           </Button>
         )}
@@ -487,14 +487,14 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                 <Chip label={q.status} size="small" sx={{ bgcolor: sc.bg, color: sc.color, fontWeight: 700, fontSize: '0.7rem' }} />
               </Box>
               <Box sx={{ display: 'flex', gap: 0.5 }}>
-                <IconButton size="small" onClick={(event) => openActions(event, q)} sx={{ borderRadius: '12px', bgcolor: '#F3F4F6', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                <IconButton size="small" onClick={(event) => openActions(event, q)} sx={{ borderRadius: '12px', bgcolor: '#F3F4F6', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}>
                   <MoreVertIcon fontSize="small" />
                 </IconButton>
               </Box>
             </Box>
 
             <Typography sx={{ color: '#374151', fontSize: '0.85rem', mb: 1 }}>{q.description}</Typography>
-            <Typography sx={{ fontWeight: 800, color: '#1E1B4B', fontSize: '1.15rem' }}>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1.15rem' }}>
               ${Number(q.amount).toFixed(2)}
             </Typography>
             {Number(q.tax_amount || 0) > 0 && (
@@ -515,7 +515,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
             )}
             {latestAuthorization && (
               <Box sx={{ mt: 1, p: 1.25, borderRadius: '12px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <Typography sx={{ fontSize: '0.72rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                   Authorization: {latestAuthorization.status.replace(/_/g, ' ')}
                 </Typography>
                 <Typography sx={{ fontSize: '0.8rem', color: '#334155', fontWeight: 700 }}>
@@ -562,7 +562,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                       ] as [string, number][]).map(([label, value]) => (
                         <TableRow key={label}>
                           <TableCell colSpan={4} align="right" sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#64748B' }}>{label}</TableCell>
-                          <TableCell align="right" sx={{ fontSize: '0.8rem', fontWeight: 800 }}>${value.toFixed(2)}</TableCell>
+                          <TableCell align="right" sx={{ fontSize: '0.8rem', fontWeight: 600 }}>${value.toFixed(2)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -593,18 +593,18 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
               )}
               {q.ledger_entries && q.ledger_entries.length > 0 && (
                 <Box sx={{ mt: 2, p: 2, bgcolor: '#F8FAFC', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
-                  <Typography sx={{ fontWeight: 800, fontSize: '0.82rem', color: '#475569', mb: 1 }}>Authorization & Payment Ledger</Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: '0.82rem', color: '#475569', mb: 1 }}>Authorization & Payment Ledger</Typography>
                   <Box sx={{ display: 'grid', gap: 1 }}>
                     {q.ledger_entries.slice(0, 12).map(entry => (
                       <Box key={entry.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '160px 1fr auto' }, gap: 1, alignItems: 'center', py: 0.8, borderBottom: '1px solid #E2E8F0' }}>
                         <Typography sx={{ fontSize: '0.72rem', color: '#64748B' }}>{new Date(entry.created_at).toLocaleString()}</Typography>
                         <Box>
-                          <Typography sx={{ fontSize: '0.78rem', color: '#1E1B4B', fontWeight: 900 }}>{entry.event_type.replace(/_/g, ' ')}</Typography>
+                          <Typography sx={{ fontSize: '0.78rem', color: '#1E1B4B', fontWeight: 600 }}>{entry.event_type.replace(/_/g, ' ')}</Typography>
                           <Typography sx={{ fontSize: '0.72rem', color: '#64748B' }}>
                             {entry.actor_name} ({entry.actor_role.replace(/_/g, ' ')}){entry.channel ? ` · ${entry.channel.replace(/_/g, ' ')}` : ''}
                           </Typography>
                         </Box>
-                        <Typography sx={{ fontSize: '0.78rem', color: '#047857', fontWeight: 900 }}>
+                        <Typography sx={{ fontSize: '0.78rem', color: '#047857', fontWeight: 600 }}>
                           {entry.amount != null ? `$${Number(entry.amount).toFixed(2)}` : ''}
                         </Typography>
                       </Box>
@@ -661,7 +661,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
         )}
         {actionQuotation && canModifyQuotation(actionQuotation) && (
           <MenuItem sx={ACTION_MENU_ITEM} onClick={() => { openEdit(actionQuotation); closeActions() }}>
-            <ListItemIcon sx={{ minWidth: 34 }}><EditIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon sx={{ minWidth: 34 }}><EditIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             Edit
           </MenuItem>
         )}
@@ -720,11 +720,11 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                   renderOption={(props, option) => (
                     <Box component="li" {...props}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 800 }}>{option.part_number}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{option.part_number}</Typography>
                         <Typography variant="caption" sx={{ color: '#6B7280' }}>
                           {[option.description, option.make, option.model, option.serial_number].filter(Boolean).join(' / ') || 'No details'}
                         </Typography>
-                        <Typography variant="caption" sx={{ display: 'block', color: '#7C3AED', fontWeight: 700 }}>
+                        <Typography variant="caption" sx={{ display: 'block', color: '#6550BD', fontWeight: 700 }}>
                           ${Number(option.unit_price || 0).toFixed(2)}
                           {option.facility_name ? ` · ${option.facility_name}` : ''}
                         </Typography>
@@ -746,7 +746,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
               </IconButton>
             </Box>
           ))}
-          <Button size="small" startIcon={<AddIcon />} onClick={() => setLineItems([...lineItems, { ...EMPTY_LINE_ITEM }])} sx={{ mt: 0.5, textTransform: 'none', color: '#7C3AED' }}>
+          <Button size="small" startIcon={<AddIcon />} onClick={() => setLineItems([...lineItems, { ...EMPTY_LINE_ITEM }])} sx={{ mt: 0.5, textTransform: 'none', color: '#6550BD' }}>
             Add Line Item
           </Button>
           <Divider sx={{ my: 2 }} />
@@ -758,7 +758,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                 <Typography sx={{ color: '#64748B', fontWeight: 700 }}>
                   Tax ({serviceTaxRate}% on parts and other items, labor not taxed): ${draft.tax.toFixed(2)}
                 </Typography>
-                <Typography sx={{ fontWeight: 800, fontSize: '1.1rem' }}>Total: ${draft.total.toFixed(2)}</Typography>
+                <Typography sx={{ fontWeight: 600, fontSize: '1.1rem' }}>Total: ${draft.total.toFixed(2)}</Typography>
               </Box>
             )
           })()}
@@ -766,7 +766,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button onClick={resetForm} variant="outlined" sx={{ borderRadius: '10px' }}>Cancel</Button>
           <Button onClick={handleSubmit} variant="contained" disabled={createMut.isPending || updateMut.isPending}
-            sx={{ borderRadius: '10px', background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)', fontWeight: 700 }}>
+            sx={{ borderRadius: '10px', background: '#6550BD', fontWeight: 700 }}>
             {(createMut.isPending || updateMut.isPending) ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : editQuotationId ? 'Update' : 'Create'}
           </Button>
         </DialogActions>
@@ -774,14 +774,14 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
 
       {/* ── Payment Dialog ───────────────────────────────────────────── */}
       <Dialog open={Boolean(authorizationQuotation)} onClose={closeAuthorizationDialog} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {authorizationChannel === 'phone' ? 'Record Phone Authorization' : 'Review Quotation Authorization'}
         </DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
-          <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE' }}>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{authorizationQuotation?.quotation_number}</Typography>
+          <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#F7F6FC', border: '1px solid #E4E0F5' }}>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{authorizationQuotation?.quotation_number}</Typography>
             <Typography sx={{ color: '#64748B', fontSize: 13 }}>{authorizationQuotation?.description}</Typography>
-            <Typography sx={{ color: '#047857', fontWeight: 950, mt: 0.5 }}>${Number(authorizationQuotation?.amount || 0).toFixed(2)}</Typography>
+            <Typography sx={{ color: '#047857', fontWeight: 600, mt: 0.5 }}>${Number(authorizationQuotation?.amount || 0).toFixed(2)}</Typography>
           </Box>
           <FormControl fullWidth>
             <InputLabel>Decision</InputLabel>
@@ -824,7 +824,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
             variant="contained"
             onClick={() => authorizationQuotation && decideAuthorizationMut.mutate({ id: authorizationQuotation.id })}
             disabled={decideAuthorizationMut.isPending || (authorizationChannel === 'phone' && !phoneAuthorizerId)}
-            sx={{ borderRadius: '10px', fontWeight: 800, background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)' }}
+            sx={{ borderRadius: '10px', fontWeight: 600, background: '#6550BD' }}
           >
             {decideAuthorizationMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Save Decision'}
           </Button>
@@ -841,7 +841,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
             const remaining = getQuotationRemainingBalance(quotation)
             return (
               <Box sx={{ mt: 0.5, mb: 2, p: 2, borderRadius: '14px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>
+                <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>
                   {quotation.quotation_number || `Q-${quotation.id}`}
                 </Typography>
                 <Typography sx={{ color: '#64748B', fontSize: 13, mb: 1 }}>
@@ -851,10 +851,10 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                   <Typography sx={{ color: '#475569', fontSize: 13, fontWeight: 700 }}>
                     Quotation: ${Number(quotation.amount || 0).toFixed(2)}
                   </Typography>
-                  <Typography sx={{ color: '#047857', fontSize: 13, fontWeight: 800 }}>
+                  <Typography sx={{ color: '#047857', fontSize: 13, fontWeight: 600 }}>
                     Paid: ${paid.toFixed(2)}
                   </Typography>
-                  <Typography sx={{ color: '#B45309', fontSize: 13, fontWeight: 900 }}>
+                  <Typography sx={{ color: '#B45309', fontSize: 13, fontWeight: 600 }}>
                     Balance: ${remaining.toFixed(2)}
                   </Typography>
                 </Box>
@@ -872,7 +872,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
 
           {/* ACH sub-options */}
           {payMethod === 'ach' && (
-            <Box sx={{ mb: 2, p: 2, bgcolor: '#F5F3FF', borderRadius: '12px' }}>
+            <Box sx={{ mb: 2, p: 2, bgcolor: '#F7F6FC', borderRadius: '12px' }}>
               <FormLabel sx={{ fontWeight: 600, fontSize: '0.85rem' }}>ACH Option</FormLabel>
               <RadioGroup value={achChoice} onChange={e => setAchChoice(e.target.value as any)}>
                 <FormControlLabel value="ach" control={<Radio size="small" />} label="Pay through ACH" />
@@ -926,7 +926,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
           {payMethod === 'ach' && achChoice === 'mbmts_ach' && <MbmtsAchForm />}
           {payMethod !== 'credit_card' && (
             <Box sx={{ mt: 2, p: 2, borderRadius: '12px', bgcolor: '#FFF7ED', border: '1px solid #FED7AA' }}>
-              <Typography sx={{ color: '#9A3412', fontWeight: 800, fontSize: '0.85rem', mb: 1 }}>
+              <Typography sx={{ color: '#9A3412', fontWeight: 600, fontSize: '0.85rem', mb: 1 }}>
                 Verification required
               </Typography>
               <Typography sx={{ color: '#7C2D12', fontSize: '0.78rem', mb: 1.5 }}>
@@ -948,7 +948,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
           <Button onClick={() => { setPayOpen(null); resetPayForm() }} variant="outlined" sx={{ borderRadius: '10px' }}>Cancel</Button>
           {payMethod !== 'credit_card' && (
             <Button onClick={() => payOpen && handlePay(payOpen)} variant="contained" disabled={paymentProofMut.isPending || !payAmount}
-              sx={{ borderRadius: '10px', background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', fontWeight: 700 }}>
+              sx={{ borderRadius: '10px', background: '#10B981', fontWeight: 700 }}>
               {paymentProofMut.isPending
                 ? <CircularProgress size={20} sx={{ color: '#fff' }} />
                 : 'Submit Proof for Review'}

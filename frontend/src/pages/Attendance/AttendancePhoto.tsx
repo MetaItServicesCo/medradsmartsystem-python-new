@@ -36,11 +36,11 @@ export const AttendancePhotoButton = ({ eventId, label }: { eventId: number; lab
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size="small" onClick={() => setOpen(true)} sx={{ textTransform: 'none', fontWeight: 800, minWidth: 0 }}>
+      <Button size="small" onClick={() => setOpen(true)} sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0 }}>
         Photo
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>{label}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>{label}</DialogTitle>
         <DialogContent dividers>{open && <AttendancePhoto eventId={eventId} maxHeight={520} />}</DialogContent>
         <DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions>
       </Dialog>

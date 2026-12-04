@@ -63,7 +63,7 @@ const dateTimeLabel = (value: string) =>
 const frequencyLabel = (value: string) => value === 'biweekly' ? 'Bi-weekly' : `${value.charAt(0).toUpperCase()}${value.slice(1)}`
 
 const Centered = ({ children }: { children: React.ReactNode }) => (
-  <Box sx={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#F5F3FF', p: 3 }}>
+  <Box sx={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#F7F6FC', p: 3 }}>
     {children}
   </Box>
 )
@@ -73,10 +73,10 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
     <Table size="small" sx={{ minWidth: 560 }}>
       <TableHead>
         <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-          <TableCell sx={{ fontWeight: 900 }}>Description</TableCell>
-          <TableCell align="right" sx={{ fontWeight: 900 }}>Qty</TableCell>
-          <TableCell align="right" sx={{ fontWeight: 900 }}>Rate</TableCell>
-          <TableCell align="right" sx={{ fontWeight: 900 }}>Amount</TableCell>
+          <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+          <TableCell align="right" sx={{ fontWeight: 600 }}>Qty</TableCell>
+          <TableCell align="right" sx={{ fontWeight: 600 }}>Rate</TableCell>
+          <TableCell align="right" sx={{ fontWeight: 600 }}>Amount</TableCell>
         </TableRow>
       </TableHead>
       <TableBody>
@@ -85,22 +85,22 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
             <TableCell>{line.description || line.item_number || 'Rental charge'}</TableCell>
             <TableCell align="right">{Number(line.quantity || 1)}</TableCell>
             <TableCell align="right">{money(line.unit_price)}</TableCell>
-            <TableCell align="right" sx={{ fontWeight: 800 }}>{money(line.total_amount)}</TableCell>
+            <TableCell align="right" sx={{ fontWeight: 600 }}>{money(line.total_amount)}</TableCell>
           </TableRow>
         ))}
-        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 800 }}>Subtotal</TableCell><TableCell align="right">{money(invoice.subtotal)}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Subtotal</TableCell><TableCell align="right">{money(invoice.subtotal)}</TableCell></TableRow>
         {Number(invoice.discount_amount || 0) > 0 && (
-          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 800, color: '#DC2626' }}>Discount</TableCell><TableCell align="right" sx={{ color: '#DC2626' }}>-{money(invoice.discount_amount)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600, color: '#DC2626' }}>Discount</TableCell><TableCell align="right" sx={{ color: '#DC2626' }}>-{money(invoice.discount_amount)}</TableCell></TableRow>
         )}
-        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 800 }}>Tax (8.25%)</TableCell><TableCell align="right">{money(invoice.tax_amount)}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Tax (8.25%)</TableCell><TableCell align="right">{money(invoice.tax_amount)}</TableCell></TableRow>
         {Number(invoice.card_fee_amount || 0) > 0 && (
-          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 800 }}>Card processing fee</TableCell><TableCell align="right">{money(invoice.card_fee_amount)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Card processing fee</TableCell><TableCell align="right">{money(invoice.card_fee_amount)}</TableCell></TableRow>
         )}
-        <TableRow sx={{ bgcolor: '#F8FAFC' }}><TableCell colSpan={3} sx={{ fontWeight: 950 }}>Invoice Total</TableCell><TableCell align="right" sx={{ fontWeight: 950 }}>{money(invoice.total_amount)}</TableCell></TableRow>
+        <TableRow sx={{ bgcolor: '#F8FAFC' }}><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Invoice Total</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(invoice.total_amount)}</TableCell></TableRow>
         {Number(invoice.amount_paid || 0) > 0 && (
-          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 800, color: '#059669' }}>Paid</TableCell><TableCell align="right" sx={{ color: '#059669' }}>{money(invoice.amount_paid)}</TableCell></TableRow>
+          <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600, color: '#059669' }}>Paid</TableCell><TableCell align="right" sx={{ color: '#059669' }}>{money(invoice.amount_paid)}</TableCell></TableRow>
         )}
-        <TableRow sx={{ bgcolor: '#EEF2FF' }}><TableCell colSpan={3} sx={{ fontWeight: 950 }}>Balance Due</TableCell><TableCell align="right" sx={{ fontWeight: 950 }}>{money(invoice.balance_due)}</TableCell></TableRow>
+        <TableRow sx={{ bgcolor: '#EEF2FF' }}><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Balance Due</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(invoice.balance_due)}</TableCell></TableRow>
       </TableBody>
     </Table>
   </Box>
@@ -392,7 +392,7 @@ const ClientRental = () => {
                 color="inherit"
                 size="small"
                 onClick={() => document.getElementById('rental-acceptance')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                sx={{ fontWeight: 900, whiteSpace: 'nowrap' }}
+                sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
               >
                 {portalQ.data?.change_request ? 'View your request' : 'Continue to signature'}
               </Button>
@@ -422,17 +422,17 @@ const ClientRental = () => {
           ]} />
         </Box>
 
-        <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 1 }}>Rented Products</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 1 }}>Rented Products</Typography>
         <Box sx={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: '14px', mb: 3 }}>
           <Table size="small" sx={{ minWidth: 700 }}>
             <TableHead><TableRow sx={{ bgcolor: '#F8FAFC' }}>
-              <TableCell sx={{ fontWeight: 900 }}>Product</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Qty</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Rental Rate</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Ship &amp; Pack</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Delivery &amp; Setup</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Removal</TableCell><TableCell align="right" sx={{ fontWeight: 900 }}>Labor</TableCell>{hasOtherCharges && <TableCell sx={{ fontWeight: 900 }}>Other charges</TableCell>}<TableCell align="right" sx={{ fontWeight: 900 }}>Deposit / unit</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Product</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>Qty</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Rental Rate</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>Ship &amp; Pack</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Delivery &amp; Setup</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>Removal</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>Labor</TableCell>{hasOtherCharges && <TableCell sx={{ fontWeight: 600 }}>Other charges</TableCell>}<TableCell align="right" sx={{ fontWeight: 600 }}>Deposit / unit</TableCell>
             </TableRow></TableHead>
             <TableBody>{agreement.items.map(item => (
               <TableRow key={item.id}>
-                <TableCell><Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>{item.part_number}</Typography><Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography></TableCell>
+                <TableCell><Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number}</Typography><Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography></TableCell>
                 <TableCell align="right">{item.quantity}</TableCell><TableCell align="right">{money(item.rental_rate)}</TableCell>
                 <TableCell align="right">{money(item.shipping_fee)}</TableCell><TableCell align="right">{money(item.setup_fee)}</TableCell><TableCell align="right">{money(item.removal_fee)}</TableCell><TableCell align="right">{money(item.labor_fee)}</TableCell>{hasOtherCharges && <TableCell><OtherChargesList rental charges={item.other_charges} /></TableCell>}<TableCell align="right">{money(item.security_deposit)}</TableCell>
               </TableRow>
@@ -440,23 +440,23 @@ const ClientRental = () => {
           </Table>
         </Box>
 
-        <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 1 }}>Billing Schedule</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 1 }}>Billing Schedule</Typography>
         <Box sx={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: '14px', mb: 3 }}>
           <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead><TableRow sx={{ bgcolor: '#F8FAFC' }}>
-              <TableCell sx={{ fontWeight: 900 }}>Period</TableCell>
-              <TableCell sx={{ fontWeight: 900 }}>Billing Period</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Rent</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Discount</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Tax</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Expected Total</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 900 }}>Status</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Period</TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>Billing Period</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Rent</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Discount</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Tax</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Expected Total</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 600 }}>Status</TableCell>
             </TableRow></TableHead>
             <TableBody>{billing_schedule.map(period => {
               const style = customerDocumentStatusStyle(period.status)
               return (
                 <TableRow key={period.period} sx={{ bgcolor: next_payment?.period === period.period ? '#FAF9FF' : undefined }}>
-                  <TableCell sx={{ fontWeight: 850 }}>{period.period} of {agreement.effective_periods}</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>{period.period} of {agreement.effective_periods}</TableCell>
                   <TableCell>{dateLabel(period.billing_date)} – {dateLabel(period.period_end)}</TableCell>
                   <TableCell align="right">
                     {money(period.rental_amount)}
@@ -464,11 +464,11 @@ const ClientRental = () => {
                   </TableCell>
                   <TableCell align="right">
                     {Number(period.discount || 0) > 0 ? `-${money(period.discount)}` : '—'}
-                    {period.discount_conditional ? <Typography component="span" sx={{ display: 'block', fontSize: 10, color: '#B45309', fontWeight: 800 }}>with saved-card authorization</Typography> : null}
+                    {period.discount_conditional ? <Typography component="span" sx={{ display: 'block', fontSize: 10, color: '#B45309', fontWeight: 600 }}>with saved-card authorization</Typography> : null}
                   </TableCell>
                   <TableCell align="right">{money(period.tax)}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>{money(period.total)}</TableCell>
-                  <TableCell align="right"><Chip size="small" label={period.status.replace('_', ' ')} sx={{ fontWeight: 900, textTransform: 'uppercase', bgcolor: style.bg, color: style.color }} /></TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>{money(period.total)}</TableCell>
+                  <TableCell align="right"><Chip size="small" label={period.status.replace('_', ' ')} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} /></TableCell>
                 </TableRow>
               )
             })}</TableBody>
@@ -476,21 +476,21 @@ const ClientRental = () => {
         </Box>
 
         {agreement.terms_and_conditions && (
-          <Box sx={{ mb: 3, p: 2, borderRadius: '14px', bgcolor: '#FAF9FF', border: '1px solid #EDE9FE' }}>
-            <Typography sx={{ color: '#7C3AED', fontWeight: 900, fontSize: 11, textTransform: 'uppercase', mb: 0.5 }}>Terms &amp; Conditions</Typography>
+          <Box sx={{ mb: 3, p: 2, borderRadius: '14px', bgcolor: '#FAF9FF', border: '1px solid #F2F0FA' }}>
+            <Typography sx={{ color: '#6550BD', fontWeight: 600, fontSize: 11, textTransform: 'none', mb: 0.5 }}>Terms &amp; Conditions</Typography>
             <Typography sx={{ color: '#475569', whiteSpace: 'pre-wrap', fontSize: 13 }}>{agreement.terms_and_conditions}</Typography>
           </Box>
         )}
 
         {acceptance && (
           <Card className="rental-screen-only" variant="outlined" sx={{ mb: 3, p: { xs: 2, md: 2.5 }, borderRadius: '16px', borderColor: '#C4B5FD', bgcolor: '#FAF9FF' }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>Agreement Extension</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>Agreement Extension</Typography>
             {extension?.status === 'requested' && (
               <Box sx={{ mt: 1.5 }}>
                 <Alert severity="info" sx={{ borderRadius: '12px' }}>
                   Your extension request is under review. The current agreement and billing schedule remain unchanged.
                 </Alert>
-                <Button variant="outlined" color="error" disabled={withdrawExtensionMut.isPending} onClick={() => withdrawExtensionMut.mutate()} sx={{ mt: 1.5, fontWeight: 900, textTransform: 'none' }}>
+                <Button variant="outlined" color="error" disabled={withdrawExtensionMut.isPending} onClick={() => withdrawExtensionMut.mutate()} sx={{ mt: 1.5, fontWeight: 600, textTransform: 'none' }}>
                   Withdraw Request
                 </Button>
               </Box>
@@ -536,17 +536,17 @@ const ClientRental = () => {
                   />
                 )}
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
-                  <Button variant="contained" startIcon={<DrawIcon />} disabled={!extensionTermsAccepted || extensionSignature.trim().length < 2 || acceptExtensionMut.isPending} onClick={() => acceptExtensionMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                  <Button variant="contained" startIcon={<DrawIcon />} disabled={!extensionTermsAccepted || extensionSignature.trim().length < 2 || acceptExtensionMut.isPending} onClick={() => acceptExtensionMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                     Sign &amp; Accept Extension
                   </Button>
-                  <Button variant="outlined" color="error" disabled={withdrawExtensionMut.isPending} onClick={() => withdrawExtensionMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                  <Button variant="outlined" color="error" disabled={withdrawExtensionMut.isPending} onClick={() => withdrawExtensionMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                     Decline Extension
                   </Button>
                 </Box>
               </Box>
             )}
             {portal.can_request_extension && !isExtensionView && !showExtensionRequest && (
-              <Button variant="outlined" onClick={() => setShowExtensionRequest(true)} sx={{ mt: 1.5, fontWeight: 900, textTransform: 'none' }}>Request Extension</Button>
+              <Button variant="outlined" onClick={() => setShowExtensionRequest(true)} sx={{ mt: 1.5, fontWeight: 600, textTransform: 'none' }}>Request Extension</Button>
             )}
             {portal.can_request_extension && !isExtensionView && showExtensionRequest && (
               <Box sx={{ mt: 2, display: 'grid', gap: 1.5 }}>
@@ -557,8 +557,8 @@ const ClientRental = () => {
                 </Box>
                 <TextField multiline minRows={2} label="Reason or notes (optional)" value={extensionReason} onChange={event => setExtensionReason(event.target.value)} />
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button variant="contained" disabled={(!extensionEndDate && !extensionPeriods) || requestExtensionMut.isPending} onClick={() => requestExtensionMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>Submit Request</Button>
-                  <Button onClick={() => setShowExtensionRequest(false)} sx={{ fontWeight: 800 }}>Cancel</Button>
+                  <Button variant="contained" disabled={(!extensionEndDate && !extensionPeriods) || requestExtensionMut.isPending} onClick={() => requestExtensionMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>Submit Request</Button>
+                  <Button onClick={() => setShowExtensionRequest(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
                 </Box>
               </Box>
             )}
@@ -569,7 +569,7 @@ const ClientRental = () => {
         {!acceptance && canTransact && !isExtensionView && portalQ.data?.change_request ? (
           // They asked for changes: what they sent, and what happens next. Signing waits for the revised agreement.
           <Alert id="rental-acceptance" severity="info" sx={{ mb: 3, borderRadius: '18px', '& .MuiAlert-message': { width: '100%', minWidth: 0 } }}>
-            <Typography sx={{ fontWeight: 900 }}>You asked for changes. We will send you the revised agreement to sign.</Typography>
+            <Typography sx={{ fontWeight: 600 }}>You asked for changes. We will send you the revised agreement to sign.</Typography>
             {portalQ.data.change_request.at && (
               <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.secondary' }}>{dateTimeLabel(portalQ.data.change_request.at)}</Typography>
             )}
@@ -579,7 +579,7 @@ const ClientRental = () => {
           </Alert>
         ) : !acceptance && canTransact ? (
           <Card id="rental-acceptance" className="rental-agreement-content" variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '18px', mb: 3, borderColor: '#C4B5FD', bgcolor: '#FAF9FF', scrollMarginTop: 24 }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 20 }}>Sign and approve this rental agreement</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 20 }}>Sign and approve this rental agreement</Typography>
             <Typography sx={{ color: '#64748B', mt: 0.5, mb: 2 }}>Review the agreement, type your full legal name, and accept the terms before paying.</Typography>
             <TextField fullWidth label="Type your full legal name" value={signatureName} onChange={event => setSignatureName(event.target.value)} helperText="Your typed name will be rendered as your electronic signature." sx={{ mb: 2 }} />
             <CustomerSignaturePreview name={signatureName} />
@@ -588,11 +588,11 @@ const ClientRental = () => {
               control={<Checkbox checked={termsAccepted} onChange={event => setTermsAccepted(event.target.checked)} />}
               label="I have reviewed this rental agreement and agree to its terms and initial payment obligations."
             />
-            <Button variant="contained" startIcon={<DrawIcon />} disabled={!termsAccepted || signatureName.trim().length < 2 || acceptMut.isPending} onClick={() => acceptMut.mutate()} sx={{ mt: 1, fontWeight: 900, textTransform: 'none' }}>
+            <Button variant="contained" startIcon={<DrawIcon />} disabled={!termsAccepted || signatureName.trim().length < 2 || acceptMut.isPending} onClick={() => acceptMut.mutate()} sx={{ mt: 1, fontWeight: 600, textTransform: 'none' }}>
               Sign &amp; Approve Agreement
             </Button>
             {portalQ.data?.can_request_changes && !isExtensionView && (
-              <Button variant="outlined" onClick={() => setChangesOpen(true)} sx={{ mt: 1, ml: 1.5, fontWeight: 900, textTransform: 'none' }}>
+              <Button variant="outlined" onClick={() => setChangesOpen(true)} sx={{ mt: 1, ml: 1.5, fontWeight: 600, textTransform: 'none' }}>
                 Request Changes
               </Button>
             )}
@@ -603,7 +603,7 @@ const ClientRental = () => {
           <Card className="rental-screen-only" variant="outlined" sx={{ mt: 2.5, p: { xs: 2, md: 2.5 }, borderRadius: '16px', borderColor: '#C4B5FD', bgcolor: '#FAF9FF' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5, flexWrap: 'wrap' }}>
               <Box>
-                <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>Secure payment method</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>Secure payment method</Typography>
                 {agreement.saved_card ? (
                   <Typography sx={{ color: '#475569', mt: 0.5 }}>
                     {agreement.saved_card.brand || 'Card'} ending in {agreement.saved_card.last4 || '••••'}
@@ -617,7 +617,7 @@ const ClientRental = () => {
               </Box>
               <Chip
                 label={agreement.auto_charge_authorized ? 'Auto-pay authorized' : agreement.saved_card ? 'Stored only' : 'No card on file'}
-                sx={{ fontWeight: 900, bgcolor: agreement.auto_charge_authorized ? '#D1FAE5' : '#EEF2FF', color: agreement.auto_charge_authorized ? '#047857' : '#4338CA' }}
+                sx={{ fontWeight: 600, bgcolor: agreement.auto_charge_authorized ? '#D1FAE5' : '#EEF2FF', color: agreement.auto_charge_authorized ? '#047857' : '#4338CA' }}
               />
             </Box>
             {agreement.card_removal_pending && (
@@ -636,7 +636,7 @@ const ClientRental = () => {
                     setAuthorizeReplacement(agreement.auto_charge_authorized)
                     setShowCardEditor(true)
                   }}
-                  sx={{ fontWeight: 900, textTransform: 'none' }}
+                  sx={{ fontWeight: 600, textTransform: 'none' }}
                 >
                   {agreement.saved_card ? 'Replace saved card' : 'Add saved card'}
                 </Button>
@@ -646,7 +646,7 @@ const ClientRental = () => {
                     variant="outlined"
                     startIcon={<DeleteOutlineIcon />}
                     onClick={() => setConfirmCardRemoval(true)}
-                    sx={{ fontWeight: 900, textTransform: 'none' }}
+                    sx={{ fontWeight: 600, textTransform: 'none' }}
                   >
                     Remove card &amp; stop auto-pay
                   </Button>
@@ -676,7 +676,7 @@ const ClientRental = () => {
                   idempotencyScope={`rental-saved-card-${isAccountView ? accountRentalId : token}`}
                   onPaymentToken={(sourceId, idempotencyKey) => saveCardMut.mutate({ sourceId, idempotencyKey })}
                 />
-                <Button onClick={() => { setShowCardEditor(false); setAuthorizeReplacement(false) }} sx={{ mt: 1, fontWeight: 800 }}>Cancel</Button>
+                <Button onClick={() => { setShowCardEditor(false); setAuthorizeReplacement(false) }} sx={{ mt: 1, fontWeight: 600 }}>Cancel</Button>
               </Box>
             )}
           </Card>
@@ -685,7 +685,7 @@ const ClientRental = () => {
         {acceptance && (
           <>
             <Divider sx={{ my: 3 }} />
-            <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 1 }}>Rental Invoices</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 1 }}>Rental Invoices</Typography>
             {thankYouInvoice && <Alert severity="success" sx={{ mb: 2, borderRadius: '14px' }}><strong>Thank you.</strong> Payment for {thankYouInvoice} was received successfully.</Alert>}
             {invoices.length === 0 ? <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>No invoices yet.</Typography> : (
           <Box sx={{ display: 'grid', gap: 1.5 }}>
@@ -704,15 +704,15 @@ const ClientRental = () => {
                   }}
                 >
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                    <Box><Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>{invoice.invoice_number}</Typography><Typography sx={{ color: '#6B7280', fontSize: 13 }}>{invoice.id === initialInvoiceId ? 'Initial rental invoice' : invoice.notes || 'Recurring rental invoice'} · due {dateLabel(invoice.due_date)}</Typography></Box>
+                    <Box><Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>{invoice.invoice_number}</Typography><Typography sx={{ color: '#6B7280', fontSize: 13 }}>{invoice.id === initialInvoiceId ? 'Initial rental invoice' : invoice.notes || 'Recurring rental invoice'} · due {dateLabel(invoice.due_date)}</Typography></Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{ textAlign: 'right' }}><Typography sx={{ fontWeight: 950, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.total_amount)}</Typography><Chip size="small" label={invoice.status.replace('_', ' ')} sx={{ fontWeight: 900, textTransform: 'uppercase', bgcolor: style.bg, color: style.color }} /></Box>
+                      <Box sx={{ textAlign: 'right' }}><Typography sx={{ fontWeight: 600, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.total_amount)}</Typography><Chip size="small" label={invoice.status.replace('_', ' ')} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} /></Box>
                       <Button
                         className="rental-screen-only"
                         variant="outlined"
                         startIcon={<PrintIcon />}
                         onClick={() => printInvoice(invoice.id)}
-                        sx={{ borderRadius: '10px', fontWeight: 900, textTransform: 'none', whiteSpace: 'nowrap' }}
+                        sx={{ borderRadius: '10px', fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap' }}
                       >
                         Print / Save PDF
                       </Button>
@@ -746,10 +746,10 @@ const ClientRental = () => {
                         </Typography>
                         <CardChargeBreakdown charge={invoice.card_charge} />
                         <SquareCardCheckout applicationId={square.application_id!} locationId={square.location_id!} sdkUrl={square.sdk_url} amount={Number(invoice.card_charge?.charge_amount || invoice.balance_due || 0)} currency={square.currency} submitLabel={`Pay ${money(invoice.card_charge?.charge_amount || invoice.balance_due)} by card`} payerName={agreement.customer_name} payerEmail={agreement.customer_email} processing={payMut.isPending} idempotencyScope={`rental-invoice-${invoice.id}-${Number(invoice.card_charge?.charge_amount || invoice.balance_due || 0).toFixed(2)}`} onPaymentToken={(sourceId, idempotencyKey) => payMut.mutate({ invoiceId: invoice.id, sourceId, idempotencyKey })} />
-                        <Button onClick={() => { setPayTarget(null); setAuthorizeFuturePayments(false) }} sx={{ mt: 1, fontWeight: 800 }}>Cancel</Button>
+                        <Button onClick={() => { setPayTarget(null); setAuthorizeFuturePayments(false) }} sx={{ mt: 1, fontWeight: 600 }}>Cancel</Button>
                       </Box>
                     ) : (
-                      <Button className="rental-screen-only" variant="contained" startIcon={<CreditCardIcon />} onClick={() => { setAuthorizeFuturePayments(false); setPayTarget(invoice) }} sx={{ mt: 1.5, borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+                      <Button className="rental-screen-only" variant="contained" startIcon={<CreditCardIcon />} onClick={() => { setAuthorizeFuturePayments(false); setPayTarget(invoice) }} sx={{ mt: 1.5, borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
                         {invoice.id === initialInvoiceId ? 'Pay Initial Invoice' : 'Pay Invoice'} · {money(invoice.balance_due)}
                       </Button>
                     )
@@ -763,7 +763,7 @@ const ClientRental = () => {
         )}
       </Card>
       <Dialog open={changesOpen} onClose={() => !requestChangesMut.isPending && setChangesOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Request Changes</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Request Changes</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus
@@ -788,15 +788,15 @@ const ClientRental = () => {
       </Dialog>
 
       <Dialog open={confirmCardRemoval} onClose={() => !removeCardMut.isPending && setConfirmCardRemoval(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 950, color: '#1E1B4B' }}>Remove saved card?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Remove saved card?</DialogTitle>
         <DialogContent>
           <Typography sx={{ color: '#475569' }}>
             The card will be disabled in Square and removed from this agreement. Automatic payments stop immediately. Future invoices must be paid manually until another card is authorized.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button disabled={removeCardMut.isPending} onClick={() => setConfirmCardRemoval(false)} sx={{ fontWeight: 800 }}>Keep card</Button>
-          <Button disabled={removeCardMut.isPending} color="error" variant="contained" onClick={() => removeCardMut.mutate()} sx={{ fontWeight: 900 }}>
+          <Button disabled={removeCardMut.isPending} onClick={() => setConfirmCardRemoval(false)} sx={{ fontWeight: 600 }}>Keep card</Button>
+          <Button disabled={removeCardMut.isPending} color="error" variant="contained" onClick={() => removeCardMut.mutate()} sx={{ fontWeight: 600 }}>
             Remove card
           </Button>
         </DialogActions>

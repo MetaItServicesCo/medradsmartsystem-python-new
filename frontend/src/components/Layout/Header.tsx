@@ -130,7 +130,7 @@ const Header = ({ title }: HeaderProps) => {
     >
       {/* Page title */}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap variant="h5" sx={{ fontWeight: 900, color: '#1E1B4B', lineHeight: 1.2, letterSpacing: '-0.5px', fontSize: { xs: '1rem', sm: '1.5rem' } }}>
+        <Typography noWrap variant="h5" sx={{ fontWeight: 600, color: '#1E1B4B', lineHeight: 1.2, letterSpacing: '-0.5px', fontSize: { xs: '1rem', sm: '1.5rem' } }}>
           {title}
         </Typography>
       </Box>
@@ -152,8 +152,8 @@ const Header = ({ title }: HeaderProps) => {
           '&:hover': { backgroundColor: '#F3F0FF', transform: 'translateY(-1px)' },
         }}
       >
-        <Badge badgeContent={unreadCount} color="secondary" sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', fontWeight: 800, background: 'linear-gradient(135deg, #EC4899, #F472B6)' } }}>
-          <NotificationsNoneIcon sx={{ fontSize: '1.4rem', color: '#7C3AED' }} />
+        <Badge badgeContent={unreadCount} color="secondary" sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', fontWeight: 600, background: '#6550BD' } }}>
+          <NotificationsNoneIcon sx={{ fontSize: '1.4rem', color: '#6550BD' }} />
         </Badge>
       </IconButton>
       <Menu
@@ -177,14 +177,14 @@ const Header = ({ title }: HeaderProps) => {
       >
         <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Box>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Notifications</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Notifications</Typography>
             <Typography variant="caption" sx={{ color: '#6B7280' }}>{unreadCount} unread</Typography>
           </Box>
           <Button
             size="small"
             disabled={unreadCount === 0 || markAllReadMutation.isPending}
             onClick={() => markAllReadMutation.mutate()}
-            sx={{ color: '#7C3AED', fontWeight: 800 }}
+            sx={{ color: '#6550BD', fontWeight: 600 }}
           >
             Mark all read
           </Button>
@@ -197,7 +197,7 @@ const Header = ({ title }: HeaderProps) => {
             </Box>
           ) : notifications.length === 0 ? (
             <Box sx={{ px: 2, py: 4, textAlign: 'center' }}>
-              <Typography sx={{ fontWeight: 800, color: '#374151' }}>No notifications</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#374151' }}>No notifications</Typography>
               <Typography variant="body2" sx={{ color: '#9CA3AF' }}>You are all caught up.</Typography>
             </Box>
           ) : (
@@ -211,8 +211,8 @@ const Header = ({ title }: HeaderProps) => {
                   px: 2,
                   py: 1.4,
                   whiteSpace: 'normal',
-                  backgroundColor: notification.is_read ? '#fff' : '#F5F3FF',
-                  '&:hover': { backgroundColor: notification.is_read ? '#F9FAFB' : '#EDE9FE' },
+                  backgroundColor: notification.is_read ? '#fff' : '#F7F6FC',
+                  '&:hover': { backgroundColor: notification.is_read ? '#F9FAFB' : '#F2F0FA' },
                 }}
               >
                 <Box
@@ -221,12 +221,12 @@ const Header = ({ title }: HeaderProps) => {
                     height: 9,
                     borderRadius: '50%',
                     mt: 0.7,
-                    backgroundColor: notification.is_read ? '#CBD5E1' : '#7C3AED',
+                    backgroundColor: notification.is_read ? '#CBD5E1' : '#6550BD',
                     flexShrink: 0,
                   }}
                 />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 900, color: '#111827', fontSize: '0.88rem' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#111827', fontSize: '0.88rem' }}>
                     {notification.title}
                   </Typography>
                   {notification.message && (
@@ -257,12 +257,12 @@ const Header = ({ title }: HeaderProps) => {
             // colour beside the rest of the header.
             background: '#6550bd',
             fontSize: '1rem',
-            fontWeight: 800,
+            fontWeight: 600,
             cursor: 'pointer',
-            boxShadow: '0 8px 16px rgba(101,80,189,0.25)',
+            boxShadow: '0 8px 16px rgba(16,24,40,0.08)',
             border: '2px solid #fff',
             transition: 'all 0.2s ease',
-            '&:hover': { transform: 'scale(1.05)', boxShadow: '0 10px 20px rgba(101,80,189,0.35)' }
+            '&:hover': { transform: 'scale(1.05)', boxShadow: '0 10px 20px rgba(16,24,40,0.08)' }
           }}
         >
           {initials}

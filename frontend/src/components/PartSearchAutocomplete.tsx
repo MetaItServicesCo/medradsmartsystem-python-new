@@ -47,8 +47,8 @@ export default function PartSearchAutocomplete<T extends PickerPart>({
   fetchParts,
   queryKey,
   icon,
-  avatarBg = '#F5F3FF',
-  avatarColor = '#7C3AED',
+  avatarBg = '#F7F6FC',
+  avatarColor = '#6550BD',
   getOptionDisabled,
   getOptionAvailability,
   required,
@@ -110,7 +110,7 @@ export default function PartSearchAutocomplete<T extends PickerPart>({
               {icon}
             </Avatar>
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography component="div" sx={{ fontSize: 14, fontWeight: 750 }}>
+              <Typography component="div" sx={{ fontSize: 14, fontWeight: 600 }}>
                 {option.part_number} - {option.description}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, mt: 0.35, flexWrap: 'wrap' }}>
@@ -118,7 +118,7 @@ export default function PartSearchAutocomplete<T extends PickerPart>({
                   size="small"
                   label={`${available} available`}
                   color={available > 0 ? 'success' : 'error'}
-                  sx={{ height: 22, fontWeight: 800 }}
+                  sx={{ height: 22, fontWeight: 600 }}
                 />
                 <Typography component="span" sx={{ fontSize: 12, color: '#64748B' }}>
                   {option.quantity_on_hand} on hand · {fmtMoney(option.unit_price)}
@@ -129,7 +129,7 @@ export default function PartSearchAutocomplete<T extends PickerPart>({
                     label={`${reserved} reserved`}
                     color="error"
                     variant="outlined"
-                    sx={{ height: 22, fontWeight: 800 }}
+                    sx={{ height: 22, fontWeight: 600 }}
                   />
                 )}
                 {openQuoted > 0 && (
@@ -138,7 +138,7 @@ export default function PartSearchAutocomplete<T extends PickerPart>({
                     label={`${openQuoted} in sent quotes`}
                     color="warning"
                     variant="outlined"
-                    sx={{ height: 22, fontWeight: 800 }}
+                    sx={{ height: 22, fontWeight: 600 }}
                   />
                 )}
               </Box>

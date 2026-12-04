@@ -167,7 +167,7 @@ const DashboardChartTooltip = ({ active, label, payload, valueLabel = 'Items' }:
           {resolvedLabel}
         </Typography>
       </Box>
-      <Typography sx={{ color: '#25233e', fontSize: 22, fontWeight: 650, lineHeight: 1.15, mt: 0.7 }}>
+      <Typography sx={{ color: '#25233e', fontSize: 22, fontWeight: 600, lineHeight: 1.15, mt: 0.7 }}>
         {resolvedValue}
       </Typography>
       <Typography sx={{ color: '#777084', fontSize: 12, fontWeight: 500 }}>{valueLabel}</Typography>
@@ -229,9 +229,9 @@ const summarizeChanges = (log: AuditLogItem) => {
 const AI_SECTION_LABEL = {
   color: '#777084',
   fontSize: 12,
-  fontWeight: 650,
+  fontWeight: 600,
   letterSpacing: '0.06em',
-  textTransform: 'uppercase' as const,
+  textTransform: 'none' as const,
   mt: 1.7,
   mb: 0.8,
 }
@@ -652,7 +652,7 @@ const Dashboard = () => {
       <Card className="db-period" sx={{ p: { xs: 1.7, md: 2 }, mb: 3, borderRadius: '10px', border: '1px solid #e4e1eb', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
         <Box className="db-period-controls" sx={{ display: 'flex', alignItems: { xs: 'stretch', lg: 'center' }, flexDirection: { xs: 'column', lg: 'row' }, gap: 1.4 }}>
           <Box className="db-period-intro" sx={{ flex: 1, minWidth: 210 }}>
-            <Typography sx={{ color: '#25233e', fontWeight: 650 }}>Dashboard period</Typography>
+            <Typography sx={{ color: '#25233e', fontWeight: 600 }}>Dashboard period</Typography>
             <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>Compare operational performance without changing any source records.</Typography>
           </Box>
           <Stack direction="row" spacing={0.7} sx={{ flexWrap: 'wrap', rowGap: 0.7 }}>
@@ -736,7 +736,7 @@ const Dashboard = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
                       <Avatar sx={{ bgcolor: '#fff', color: trajectoryHidden ? '#656578' : trajectoryPresentation.color, borderRadius: '7px' }}>{trajectoryPresentation.icon}</Avatar>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ color: trajectoryHidden ? '#656578' : trajectoryPresentation.color, fontWeight: 650, fontSize: 17 }}>
+                        <Typography sx={{ color: trajectoryHidden ? '#656578' : trajectoryPresentation.color, fontWeight: 600, fontSize: 17 }}>
                           {trajectoryHidden ? hiddenNumber : trajectoryPresentation.label}
                         </Typography>
                         <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>versus {comparisonLabel}</Typography>
@@ -772,13 +772,13 @@ const Dashboard = () => {
                           {renderAnalyticsToggle(`metric-${item.key}`, `${item.label} analytics`)}
                         </Box>
                         <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 600, minHeight: 34, mt: 0.8 }}>{item.label}</Typography>
-                        <Typography sx={{ color: '#25233e', fontSize: 24, fontWeight: 650, mt: 0.5 }}>
+                        <Typography sx={{ color: '#25233e', fontSize: 24, fontWeight: 600, mt: 0.5 }}>
                           {metricHidden ? hiddenNumber : formattedCurrent}
                         </Typography>
                         <Chip
                           label={metricHidden ? 'Analytics hidden' : changeLabel}
                           size="small"
-                          sx={{ mt: 1, bgcolor: metricHidden ? '#f8f7fa' : `${directionColor}12`, color: metricHidden ? '#656578' : directionColor, fontWeight: 650, height: 25 }}
+                          sx={{ mt: 1, bgcolor: metricHidden ? '#f8f7fa' : `${directionColor}12`, color: metricHidden ? '#656578' : directionColor, fontWeight: 600, height: 25 }}
                         />
                       </Card>
                     </Grid>
@@ -813,10 +813,10 @@ const Dashboard = () => {
             <Box sx={{ position: 'relative', zIndex: 1 }}>
             <Box className="db-overview-heading" sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, mb: 1 }}>
               <Box>
-                <Typography sx={{ color: '#656578', fontWeight: 600, fontSize: 12, textTransform: 'uppercase' }}>
+                <Typography sx={{ color: '#656578', fontWeight: 600, fontSize: 12, textTransform: 'none' }}>
                   {hasRevenueView ? 'Cash collected this period' : 'Primary Dashboard'}
                 </Typography>
-                <Typography variant="h4" sx={{ color: '#25233e', fontWeight: 650, mt: 0.5 }}>
+                <Typography variant="h4" sx={{ color: '#25233e', fontWeight: 600, mt: 0.5 }}>
                   {hasRevenueView ? 'Revenue & Collections' : 'Operational Overview'}
                 </Typography>
               </Box>
@@ -837,19 +837,19 @@ const Dashboard = () => {
             {hasRevenueView ? (
               overviewHidden ? (
                 <Box sx={{ height: 156, mt: 1.5, borderRadius: '9px', bgcolor: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                  <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                 </Box>
               ) : (
               <Box sx={{ mt: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, flexWrap: 'wrap' }}>
-                  <Typography sx={{ color: '#25233e', fontSize: 40, fontWeight: 650, lineHeight: 1 }}>
+                  <Typography sx={{ color: '#25233e', fontSize: 40, fontWeight: 600, lineHeight: 1 }}>
                     {intelligenceLoading ? '—' : formatMoney(netRevenueMetric?.current ?? revenueTotalCurrent)}
                   </Typography>
                   {netRevenueMetric && (
                     <Chip
                       size="small"
                       label={`${netRevenueMetric.change_percent === null ? 'New' : `${netRevenueMetric.change_percent > 0 ? '+' : ''}${netRevenueMetric.change_percent}%`} vs ${comparisonLabel}`}
-                      sx={{ bgcolor: '#fff', color: '#25233e', fontWeight: 650 }}
+                      sx={{ bgcolor: '#fff', color: '#25233e', fontWeight: 600 }}
                     />
                   )}
                 </Box>
@@ -875,7 +875,7 @@ const Dashboard = () => {
                           <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: streamPalette[stream.stream] ?? '#fff', flexShrink: 0 }} />
                           <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 600 }}>{stream.label}</Typography>
                         </Box>
-                        <Typography sx={{ color: '#25233e', fontSize: 18, fontWeight: 650, mt: 0.4 }}>{formatMoney(stream.current)}</Typography>
+                        <Typography sx={{ color: '#25233e', fontSize: 18, fontWeight: 600, mt: 0.4 }}>{formatMoney(stream.current)}</Typography>
                         <Typography sx={{ color: stream.delta >= 0 ? '#059669' : '#DC2626', fontSize: 12, fontWeight: 600 }}>
                           {stream.delta === 0 ? 'No change' : `${stream.delta > 0 ? '+' : '−'}${formatMoney(Math.abs(stream.delta))}`}
                         </Typography>
@@ -892,7 +892,7 @@ const Dashboard = () => {
                     <Skeleton variant="rounded" height={156} sx={{ bgcolor: '#fff', borderRadius: '9px' }} />
                   ) : overviewHidden ? (
                     <Box sx={{ height: '100%', borderRadius: '9px', bgcolor: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                      <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                     </Box>
                   ) : (
                     <ResponsiveContainer width="100%" height="100%">
@@ -917,7 +917,7 @@ const Dashboard = () => {
                     <Grid item xs={12} sm={visibleOverviewMetrics.length === 1 ? 12 : 4} key={label}>
                       <Box sx={{ p: 1.5, borderRadius: '9px', bgcolor: '#fff', backdropFilter: 'none' }}>
                         <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>{label}</Typography>
-                        <Typography sx={{ color: '#25233e', fontSize: 28, lineHeight: 1.1, fontWeight: 650 }}>{summaryLoading ? '-' : overviewHidden ? hiddenNumber : <AnimatedNumber value={value} />}</Typography>
+                        <Typography sx={{ color: '#25233e', fontSize: 28, lineHeight: 1.1, fontWeight: 600 }}>{summaryLoading ? '-' : overviewHidden ? hiddenNumber : <AnimatedNumber value={value} />}</Typography>
                       </Box>
                     </Grid>
                   ))}
@@ -958,7 +958,7 @@ const Dashboard = () => {
                   {summaryLoading ? (
                     <Skeleton variant="text" width={72} height={42} />
                   ) : (
-                    <Typography className="db-stat-value" sx={{ color: '#25233e', fontSize: 34, lineHeight: 1, fontWeight: 650, mt: 0.5 }}>{cardHidden ? hiddenNumber : <AnimatedNumber value={stat.value} />}</Typography>
+                    <Typography className="db-stat-value" sx={{ color: '#25233e', fontSize: 34, lineHeight: 1, fontWeight: 600, mt: 0.5 }}>{cardHidden ? hiddenNumber : <AnimatedNumber value={stat.value} />}</Typography>
                   )}
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.8 }}>{cardHidden ? 'Analytics hidden' : stat.detail}</Typography>
                   <LinearProgress
@@ -1003,7 +1003,7 @@ const Dashboard = () => {
                   {summaryLoading ? (
                     <Skeleton variant="text" width={72} height={42} />
                   ) : (
-                    <Typography className="db-stat-value" sx={{ color: '#25233e', fontSize: 34, lineHeight: 1, fontWeight: 650, mt: 0.5 }}>{cardHidden ? hiddenNumber : <AnimatedNumber value={stat.value} />}</Typography>
+                    <Typography className="db-stat-value" sx={{ color: '#25233e', fontSize: 34, lineHeight: 1, fontWeight: 600, mt: 0.5 }}>{cardHidden ? hiddenNumber : <AnimatedNumber value={stat.value} />}</Typography>
                   )}
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.8 }}>{cardHidden ? 'Analytics hidden' : stat.detail}</Typography>
                 </Card>
@@ -1017,7 +1017,7 @@ const Dashboard = () => {
               <Card sx={{ p: 2.5, minHeight: 300, borderRadius: '12px', border: '1px solid #e4e1eb', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
                 <Box sx={{ display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.4, mb: 2 }}>
                   <Box>
-                    <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 18 }}>Module performance</Typography>
+                    <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 18 }}>Module performance</Typography>
                     <Typography sx={{ color: '#656578', fontSize: 13, fontWeight: 500, mt: 0.4 }}>
                       {activeLens === 'all' ? 'Live operational pipeline and risk across modules' : `${activeLensLabel} performance for the selected period`}
                     </Typography>
@@ -1034,7 +1034,7 @@ const Dashboard = () => {
 
                 {moduleHealthHidden ? (
                   <Box sx={{ minHeight: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                    <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                   </Box>
                 ) : activeLens === 'all' ? (
                 <>
@@ -1045,7 +1045,7 @@ const Dashboard = () => {
                         <Skeleton variant="rounded" height="100%" sx={{ borderRadius: '9px' }} />
                       ) : moduleHealthHidden || visiblePipelineItems.length === 0 ? (
                         <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', px: 2 }}>
-                          <Typography sx={{ color: '#656578', fontWeight: 650 }}>
+                          <Typography sx={{ color: '#656578', fontWeight: 600 }}>
                             {moduleHealthHidden ? 'Analytics hidden' : 'No module chart data for this role'}
                           </Typography>
                         </Box>
@@ -1055,7 +1055,7 @@ const Dashboard = () => {
                             <CartesianGrid stroke="#e4e1eb" vertical={false} />
                             <XAxis dataKey="label" hide />
                             <YAxis allowDecimals={false} tick={{ fill: '#777084', fontSize: 12 }} tickLine={false} axisLine={false} />
-                            <RechartsTooltip cursor={{ fill: 'rgba(113,97,216,0.06)' }} content={<DashboardChartTooltip />} />
+                            <RechartsTooltip cursor={{ fill: 'rgba(101,80,189,0.06)' }} content={<DashboardChartTooltip />} />
                             <Bar dataKey="value" radius={[10, 10, 4, 4]}>
                               {visiblePipelineItems.map((entry) => (
                                 <Cell key={entry.label} fill={entry.color} />
@@ -1085,7 +1085,7 @@ const Dashboard = () => {
                         <Skeleton variant="rounded" height="100%" sx={{ borderRadius: '9px' }} />
                       ) : moduleHealthHidden ? (
                         <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                          <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                         </Box>
                       ) : (
                         <>
@@ -1109,7 +1109,7 @@ const Dashboard = () => {
                           </ResponsiveContainer>
                           <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
                             <Box sx={{ textAlign: 'center' }}>
-                              <Typography sx={{ color: '#25233e', fontSize: 30, lineHeight: 1, fontWeight: 650 }}><AnimatedNumber value={riskTotal} /></Typography>
+                              <Typography sx={{ color: '#25233e', fontSize: 30, lineHeight: 1, fontWeight: 600 }}><AnimatedNumber value={riskTotal} /></Typography>
                               <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 600 }}>risk items</Typography>
                             </Box>
                           </Box>
@@ -1125,7 +1125,7 @@ const Dashboard = () => {
                       key={item.name}
                       label={`${item.name}: ${summaryLoading ? '-' : moduleHealthHidden ? hiddenNumber : item.value}`}
                       size="small"
-                      sx={{ bgcolor: `${item.color}14`, color: item.color, fontWeight: 650 }}
+                      sx={{ bgcolor: `${item.color}14`, color: item.color, fontWeight: 600 }}
                     />
                   ))}
                 </Stack>
@@ -1135,13 +1135,13 @@ const Dashboard = () => {
                   {focusMetric && focusMetricKey && (
                     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.4, flexWrap: 'wrap', mb: 1.8 }}>
                       <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 600 }}>{focusMetricLabels[focusMetricKey]}</Typography>
-                      <Typography sx={{ color: '#25233e', fontSize: 30, fontWeight: 650, lineHeight: 1 }}>
+                      <Typography sx={{ color: '#25233e', fontSize: 30, fontWeight: 600, lineHeight: 1 }}>
                         {focusMetricKey === 'net_revenue' ? formatMoney(focusMetric.current) : focusMetric.current.toLocaleString()}
                       </Typography>
                       <Chip
                         size="small"
                         label={`${focusMetric.change_percent === null ? 'New' : `${focusMetric.change_percent > 0 ? '+' : ''}${focusMetric.change_percent}%`} vs ${comparisonLabel}`}
-                        sx={{ bgcolor: focusMetric.direction === 'down' ? '#FEF2F2' : '#ECFDF5', color: focusMetric.direction === 'down' ? '#DC2626' : '#059669', fontWeight: 650 }}
+                        sx={{ bgcolor: focusMetric.direction === 'down' ? '#FEF2F2' : '#ECFDF5', color: focusMetric.direction === 'down' ? '#DC2626' : '#059669', fontWeight: 600 }}
                       />
                     </Box>
                   )}
@@ -1151,7 +1151,7 @@ const Dashboard = () => {
                       <Grid item xs={6} sm={4} key={item.label}>
                         <Box sx={{ p: 1.6, borderRadius: '9px', bgcolor: '#f8f7fa', border: '1px solid #e4e1eb' }}>
                           <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 600 }}>{item.label}</Typography>
-                          <Typography sx={{ color: '#25233e', fontSize: 24, fontWeight: 650, mt: 0.3 }}>{summaryLoading ? '-' : <AnimatedNumber value={item.value} />}</Typography>
+                          <Typography sx={{ color: '#25233e', fontSize: 24, fontWeight: 600, mt: 0.3 }}>{summaryLoading ? '-' : <AnimatedNumber value={item.value} />}</Typography>
                         </Box>
                       </Grid>
                     ))}
@@ -1168,7 +1168,7 @@ const Dashboard = () => {
                                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: streamPalette[stream.stream] ?? '#656578', flexShrink: 0 }} />
                                 <Typography sx={{ color: '#25233e', fontSize: 12, fontWeight: 600 }}>{stream.label}</Typography>
                               </Box>
-                              <Typography sx={{ color: '#25233e', fontSize: 18, fontWeight: 650, mt: 0.3 }}>{formatMoney(stream.current)}</Typography>
+                              <Typography sx={{ color: '#25233e', fontSize: 18, fontWeight: 600, mt: 0.3 }}>{formatMoney(stream.current)}</Typography>
                               <Typography sx={{ color: stream.delta >= 0 ? '#059669' : '#DC2626', fontSize: 12, fontWeight: 600 }}>
                                 {stream.delta === 0 ? 'No change' : `${stream.delta > 0 ? '+' : '−'}${formatMoney(Math.abs(stream.delta))} vs ${comparisonLabel}`}
                               </Typography>
@@ -1182,15 +1182,15 @@ const Dashboard = () => {
                   <Stack spacing={1} sx={{ mt: 2 }}>
                     {focusAlerts.length === 0 ? (
                       <Box sx={{ p: 1.6, borderRadius: '7px', bgcolor: '#ECFDF5', border: '1px solid #D1FAE5' }}>
-                        <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 650 }}>No open risks for {activeLensLabel.toLowerCase()}.</Typography>
+                        <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 600 }}>No open risks for {activeLensLabel.toLowerCase()}.</Typography>
                       </Box>
                     ) : focusAlerts.map((alert) => {
                       const color = alert.severity === 'critical' ? '#DC2626' : alert.severity === 'warning' ? '#D97706' : '#2563EB'
                       return (
                         <Box key={alert.key} onClick={() => navigate(alert.route)} sx={{ p: 1.5, borderRadius: '7px', bgcolor: `${color}08`, border: `1px solid ${color}20`, cursor: 'pointer', '&:hover': { bgcolor: `${color}10` } }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography sx={{ flex: 1, color: '#25233e', fontSize: 12, fontWeight: 650 }}>{alert.title}</Typography>
-                            <Chip label={alert.count} size="small" sx={{ bgcolor: `${color}14`, color, fontWeight: 650, height: 24 }} />
+                            <Typography sx={{ flex: 1, color: '#25233e', fontSize: 12, fontWeight: 600 }}>{alert.title}</Typography>
+                            <Chip label={alert.count} size="small" sx={{ bgcolor: `${color}14`, color, fontWeight: 600, height: 24 }} />
                           </Box>
                           <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.5 }}>{alert.detail}</Typography>
                         </Box>
@@ -1210,22 +1210,22 @@ const Dashboard = () => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
                 <Avatar sx={{ bgcolor: '#FFF7ED', color: '#EA580C', borderRadius: '7px' }}><NotificationsActiveIcon /></Avatar>
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 18 }}>Operational Alerts</Typography>
+                  <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 18 }}>Operational Alerts</Typography>
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>Refreshes automatically</Typography>
                 </Box>
-                <Chip label={`${alertsHidden ? hiddenNumber : (intelligence?.alerts.length || 0)} active`} size="small" sx={{ bgcolor: '#FFF7ED', color: '#C2410C', fontWeight: 650 }} />
+                <Chip label={`${alertsHidden ? hiddenNumber : (intelligence?.alerts.length || 0)} active`} size="small" sx={{ bgcolor: '#FFF7ED', color: '#C2410C', fontWeight: 600 }} />
                 {renderAnalyticsToggle('alerts', 'operational alerts')}
               </Box>
               {alertsHidden ? (
                 <Box sx={{ minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                  <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                 </Box>
               ) : (
               <Stack spacing={1.1} sx={{ mt: 2 }}>
                 {intelligenceLoading && Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} variant="rounded" height={76} sx={{ borderRadius: '7px' }} />)}
                 {!intelligenceLoading && (intelligence?.alerts.length || 0) === 0 && (
                   <Box sx={{ p: 1.8, borderRadius: '9px', bgcolor: '#ECFDF5', border: '1px solid #D1FAE5' }}>
-                    <Typography sx={{ color: '#047857', fontSize: 13, fontWeight: 650 }}>No active operational alerts.</Typography>
+                    <Typography sx={{ color: '#047857', fontSize: 13, fontWeight: 600 }}>No active operational alerts.</Typography>
                   </Box>
                 )}
                 {!intelligenceLoading && intelligence?.alerts.slice(0, 5).map((alert) => {
@@ -1233,8 +1233,8 @@ const Dashboard = () => {
                   return (
                     <Box key={alert.key} onClick={() => navigate(alert.route)} sx={{ p: 1.5, borderRadius: '9px', bgcolor: `${color}08`, border: `1px solid ${color}20`, cursor: 'pointer', '&:hover': { bgcolor: `${color}10` } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography sx={{ flex: 1, color: '#25233e', fontSize: 12, fontWeight: 650 }}>{alert.title}</Typography>
-                        <Chip label={alert.count} size="small" sx={{ bgcolor: `${color}14`, color, fontWeight: 650, height: 24 }} />
+                        <Typography sx={{ flex: 1, color: '#25233e', fontSize: 12, fontWeight: 600 }}>{alert.title}</Typography>
+                        <Chip label={alert.count} size="small" sx={{ bgcolor: `${color}14`, color, fontWeight: 600, height: 24 }} />
                       </Box>
                       <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.6, lineHeight: 1.4 }}>{alert.detail}</Typography>
                     </Box>
@@ -1244,11 +1244,11 @@ const Dashboard = () => {
               )}
             </Card>
 
-            <Card sx={{ p: 2.5, borderRadius: '12px', border: '1px solid #EDE9FE', background: '#f5f2f9', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
+            <Card sx={{ p: 2.5, borderRadius: '12px', border: '1px solid #F2F0FA', background: '#f5f2f9', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
                 <Avatar sx={{ bgcolor: '#f1edf8', color: '#6550bd', borderRadius: '7px' }}><AutoAwesomeIcon /></Avatar>
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 18 }}>AI Business Analysis</Typography>
+                  <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 18 }}>AI Business Analysis</Typography>
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>
                     {activeLens === 'all' ? 'Aggregated metrics, all modules' : `Focused on ${activeLensLabel}`}
                   </Typography>
@@ -1257,7 +1257,7 @@ const Dashboard = () => {
               </Box>
               {aiAnalysisHidden ? (
                 <Box sx={{ minHeight: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                  <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                 </Box>
               ) : (
               <>
@@ -1277,7 +1277,7 @@ const Dashboard = () => {
               </TextField>
               {aiAnalysis ? (
                 <Box sx={{ mt: 1.8 }}>
-                  <Typography sx={{ color: '#6550bd', fontSize: 14, fontWeight: 650, lineHeight: 1.4 }}>{aiAnalysis.headline}</Typography>
+                  <Typography sx={{ color: '#6550bd', fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>{aiAnalysis.headline}</Typography>
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.7, lineHeight: 1.55 }}>{aiAnalysis.summary}</Typography>
 
                   {aiAnalysis.positives.length > 0 && (
@@ -1314,7 +1314,7 @@ const Dashboard = () => {
                       <Stack spacing={0.9}>
                         {aiAnalysis.actions.map((action, index) => (
                           <Box key={`${action}-${index}`} sx={{ display: 'flex', gap: 0.9, alignItems: 'flex-start' }}>
-                            <Box sx={{ width: 19, height: 19, borderRadius: '7px', bgcolor: '#f1edf8', color: '#6550bd', fontSize: 12, fontWeight: 650, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: '1px' }}>{index + 1}</Box>
+                            <Box sx={{ width: 19, height: 19, borderRadius: '7px', bgcolor: '#f1edf8', color: '#6550bd', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, mt: '1px' }}>{index + 1}</Box>
                             <Typography sx={{ color: '#25233e', fontSize: 12, fontWeight: 500, lineHeight: 1.45 }}>{action}</Typography>
                           </Box>
                         ))}
@@ -1334,7 +1334,7 @@ const Dashboard = () => {
                 startIcon={<AutoAwesomeIcon />}
                 disabled={!dashboardDatesValid || aiAnalysisLoading}
                 onClick={() => generateAiAnalysis()}
-                sx={{ mt: 1.8, borderRadius: '7px', fontWeight: 650, boxShadow: 'none', background: '#6550bd' }}
+                sx={{ mt: 1.8, borderRadius: '7px', fontWeight: 600, boxShadow: 'none', background: '#6550bd' }}
               >
                 {aiAnalysisLoading ? 'Analyzing...' : aiAnalysis ? 'Refresh analysis' : 'Generate analysis'}
               </Button>
@@ -1345,7 +1345,7 @@ const Dashboard = () => {
             <Card sx={{ p: 2.5, borderRadius: '12px', border: '1px solid #e4e1eb', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'flex-start' }}>
                 <Box>
-                  <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 18 }}>Focus Queue</Typography>
+                  <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 18 }}>Focus Queue</Typography>
                   <Typography sx={{ color: '#656578', fontSize: 13, fontWeight: 500, mt: 0.5 }}>Items needing attention today</Typography>
                 </Box>
                 {renderAnalyticsToggle('focus-queue', 'focus queue analytics')}
@@ -1374,7 +1374,7 @@ const Dashboard = () => {
                     >
                       <Avatar sx={{ width: 38, height: 38, bgcolor: `${item.color}14`, color: item.color, borderRadius: '7px' }}>{item.icon}</Avatar>
                       <Typography sx={{ flex: 1, color: '#25233e', fontSize: 13, fontWeight: 600 }}>{item.label}</Typography>
-                    <Typography sx={{ color: item.color, fontSize: 22, fontWeight: 650 }}>{summaryLoading ? '-' : focusHidden ? hiddenNumber : <AnimatedNumber value={item.value} />}</Typography>
+                    <Typography sx={{ color: item.color, fontSize: 22, fontWeight: 600 }}>{summaryLoading ? '-' : focusHidden ? hiddenNumber : <AnimatedNumber value={item.value} />}</Typography>
                   </Box>
                 ))}
               </Stack>
@@ -1385,7 +1385,7 @@ const Dashboard = () => {
 
         <Grid item xs={12}>
           <Card className="db-quick-actions" sx={{ p: { xs: 2, md: 2.7 }, borderRadius: '12px', border: '1px solid #e4e1eb', boxShadow: '0 3px 14px rgba(37,35,62,0.04)' }}>
-            <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 19 }}>Quick Actions</Typography>
+            <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 19 }}>Quick Actions</Typography>
             <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mb: 2.2 }}>Jump into common daily workflows</Typography>
             <Grid container spacing={1.6}>
               {visibleQuickActions.map((action) => (
@@ -1408,7 +1408,7 @@ const Dashboard = () => {
                   >
                     <Avatar sx={{ width: 40, height: 40, bgcolor: '#f1edf8', color: '#6550bd', borderRadius: '7px' }}>{action.icon}</Avatar>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ color: '#25233e', fontWeight: 650 }}>{action.label}</Typography>
+                      <Typography sx={{ color: '#25233e', fontWeight: 600 }}>{action.label}</Typography>
                       <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>{action.detail}</Typography>
                     </Box>
                     <ArrowForwardIcon sx={{ color: '#CBD5E1', fontSize: 18 }} />
@@ -1424,21 +1424,21 @@ const Dashboard = () => {
               <Box sx={{ display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 1.4, mb: 2.2 }}>
                 <Avatar sx={{ bgcolor: '#f1edf8', color: '#6550bd', borderRadius: '7px' }}><HistoryIcon /></Avatar>
                 <Box sx={{ flex: 1 }}>
-                  <Typography sx={{ color: '#25233e', fontWeight: 650, fontSize: 19 }}>{isSuperAdmin ? 'System Activity' : 'Recent Activity'}</Typography>
+                  <Typography sx={{ color: '#25233e', fontWeight: 600, fontSize: 19 }}>{isSuperAdmin ? 'System Activity' : 'Recent Activity'}</Typography>
                   <Typography sx={{ color: '#656578', fontSize: 12, fontWeight: 500 }}>
                     {isSuperAdmin ? 'Read-only audit trail across all users and system events' : 'Read-only history of activity performed by your account'}
                   </Typography>
                 </Box>
                 <Chip
                   label={`${activityHidden ? hiddenNumber : activityTotal.toLocaleString()} ${logData?.scope === 'global' ? 'global' : 'personal'} events`}
-                  sx={{ bgcolor: '#f1edf8', color: '#6550bd', fontWeight: 650 }}
+                  sx={{ bgcolor: '#f1edf8', color: '#6550bd', fontWeight: 600 }}
                 />
                 {renderAnalyticsToggle('activity', 'activity log')}
               </Box>
 
               {activityHidden ? (
                 <Box sx={{ minHeight: 160, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Typography sx={{ color: '#656578', fontWeight: 650 }}>Analytics hidden</Typography>
+                  <Typography sx={{ color: '#656578', fontWeight: 600 }}>Analytics hidden</Typography>
                 </Box>
               ) : (
               <>
@@ -1561,11 +1561,11 @@ const Dashboard = () => {
                         }}
                       >
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.1, width: { xs: '100%', md: 190 }, flexShrink: 0 }}>
-                          <Avatar sx={{ width: 38, height: 38, bgcolor: '#f1edf8', color: '#6550bd', fontSize: 14, fontWeight: 650 }}>
+                          <Avatar sx={{ width: 38, height: 38, bgcolor: '#f1edf8', color: '#6550bd', fontSize: 14, fontWeight: 600 }}>
                             {actor.charAt(0).toUpperCase()}
                           </Avatar>
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography noWrap sx={{ color: '#25233e', fontSize: 13, fontWeight: 650 }}>{actor}</Typography>
+                            <Typography noWrap sx={{ color: '#25233e', fontSize: 13, fontWeight: 600 }}>{actor}</Typography>
                             <Typography sx={{ color: '#777084', fontSize: 12, fontWeight: 500 }}>User activity</Typography>
                           </Box>
                         </Box>
@@ -1575,7 +1575,7 @@ const Dashboard = () => {
                             <Chip
                               label={log.action.replace(/_/g, ' ')}
                               size="small"
-                              sx={{ height: 23, bgcolor: colors.bg, color: colors.color, fontSize: 12, fontWeight: 650 }}
+                              sx={{ height: 23, bgcolor: colors.bg, color: colors.color, fontSize: 12, fontWeight: 600 }}
                             />
                             <Chip
                               label={entityLabel(log.table_name)}
@@ -1587,7 +1587,7 @@ const Dashboard = () => {
                               <Typography sx={{ color: '#777084', fontSize: 12, fontWeight: 500 }}>Record #{log.record_id}</Typography>
                             )}
                           </Box>
-                          <Typography sx={{ color: '#25233e', fontSize: 13, fontWeight: 650 }}>{activityTitle(log)}</Typography>
+                          <Typography sx={{ color: '#25233e', fontSize: 13, fontWeight: 600 }}>{activityTitle(log)}</Typography>
                           {details.length > 0 && (
                             <Tooltip slotProps={{ tooltip: { className: 'db-tooltip' } }} title={details.join(' · ')} placement="top-start">
                               <Typography noWrap sx={{ color: '#656578', fontSize: 12, fontWeight: 500, mt: 0.35 }}>

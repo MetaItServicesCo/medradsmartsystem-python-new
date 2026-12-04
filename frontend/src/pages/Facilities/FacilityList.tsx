@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import FacilitiesHeaderIcon from '@mui/icons-material/DomainOutlined'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -64,7 +66,7 @@ const STAT_CARDS = [
     label: 'Total Facilities',
     key: 'total',
     icon: <BusinessIcon />,
-    color: '#7C3AED',
+    color: '#6550BD',
     caption: 'All records in scope',
   },
   {
@@ -85,7 +87,7 @@ const STAT_CARDS = [
     label: 'With Tiers',
     key: 'tiered',
     icon: <LayersOutlinedIcon />,
-    color: '#8B5CF6',
+    color: '#6550BD',
     caption: 'Visible tiered records',
   },
 ]
@@ -305,13 +307,13 @@ const FacilityList = () => {
   const getInitials = (name: string) =>
     name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
 
-  const avatarColors = ['#7C3AED', '#EC4899', '#3B82F6', '#10B981', '#F59E0B', '#EF4444']
+  const avatarColors = ['#6550BD', '#0E7490', '#3B82F6', '#10B981', '#F59E0B', '#EF4444']
   const getAvatarColor = (name: string) => avatarColors[name.charCodeAt(0) % avatarColors.length]
   const getVisibleChildCount = (facilityId: number) => facilities.filter((f) => f.parent_facility_id === facilityId).length
 
   const softCellSx = {
     border: '1px solid rgba(148,163,184,0.18)',
-    background: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
+    background: '#FFFFFF',
     borderRadius: '14px',
     px: 1.5,
     py: 1,
@@ -323,7 +325,7 @@ const FacilityList = () => {
     height: 22,
     borderRadius: '999px',
     fontSize: '0.65rem',
-    fontWeight: 800,
+    fontWeight: 600,
     letterSpacing: '0.02em',
     '& .MuiChip-icon': { fontSize: '0.9rem' },
   }
@@ -529,6 +531,11 @@ const FacilityList = () => {
 
   return (
     <Box className="page-enter">
+      <PageHeader
+        title="Facilities"
+        subtitle="The hospitals, clinics and sites you serve, with their equipment, departments and users"
+        icon={<FacilitiesHeaderIcon />}
+      />
       {/* Stat Cards */}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.25, md: 1.75 }, mb: 2.5 }}>
         {STAT_CARDS.map((card) => (
@@ -551,12 +558,12 @@ const FacilityList = () => {
               minWidth: 0,
               borderRadius: '16px',
               border: isStatCardSelected(card.key) ? `2px solid ${card.color}` : '1px solid #EEF0F6',
-              boxShadow: isStatCardSelected(card.key) ? `0 18px 40px ${card.color}24` : '0 14px 34px rgba(59,130,246,0.07)',
+              boxShadow: 'none',
               background: '#FFFFFF',
               cursor: 'pointer',
-              transform: isStatCardSelected(card.key) ? 'translateY(-2px)' : 'none',
+              transform: 'none',
               transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
-              '&:hover': { transform: 'translateY(-3px)', boxShadow: `0 18px 40px ${card.color}20` },
+              '&:hover': { borderColor: isStatCardSelected(card.key) ? card.color : '#D0D5DD' },
               '&:focus-visible': { outline: `3px solid ${card.color}35`, outlineOffset: 2 },
             }}
           >
@@ -578,13 +585,13 @@ const FacilityList = () => {
                 {card.icon}
               </Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography noWrap title={card.label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>
+                <Typography noWrap title={card.label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>
                   {card.label}
                 </Typography>
                 {isSummaryLoading ? (
                   <Skeleton width={54} height={27} />
                 ) : (
-                  <Typography noWrap title={String(statsValues[card.key])} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 900, lineHeight: 1.2 }}>
+                  <Typography noWrap title={String(statsValues[card.key])} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 600, lineHeight: 1.2 }}>
                     {statsValues[card.key]}
                   </Typography>
                 )}
@@ -603,7 +610,7 @@ const FacilityList = () => {
         onClose={() => setCountryCardAnchor(null)}
         PaperProps={{ sx: { mt: 1, minWidth: 250, maxHeight: 360, borderRadius: '14px' } }}
       >
-        <MenuItem disabled sx={{ opacity: '1 !important', color: '#64748B', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>
+        <MenuItem disabled sx={{ opacity: '1 !important', color: '#64748B', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>
           Facilities by country
         </MenuItem>
         <MenuItem selected={!countryFilter} onClick={() => handleCountryFilter()}>
@@ -619,7 +626,7 @@ const FacilityList = () => {
       {/* Main table card */}
       <Card ref={facilityListRef} sx={{ overflow: 'hidden', scrollMarginTop: 16 }}>
         {/* Toolbar */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2.5, borderBottom: '1px solid rgba(124,58,237,0.08)', flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2.5, borderBottom: '1px solid rgba(101,80,189,0.08)', flexWrap: 'wrap' }}>
           <SearchFieldSelect
             value={querySearchField}
             options={FACILITY_SEARCH_FIELDS}
@@ -628,9 +635,9 @@ const FacilityList = () => {
           />
           <Box component="form" onSubmit={handleSearch} sx={{
             display: 'flex', alignItems: 'center', gap: 1,
-            backgroundColor: '#F5F3FF', borderRadius: '12px', px: 2, py: 1,
-            flex: 1, maxWidth: 340, border: '1px solid rgba(124,58,237,0.12)',
-            '&:focus-within': { border: '1px solid #8B5CF6', backgroundColor: '#fff' },
+            backgroundColor: '#F7F6FC', borderRadius: '12px', px: 2, py: 1,
+            flex: 1, maxWidth: 340, border: '1px solid rgba(101,80,189,0.12)',
+            '&:focus-within': { border: '1px solid #6550BD', backgroundColor: '#fff' },
             transition: 'all 0.2s',
           }}>
             <IconButton type="submit" size="small" sx={{ p: '2px' }}>
@@ -665,12 +672,12 @@ const FacilityList = () => {
               backgroundColor: '#F8FAFC',
               border: '1px solid rgba(148,163,184,0.22)',
               color: '#475569',
-              fontWeight: 800,
-              '& .MuiChip-icon': { color: '#7C3AED' },
+              fontWeight: 600,
+              '& .MuiChip-icon': { color: '#6550BD' },
             }}
           />
           {isFetching && !isLoading && (
-            <CircularProgress size={18} thickness={5} sx={{ color: '#7C3AED' }} />
+            <CircularProgress size={18} thickness={5} sx={{ color: '#6550BD' }} />
           )}
 
           <Box sx={{ flex: 1 }} />
@@ -680,16 +687,16 @@ const FacilityList = () => {
             endIcon={<ArrowDropDownIcon />}
             onClick={(e) => setMainMenuAnchor(e.currentTarget)}
             sx={{
-              background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)',
-              boxShadow: '0 8px 24px rgba(124,58,237,0.25)',
+              background: '#6550BD',
+              boxShadow: '0 8px 24px rgba(16,24,40,0.08)',
               '&:hover': { 
-                background: 'linear-gradient(135deg, #6D28D9 0%, #EC4899 100%)', 
-                boxShadow: '0 12px 32px rgba(124,58,237,0.35)',
+                background: '#4E3D9E', 
+                boxShadow: '0 12px 32px rgba(16,24,40,0.08)',
                 transform: 'translateY(-1px)'
               },
               px: 4,
               borderRadius: '12px',
-              fontWeight: 800,
+              fontWeight: 600,
               textTransform: 'none',
             }}
           >
@@ -703,13 +710,13 @@ const FacilityList = () => {
             PaperProps={{
               sx: {
                 mt: 1, minWidth: 220, borderRadius: '14px',
-                boxShadow: '0 8px 32px rgba(124,58,237,0.15)',
-                border: '1px solid rgba(124,58,237,0.08)'
+                boxShadow: '0 8px 32px rgba(16,24,40,0.08)',
+                border: '1px solid rgba(101,80,189,0.08)'
               }
             }}
           >
             <MenuItem onClick={() => { setMainMenuAnchor(null); setEditFacility(null); setModalOpen(true) }} sx={{ py: 1.5, mx: 1, borderRadius: '8px' }}>
-              <ListItemIcon><AddIcon sx={{ color: '#7C3AED' }} /></ListItemIcon>
+              <ListItemIcon><AddIcon sx={{ color: '#6550BD' }} /></ListItemIcon>
               <ListItemText primary="Add Facility" primaryTypographyProps={{ fontWeight: 600, fontSize: '0.9rem' }} />
             </MenuItem>
             <Divider sx={{ mx: 2, my: 0.5 }} />
@@ -738,7 +745,7 @@ const FacilityList = () => {
         </Box>
 
         {/* Table */}
-        <TableContainer className="list-scroll-panel" sx={{ background: 'linear-gradient(180deg, #FFFFFF 0%, #FBFAFF 100%)' }}>
+        <TableContainer className="list-scroll-panel" sx={{ background: '#FFFFFF' }}>
           <Table stickyHeader sx={{
             minWidth: 1180,
             borderCollapse: 'separate',
@@ -747,10 +754,10 @@ const FacilityList = () => {
             '& .MuiTableHead-root .MuiTableCell-root': {
               backgroundColor: '#F8FAFC',
               color: '#64748B',
-              fontWeight: 900,
+              fontWeight: 600,
               fontSize: '0.74rem',
               letterSpacing: '0.04em',
-              textTransform: 'uppercase',
+              textTransform: 'none',
               borderBottom: '1px solid rgba(148,163,184,0.18)',
               py: 1.5,
             },
@@ -784,7 +791,7 @@ const FacilityList = () => {
                     <TableRow>
                       <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
                         <Box sx={{ textAlign: 'center', opacity: 0.8 }}>
-                          <BusinessIcon sx={{ fontSize: '3.5rem', color: '#DDD6FE', mb: 2 }} />
+                          <BusinessIcon sx={{ fontSize: '3.5rem', color: '#E4E0F5', mb: 2 }} />
                           <Typography variant="h6" sx={{ fontWeight: 700, color: '#1E1B4B', mb: 0.5 }}>
                             {search ? 'No matches found' : 'No facilities yet'}
                           </Typography>
@@ -798,7 +805,7 @@ const FacilityList = () => {
                             <Button
                               variant="outlined"
                               onClick={() => { setSearchInput(''); setSearchParams({}, { replace: true }) }}
-                              sx={{ px: 4, borderRadius: '10px', borderColor: '#7C3AED', color: '#7C3AED' }}
+                              sx={{ px: 4, borderRadius: '10px', borderColor: '#6550BD', color: '#6550BD' }}
                             >
                               Clear Search
                             </Button>
@@ -806,7 +813,7 @@ const FacilityList = () => {
                             <Button
                               variant="contained"
                               onClick={() => { setEditFacility(null); setModalOpen(true) }}
-                              sx={{ px: 4, borderRadius: '10px', backgroundColor: '#7C3AED' }}
+                              sx={{ px: 4, borderRadius: '10px', backgroundColor: '#6550BD' }}
                             >
                               Add Your First Facility
                             </Button>
@@ -828,11 +835,11 @@ const FacilityList = () => {
                           backgroundColor: '#FAFAFF',
                           '& .facility-row-avatar': {
                             transform: 'scale(1.04)',
-                            boxShadow: '0 10px 24px rgba(124,58,237,0.22)',
+                            boxShadow: '0 10px 24px rgba(16,24,40,0.08)',
                           },
                           '& .facility-soft-cell': {
-                            borderColor: 'rgba(124,58,237,0.24)',
-                            boxShadow: '0 10px 28px rgba(124,58,237,0.08)',
+                            borderColor: 'rgba(101,80,189,0.24)',
+                            boxShadow: '0 10px 28px rgba(16,24,40,0.08)',
                           },
                         },
                       }}
@@ -843,8 +850,8 @@ const FacilityList = () => {
                             className="facility-row-avatar"
                             sx={{
                               width: 46, height: 46, borderRadius: '16px',
-                              background: `linear-gradient(135deg, ${getAvatarColor(facility.name)} 0%, #4C1D95 100%)`,
-                              fontSize: '0.86rem', fontWeight: 900,
+                              background: `linear-gradient(135deg, ${getAvatarColor(facility.name)} 0%, #4E3D9E 100%)`,
+                              fontSize: '0.86rem', fontWeight: 600,
                               border: '3px solid #fff',
                               transition: 'all 0.2s ease',
                             }}
@@ -852,7 +859,7 @@ const FacilityList = () => {
                             {getInitials(facility.name)}
                           </Avatar>
                           <Box sx={{ minWidth: 0, maxWidth: 230 }}>
-                            <ClippedTooltipText value={facility.name} fontWeight={800} onClick={() => openFacilityView(facility)} />
+                            <ClippedTooltipText value={facility.name} fontWeight={600} onClick={() => openFacilityView(facility)} />
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mt: 0.65, flexWrap: 'wrap' }}>
                               <Chip
                                 label={`#${facility.id}`}
@@ -883,7 +890,7 @@ const FacilityList = () => {
                       <TableCell>
                         <Box className="facility-soft-cell" sx={softCellSx}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-                            <LocationOnOutlinedIcon sx={{ color: '#7C3AED', fontSize: '1rem', flexShrink: 0 }} />
+                            <LocationOnOutlinedIcon sx={{ color: '#6550BD', fontSize: '1rem', flexShrink: 0 }} />
                             <ClippedTooltipText value={`${facility.city}, ${facility.state}`} fontWeight={700} />
                           </Box>
                         <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -910,11 +917,11 @@ const FacilityList = () => {
                           sx={{
                             height: 34,
                             borderRadius: '12px',
-                            backgroundColor: '#F5F3FF',
-                            color: '#7C3AED',
-                            fontWeight: 900,
+                            backgroundColor: '#F7F6FC',
+                            color: '#6550BD',
+                            fontWeight: 600,
                             fontSize: '0.75rem',
-                            border: '1px solid rgba(124,58,237,0.14)',
+                            border: '1px solid rgba(101,80,189,0.14)',
                           }}
                         />
                       </TableCell>
@@ -954,7 +961,7 @@ const FacilityList = () => {
                               <Chip
                                 label="No users"
                                 size="small"
-                                sx={{ height: 26, borderRadius: '9px', backgroundColor: '#F8FAFC', color: '#94A3B8', fontWeight: 800 }}
+                                sx={{ height: 26, borderRadius: '9px', backgroundColor: '#F8FAFC', color: '#94A3B8', fontWeight: 600 }}
                               />
                             )}
                           </Box>
@@ -973,14 +980,14 @@ const FacilityList = () => {
                             size="small"
                             onClick={(e) => handleActionsOpen(e, facility)}
                             sx={{
-                              color: '#7C3AED',
-                              backgroundColor: '#F5F3FF',
+                              color: '#6550BD',
+                              backgroundColor: '#F7F6FC',
                               borderRadius: '10px',
                               width: 36,
                               height: 36,
                               transition: 'all 0.2s ease',
                               '&:hover': {
-                                backgroundColor: '#EDE9FE',
+                                backgroundColor: '#F2F0FA',
                                 transform: 'scale(1.05)',
                               },
                             }}
@@ -997,7 +1004,7 @@ const FacilityList = () => {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2.5, borderTop: '1px solid rgba(124,58,237,0.08)' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2.5, borderTop: '1px solid rgba(101,80,189,0.08)' }}>
             <Pagination
               count={totalPages}
               page={page}
@@ -1006,7 +1013,7 @@ const FacilityList = () => {
               shape="rounded"
               sx={{
                 '& .MuiPaginationItem-root': { borderRadius: '8px', fontWeight: 600 },
-                '& .Mui-selected': { background: 'linear-gradient(135deg, #7C3AED, #EC4899) !important', color: '#fff' },
+                '& .Mui-selected': { background: 'linear-gradient(135deg, #6550BD, #6550BD) !important', color: '#fff' },
               }}
             />
           </Box>
@@ -1025,8 +1032,8 @@ const FacilityList = () => {
           sx: {
             borderRadius: '14px',
             overflow: 'visible',
-            filter: 'drop-shadow(0 4px 24px rgba(124,58,237,0.15))',
-            border: '1px solid rgba(124,58,237,0.08)',
+            filter: 'drop-shadow(0 4px 24px rgba(16,24,40,0.12))',
+            border: '1px solid rgba(101,80,189,0.08)',
             mt: 1,
             minWidth: 200,
             '&::before': {
@@ -1040,41 +1047,41 @@ const FacilityList = () => {
               bgcolor: 'background.paper',
               transform: 'translateY(-50%) rotate(45deg)',
               zIndex: 0,
-              borderLeft: '1px solid rgba(124,58,237,0.08)',
-              borderTop: '1px solid rgba(124,58,237,0.08)',
+              borderLeft: '1px solid rgba(101,80,189,0.08)',
+              borderTop: '1px solid rgba(101,80,189,0.08)',
             },
           },
         }}
       >
-        <MenuItem onClick={handleActionView} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
-          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#7C3AED', fontSize: '1.2rem' }} /></ListItemIcon>
+        <MenuItem onClick={handleActionView} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
+          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#6550BD', fontSize: '1.2rem' }} /></ListItemIcon>
           <ListItemText primary="View Facility" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
         </MenuItem>
 
-        <MenuItem onClick={handleActionExport} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
+        <MenuItem onClick={handleActionExport} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
           <ListItemIcon><DownloadOutlinedIcon sx={{ color: '#059669', fontSize: '1.2rem' }} /></ListItemIcon>
           <ListItemText primary="Export Facility" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
         </MenuItem>
 
         {canEditFacilities && (
-          <MenuItem onClick={handleActionEdit} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
-            <ListItemIcon><EditOutlinedIcon sx={{ color: '#6D28D9', fontSize: '1.2rem' }} /></ListItemIcon>
+          <MenuItem onClick={handleActionEdit} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
+            <ListItemIcon><EditOutlinedIcon sx={{ color: '#4E3D9E', fontSize: '1.2rem' }} /></ListItemIcon>
             <ListItemText primary="Edit Facility" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
           </MenuItem>
         )}
         
-        <MenuItem onClick={handleActionDuplicate} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
+        <MenuItem onClick={handleActionDuplicate} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
           <ListItemIcon><ContentCopyOutlinedIcon sx={{ color: '#3B82F6', fontSize: '1.2rem' }} /></ListItemIcon>
           <ListItemText primary="Duplicate" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
         </MenuItem>
 
-        <MenuItem onClick={handleActionFacilityTier} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
+        <MenuItem onClick={handleActionFacilityTier} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
           <ListItemIcon><WorkspacePremiumIcon sx={{ color: '#F59E0B', fontSize: '1.2rem' }} /></ListItemIcon>
           <ListItemText primary="Facility Tier" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
         </MenuItem>
 
         {canManageUsers && (
-          <MenuItem onClick={() => menuFacility && openFacilityUsers(menuFacility)} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}>
+          <MenuItem onClick={() => menuFacility && openFacilityUsers(menuFacility)} sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}>
             <ListItemIcon><PeopleOutlinedIcon sx={{ color: '#3B82F6', fontSize: '1.2rem' }} /></ListItemIcon>
             <ListItemText primary="Manage Users" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
           </MenuItem>
@@ -1082,7 +1089,7 @@ const FacilityList = () => {
 
         {(canAddFacilityInventory || canViewFacilityInventory) && (
           <Box sx={{ mx: 2, my: 0.5 }}>
-            <Box sx={{ borderTop: '1px solid rgba(124,58,237,0.08)' }} />
+            <Box sx={{ borderTop: '1px solid rgba(101,80,189,0.08)' }} />
           </Box>
         )}
 
@@ -1103,7 +1110,7 @@ const FacilityList = () => {
         {canDeleteFacilities && (
           <>
             <Box sx={{ mx: 2, my: 0.5 }}>
-              <Box sx={{ borderTop: '1px solid rgba(124,58,237,0.08)' }} />
+              <Box sx={{ borderTop: '1px solid rgba(101,80,189,0.08)' }} />
             </Box>
 
             <MenuItem
@@ -1170,9 +1177,9 @@ const FacilityList = () => {
         PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}
       >
         <DialogTitle sx={{
-          fontWeight: 900,
+          fontWeight: 600,
           color: '#fff',
-          background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)',
+          background: '#6550BD',
           display: 'flex',
           alignItems: 'center',
           gap: 1.5,
@@ -1181,14 +1188,14 @@ const FacilityList = () => {
           Export Facility Data
         </DialogTitle>
         <DialogContent dividers sx={{ p: 3 }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.5 }}>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.5 }}>
             {exportFacility?.name || 'Facility'}
           </Typography>
           <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: 13, mb: 2.5 }}>
             Choose exactly what you want to download. Parent/child exports still respect facility access permissions.
           </Typography>
 
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Export scope</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Export scope</Typography>
           <RadioGroup value={exportScope} onChange={event => setExportScope(event.target.value as FacilityScopedExportScope)}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 1.25 }}>
               {availableExportOptions(exportFacility).map(option => (
@@ -1198,17 +1205,17 @@ const FacilityList = () => {
                   sx={{
                     p: 1.5,
                     borderRadius: '14px',
-                    border: exportScope === option.scope ? '1px solid #7C3AED' : '1px solid #E5E7EB',
-                    bgcolor: exportScope === option.scope ? '#F5F3FF' : '#fff',
+                    border: exportScope === option.scope ? '1px solid #6550BD' : '1px solid #E5E7EB',
+                    bgcolor: exportScope === option.scope ? '#F7F6FC' : '#fff',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
-                    '&:hover': { borderColor: '#A78BFA', bgcolor: '#FAF5FF' },
+                    '&:hover': { borderColor: '#8B7AD6', bgcolor: '#FAF5FF' },
                   }}
                 >
                   <FormControlLabel
                     value={option.scope}
                     control={<Radio size="small" />}
-                    label={<Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{option.label}</Typography>}
+                    label={<Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{option.label}</Typography>}
                     sx={{ m: 0, alignItems: 'flex-start' }}
                   />
                   <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 700, pl: 3.75 }}>
@@ -1221,14 +1228,14 @@ const FacilityList = () => {
 
           <Divider sx={{ my: 2.5 }} />
 
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>File format</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>File format</Typography>
           <RadioGroup row value={exportFormat} onChange={event => setExportFormat(event.target.value as FacilityScopedExportFormat)}>
             <FormControlLabel value="pdf" control={<Radio />} label="PDF" />
             <FormControlLabel value="csv" control={<Radio />} label="CSV" />
           </RadioGroup>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-          <Button onClick={() => setExportDialogOpen(false)} disabled={exporting} sx={{ fontWeight: 900 }}>
+          <Button onClick={() => setExportDialogOpen(false)} disabled={exporting} sx={{ fontWeight: 600 }}>
             Cancel
           </Button>
           <Button
@@ -1236,7 +1243,7 @@ const FacilityList = () => {
             onClick={handleScopedExport}
             disabled={exporting || !exportFacility}
             variant="contained"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Download {exportFormat.toUpperCase()}
           </Button>

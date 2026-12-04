@@ -77,15 +77,15 @@ const LinkPaymentReportDialog = ({
 
   return (
     <Dialog open={open} onClose={() => !submitting && onClose()} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontWeight: 900 }}>Pay invoice {invoiceNumber} by ACH or cheque</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 600 }}>Pay invoice {invoiceNumber} by ACH or cheque</DialogTitle>
       <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
         <Box>
-          <Typography sx={{ fontWeight: 800, mb: 1, color: '#334155' }}>How did you pay?</Typography>
+          <Typography sx={{ fontWeight: 600, mb: 1, color: '#334155' }}>How did you pay?</Typography>
           <ToggleButtonGroup
             exclusive
             value={method}
             onChange={(_event, next) => next && setMethod(next)}
-            sx={{ flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { borderRadius: '10px !important', border: '1px solid #CBD5E1 !important', fontWeight: 800, textTransform: 'none', px: 2 } }}
+            sx={{ flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { borderRadius: '10px !important', border: '1px solid #CBD5E1 !important', fontWeight: 600, textTransform: 'none', px: 2 } }}
           >
             {methods.map(option => (
               <ToggleButton key={option.value} value={option.value} data-link-method={option.value}>{option.label}</ToggleButton>
@@ -116,7 +116,7 @@ const LinkPaymentReportDialog = ({
           />
         </Box>
         <Box sx={{ p: 2, borderRadius: '12px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'grid', gap: 1.5 }}>
-          <Typography sx={{ fontWeight: 800, color: '#334155' }}>
+          <Typography sx={{ fontWeight: 600, color: '#334155' }}>
             Attach the {cheque ? 'cheque' : 'payment confirmation'}, or enter its {cheque ? 'cheque' : 'reference'} number - or both
           </Typography>
           <TextField
@@ -127,7 +127,7 @@ const LinkPaymentReportDialog = ({
             inputProps={{ 'data-link-reference': true }}
           />
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-            <Button component="label" variant="outlined" startIcon={<AttachFileIcon />} sx={{ fontWeight: 800, borderRadius: '10px', textTransform: 'none' }}>
+            <Button component="label" variant="outlined" startIcon={<AttachFileIcon />} sx={{ fontWeight: 600, borderRadius: '10px', textTransform: 'none' }}>
               {file ? 'Change file' : 'Attach proof'}
               <input
                 hidden
@@ -156,7 +156,7 @@ const LinkPaymentReportDialog = ({
           disabled={!ready || submitting}
           data-link-submit
           startIcon={submitting ? <CircularProgress size={18} color="inherit" /> : undefined}
-          sx={{ fontWeight: 900, borderRadius: '12px' }}
+          sx={{ fontWeight: 600, borderRadius: '12px' }}
         >
           Send payment for review
         </Button>

@@ -55,7 +55,7 @@ const DateRangeFilter = ({
             onDateFromChange('')
             onDateToChange('')
           }}
-          sx={{ minHeight: 40, px: 1.5, color: '#6B7280', fontWeight: 800, textTransform: 'none' }}
+          sx={{ minHeight: 40, px: 1.5, color: '#6B7280', fontWeight: 600, textTransform: 'none' }}
         >
           Clear
         </Button>

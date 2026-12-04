@@ -92,11 +92,11 @@ const AddExistingUserModal = ({ open, onClose, facility }: Props) => {
     >
       <DialogTitle sx={{ px: 3, pt: 3, pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <Box sx={{ width: 42, height: 42, borderRadius: '12px', display: 'grid', placeItems: 'center', color: '#7C3AED', bgcolor: '#F5F3FF' }}>
+          <Box sx={{ width: 42, height: 42, borderRadius: '12px', display: 'grid', placeItems: 'center', color: '#6550BD', bgcolor: '#F7F6FC' }}>
             <GroupAddOutlinedIcon />
           </Box>
           <Box>
-            <Typography variant="h6" sx={{ color: '#1E1B4B', fontWeight: 900 }}>Add Existing Users</Typography>
+            <Typography variant="h6" sx={{ color: '#1E1B4B', fontWeight: 600 }}>Add Existing Users</Typography>
             <Typography variant="body2" sx={{ color: '#64748B' }}>{facility.name}</Typography>
           </Box>
         </Box>
@@ -125,11 +125,11 @@ const AddExistingUserModal = ({ open, onClose, facility }: Props) => {
           ))}
           renderOption={(props, user) => (
             <Box component="li" {...props} sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <Avatar sx={{ width: 34, height: 34, bgcolor: '#7C3AED', fontSize: 12, fontWeight: 900 }}>
+              <Avatar sx={{ width: 34, height: 34, bgcolor: '#6550BD', fontSize: 12, fontWeight: 600 }}>
                 {initials(user.full_name)}
               </Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography noWrap sx={{ color: '#1E1B4B', fontWeight: 800 }}>{user.full_name}</Typography>
+                <Typography noWrap sx={{ color: '#1E1B4B', fontWeight: 600 }}>{user.full_name}</Typography>
                 <Typography noWrap variant="caption" sx={{ color: '#64748B' }}>
                   {user.email} · {user.role.replace(/_/g, ' ')}
                 </Typography>
@@ -162,7 +162,7 @@ const AddExistingUserModal = ({ open, onClose, facility }: Props) => {
           startIcon={assignMutation.isPending ? <CircularProgress size={17} color="inherit" /> : <GroupAddOutlinedIcon />}
           disabled={selectedUsers.length === 0 || assignMutation.isPending}
           onClick={() => assignMutation.mutate()}
-          sx={{ minWidth: 150, borderRadius: '12px', fontWeight: 900 }}
+          sx={{ minWidth: 150, borderRadius: '12px', fontWeight: 600 }}
         >
           Add {selectedUsers.length || ''} User{selectedUsers.length === 1 ? '' : 's'}
         </Button>

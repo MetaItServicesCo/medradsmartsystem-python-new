@@ -160,7 +160,7 @@ const Sidebar = () => {
         background: '#6550bd',
         display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: 'center',
         py: { xs: 1, sm: 3 }, px: { xs: 1.25, sm: 0 }, gap: 1, flexShrink: 0, overflow: 'visible',
-        boxShadow: '0 24px 60px rgba(101,80,189,0.22)',
+        boxShadow: '0 24px 60px rgba(16,24,40,0.08)',
         position: { xs: 'fixed', sm: 'relative' },
         left: 0, right: 0, bottom: 0,
         zIndex: 1300,
@@ -174,7 +174,7 @@ const Sidebar = () => {
           background: 'rgba(255,255,255,0.15)', display: 'flex',
           alignItems: 'center', justifyContent: 'center', mb: { xs: 0, sm: 3 },
           border: '1px solid rgba(255,255,255,0.25)', backdropFilter: 'blur(10px)',
-          fontWeight: 900, fontSize: '1.2rem', color: '#fff',
+          fontWeight: 600, fontSize: '1.2rem', color: '#fff',
           boxShadow: '0 12px 28px rgba(35,28,97,0.18)',
         }}
       >
@@ -265,7 +265,7 @@ const Sidebar = () => {
               display: 'flex', flexDirection: 'column', overflow: 'hidden',
               borderRadius: { xs: '22px', md: '28px' }, background: 'rgba(255,255,255,0.97)',
               border: '1px solid rgba(255,255,255,0.86)',
-              boxShadow: '0 30px 90px rgba(30,27,75,0.28), 0 4px 18px rgba(113,97,216,0.12)',
+              boxShadow: '0 30px 90px rgba(30,27,75,0.28), 0 4px 18px rgba(16,24,40,0.08)',
               backdropFilter: 'blur(24px)', transformOrigin: 'left top',
               animation: 'moduleLauncherIn 210ms cubic-bezier(0.16, 1, 0.3, 1)',
               '@keyframes moduleLauncherIn': {
@@ -277,7 +277,7 @@ const Sidebar = () => {
             <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 2.5, pb: 2, borderBottom: '1px solid #EEF0F6' }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: 2 }}>
                 <Box>
-                  <Typography sx={{ fontSize: '1.15rem', fontWeight: 900, color: '#1E1B4B', letterSpacing: '-0.02em' }}>
+                  <Typography sx={{ fontSize: '1.15rem', fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.02em' }}>
                     Modules
                   </Typography>
                   <Typography sx={{ mt: 0.25, fontSize: '0.78rem', color: '#7B8497', fontWeight: 600 }}>
@@ -300,7 +300,7 @@ const Sidebar = () => {
                   height: 48, display: 'flex', alignItems: 'center', gap: 1.25, px: 1.5,
                   borderRadius: '15px', bgcolor: '#F7F6FC', border: '1px solid #E9E6F7',
                   transition: 'border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease',
-                  '&:focus-within': { bgcolor: '#fff', borderColor: '#8B7AE6', boxShadow: '0 0 0 4px rgba(113,97,216,0.11)' },
+                  '&:focus-within': { bgcolor: '#fff', borderColor: '#8B7AE6', boxShadow: '0 0 0 4px rgba(16,24,40,0.08)' },
                 }}
               >
                 <SearchRoundedIcon sx={{ color: '#8A94A6', fontSize: 21 }} />
@@ -323,12 +323,12 @@ const Sidebar = () => {
             <Box
               sx={{
                 flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 1.5, sm: 2 }, py: 1.5,
-                scrollbarWidth: 'thin', scrollbarColor: 'rgba(113,97,216,0.25) transparent',
+                scrollbarWidth: 'thin', scrollbarColor: 'rgba(101,80,189,0.25) transparent',
               }}
             >
               {groupedItems.map(({ group, items }) => (
                 <Box key={group} sx={{ mb: 1.75 }}>
-                  <Typography sx={{ px: 0.75, mb: 0.7, color: '#8992A4', fontSize: '0.67rem', fontWeight: 900, letterSpacing: '0.11em', textTransform: 'uppercase' }}>
+                  <Typography sx={{ px: 0.75, mb: 0.7, color: '#8992A4', fontSize: '0.67rem', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>
                     {group}
                   </Typography>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 0.75 }}>
@@ -342,29 +342,29 @@ const Sidebar = () => {
                           sx={{
                             minWidth: 0, minHeight: 72, display: 'flex', alignItems: 'center', gap: 1.25,
                             p: 1.15, textAlign: 'left', borderRadius: '16px',
-                            border: active ? '1px solid rgba(113,97,216,0.34)' : '1px solid transparent',
-                            background: active ? 'linear-gradient(135deg, #F2EFFF 0%, #FFF3F8 100%)' : 'transparent',
+                            border: active ? '1px solid rgba(101,80,189,0.34)' : '1px solid transparent',
+                            background: active ? '#F2EFFF' : 'transparent',
                             cursor: 'pointer', color: '#1E1B4B',
                             transition: 'transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease',
                             '&:hover': {
                               transform: 'translateY(-1px)', bgcolor: active ? undefined : '#F8F7FC',
                               borderColor: active ? undefined : '#ECE9F7', boxShadow: '0 10px 24px rgba(71,61,150,0.08)',
                             },
-                            '&:focus-visible': { outline: '3px solid rgba(113,97,216,0.2)', outlineOffset: 1 },
+                            '&:focus-visible': { outline: '3px solid rgba(101,80,189,0.2)', outlineOffset: 1 },
                           }}
                         >
                           <Box
                             sx={{
                               width: 42, height: 42, borderRadius: '14px', flexShrink: 0, display: 'grid', placeItems: 'center',
                               color: active ? '#fff' : item.locked ? '#9AA2B2' : '#6D5BD0',
-                              background: active ? 'linear-gradient(135deg, #7161D8, #F05D92)' : item.locked ? '#F1F2F6' : '#EEEAFE',
-                              boxShadow: active ? '0 10px 22px rgba(113,97,216,0.24)' : 'none', '& svg': { fontSize: 21 },
+                              background: active ? '#6550BD' : item.locked ? '#F1F2F6' : '#EEEAFE',
+                              boxShadow: active ? '0 10px 22px rgba(101,80,189,0.24)' : 'none', '& svg': { fontSize: 21 },
                             }}
                           >
                             {item.icon}
                           </Box>
                           <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography sx={{ fontSize: '0.84rem', fontWeight: 850, color: item.locked ? '#6B7280' : '#24204E', lineHeight: 1.25 }} noWrap>
+                            <Typography sx={{ fontSize: '0.84rem', fontWeight: 600, color: item.locked ? '#6B7280' : '#24204E', lineHeight: 1.25 }} noWrap>
                               {item.text}
                             </Typography>
                             <Typography sx={{ mt: 0.25, fontSize: '0.67rem', fontWeight: 600, color: '#8992A4', lineHeight: 1.35 }} noWrap>
@@ -383,20 +383,20 @@ const Sidebar = () => {
 
               {groupedItems.length === 0 && (
                 <Box sx={{ py: 6, px: 2, textAlign: 'center' }}>
-                  <Box sx={{ width: 50, height: 50, borderRadius: '17px', bgcolor: '#F1EEFF', color: '#7161D8', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
+                  <Box sx={{ width: 50, height: 50, borderRadius: '17px', bgcolor: '#F1EEFF', color: '#6550BD', display: 'grid', placeItems: 'center', mx: 'auto', mb: 1.5 }}>
                     <SearchRoundedIcon />
                   </Box>
-                  <Typography sx={{ fontWeight: 900, color: '#24204E' }}>No modules found</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#24204E' }}>No modules found</Typography>
                   <Typography sx={{ mt: 0.4, fontSize: '0.78rem', color: '#8992A4' }}>Try a different module name.</Typography>
                 </Box>
               )}
             </Box>
 
             <Box sx={{ px: 2.5, py: 1.25, borderTop: '1px solid #EEF0F6', bgcolor: '#FBFBFE', display: { xs: 'none', sm: 'flex' }, justifyContent: 'space-between' }}>
-              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 650 }}>
+              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 600 }}>
                 {lockedModules.length ? 'Modules with a lock need a subscription' : 'Showing permitted modules only'}
               </Typography>
-              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 650 }}>Esc to close</Typography>
+              <Typography sx={{ color: '#9AA2B2', fontSize: '0.68rem', fontWeight: 600 }}>Esc to close</Typography>
             </Box>
           </Box>
         </>

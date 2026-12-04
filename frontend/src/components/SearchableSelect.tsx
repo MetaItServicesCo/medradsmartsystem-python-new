@@ -91,7 +91,7 @@ const SearchableSelect = <T extends SearchableSelectValue = SearchableSelectValu
       ListboxProps={{ style: { maxHeight: 320, overflow: 'auto' } }}
       renderOption={(props, option) => (
         <Box component="li" {...props} key={String(option.value)} sx={{ display: 'grid', gap: 0.15 }}>
-          <Typography noWrap variant="body2" sx={{ fontWeight: 750, color: '#1E1B4B' }}>
+          <Typography noWrap variant="body2" sx={{ fontWeight: 600, color: '#1E1B4B' }}>
             {option.label}
           </Typography>
           {option.secondary && (

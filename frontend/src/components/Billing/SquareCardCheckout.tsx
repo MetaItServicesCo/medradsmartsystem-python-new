@@ -174,7 +174,7 @@ const SquareCardCheckout = ({
 
   return (
     <Box>
-      <Typography sx={{ color: '#1E1B4B', fontWeight: 900, mb: 0.5 }}>
+      <Typography sx={{ color: '#1E1B4B', fontWeight: 600, mb: 0.5 }}>
         Card payment
       </Typography>
       <Typography sx={{ color: '#64748B', fontSize: 13, mb: 2 }}>
@@ -203,7 +203,7 @@ const SquareCardCheckout = ({
         startIcon={tokenizing || processing ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CreditCardIcon />}
         disabled={loading || Boolean(error) || tokenizing || processing || !cardRef.current}
         onClick={tokenize}
-        sx={{ mt: 2, py: 1.4, fontWeight: 950 }}
+        sx={{ mt: 2, py: 1.4, fontWeight: 600 }}
       >
         {submitLabel || `Pay $${Number(amount || 0).toFixed(2)} securely`}
       </Button>

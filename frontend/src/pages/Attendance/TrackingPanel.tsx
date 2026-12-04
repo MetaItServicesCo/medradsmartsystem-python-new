@@ -68,7 +68,7 @@ const TrackingPanel = ({ isSuperAdmin }: PanelProps) => {
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', mb: 2 }}>
         <Box>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Tracking</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Tracking</Typography>
           <Typography sx={{ color: '#6B7280', fontSize: '0.875rem', maxWidth: 760 }}>
             Nothing is collected until the person agrees, and nothing outside their attendance shift.
             Tracking does not affect pay; pay comes only from attendance hours.
@@ -80,7 +80,7 @@ const TrackingPanel = ({ isSuperAdmin }: PanelProps) => {
             exclusive
             value={view}
             onChange={(_, next) => next && setView(next)}
-            sx={{ '& .MuiToggleButton-root': { fontWeight: 800, textTransform: 'none', px: 2 } }}
+            sx={{ '& .MuiToggleButton-root': { fontWeight: 600, textTransform: 'none', px: 2 } }}
           >
             <ToggleButton value="overview">Overview</ToggleButton>
             <ToggleButton value="switches">Who is tracked</ToggleButton>
@@ -179,7 +179,7 @@ const TrackingSwitchesView = () => {
             {people.map((person) => (
               <TableRow key={person.user_id} hover>
                 <TableCell>
-                  <Typography sx={{ fontWeight: 800, fontSize: '0.875rem' }}>{person.full_name}</Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{person.full_name}</Typography>
                   <Typography sx={{ color: '#6B7280', fontSize: '0.75rem' }}>
                     {person.username}{person.role ? ` · ${person.role.replace(/_/g, ' ')}` : ''}{person.is_active ? '' : ' · inactive'}
                   </Typography>
@@ -198,10 +198,10 @@ const TrackingSwitchesView = () => {
                   {!person.tracked ? (
                     <Typography sx={{ color: '#9CA3AF', fontSize: '0.8rem' }}>Not tracked</Typography>
                   ) : person.consent_required ? (
-                    <Chip size="small" label="Waiting for consent" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 800 }} />
+                    <Chip size="small" label="Waiting for consent" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 600 }} />
                   ) : (
                     <Tooltip title={`Agreed ${when(person.consent_at)}`}>
-                      <Chip size="small" label="Agreed" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800 }} />
+                      <Chip size="small" label="Agreed" sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 600 }} />
                     </Tooltip>
                   )}
                 </TableCell>
@@ -210,7 +210,7 @@ const TrackingSwitchesView = () => {
                     size="small"
                     startIcon={<DevicesIcon />}
                     onClick={() => setDevicesFor(person)}
-                    sx={{ fontWeight: 800, color: '#5B21B6' }}
+                    sx={{ fontWeight: 600, color: '#4E3D9E' }}
                   >
                     {person.active_devices}
                   </Button>
@@ -222,7 +222,7 @@ const TrackingSwitchesView = () => {
       </TableContainer>
 
       <Dialog open={Boolean(devicesFor)} onClose={() => setDevicesFor(null)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900, pr: 6 }}>
+        <DialogTitle sx={{ fontWeight: 600, pr: 6 }}>
           Devices · {devicesFor?.full_name}
           <IconButton aria-label="Close" onClick={() => setDevicesFor(null)} sx={{ position: 'absolute', right: 12, top: 12 }}>
             <CloseIcon />
@@ -265,7 +265,7 @@ const TrackingSwitchesView = () => {
                           color="error"
                           disabled={revokeMut.isPending}
                           onClick={() => revokeMut.mutate(device.id)}
-                          sx={{ fontWeight: 800 }}
+                          sx={{ fontWeight: 600 }}
                         >
                           Sign out
                         </Button>

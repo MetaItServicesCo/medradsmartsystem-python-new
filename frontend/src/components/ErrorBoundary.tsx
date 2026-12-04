@@ -47,10 +47,10 @@ class ErrorBoundary extends React.Component<Props, State> {
             borderRadius: '22px',
             bgcolor: '#fff',
             border: '1px solid #E5E7EB',
-            boxShadow: '0 24px 60px rgba(49,46,129,0.12)',
+            boxShadow: '0 24px 60px rgba(16,24,40,0.12)',
           }}
         >
-          <Typography variant="h5" sx={{ color: '#1E1B4B', fontWeight: 900, mb: 1 }}>
+          <Typography variant="h5" sx={{ color: '#1E1B4B', fontWeight: 600, mb: 1 }}>
             {chunkError ? 'A new version is available' : 'Something went wrong'}
           </Typography>
           <Typography sx={{ color: '#64748B', mb: 2 }}>
@@ -63,7 +63,7 @@ class ErrorBoundary extends React.Component<Props, State> {
               {this.state.error.message}
             </Box>
           )}
-          <Button variant="contained" onClick={() => window.location.reload()} sx={{ bgcolor: '#7C3AED' }}>
+          <Button variant="contained" onClick={() => window.location.reload()} sx={{ bgcolor: '#6550BD' }}>
             Reload
           </Button>
         </Box>

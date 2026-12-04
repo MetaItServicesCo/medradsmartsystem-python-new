@@ -135,8 +135,8 @@ const Chat = () => {
       <Box sx={{
         width: { xs: '100%', md: 320 }, height: { xs: 220, md: 'auto' }, flexShrink: 0, backgroundColor: '#fff',
         borderRadius: '20px', display: 'flex', flexDirection: 'column',
-        boxShadow: '0 4px 24px rgba(124,58,237,0.08)',
-        border: '1px solid rgba(124,58,237,0.06)',
+        boxShadow: '0 4px 24px rgba(16,24,40,0.08)',
+        border: '1px solid rgba(101,80,189,0.06)',
         overflow: 'hidden',
       }}>
         {/* Header */}
@@ -148,7 +148,7 @@ const Chat = () => {
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <Tooltip title="Friend Requests">
                 <IconButton size="small" onClick={() => setShowRequests(true)}
-                  sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+                  sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', '&:hover': { backgroundColor: '#F2F0FA' } }}>
                   <Badge badgeContent={pendingCount} color="error" overlap="rectangular" 
                     sx={{ '& .MuiBadge-badge': { fontSize: '0.6rem', height: 16, minWidth: 16 } }}>
                     <PersonAddIcon fontSize="small" />
@@ -158,7 +158,7 @@ const Chat = () => {
               {tab === 1 && (
                 <Tooltip title="Create Workspace">
                   <IconButton size="small" onClick={() => setShowCreateWs(true)}
-                    sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+                    sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', '&:hover': { backgroundColor: '#F2F0FA' } }}>
                     <GroupAddIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
@@ -196,7 +196,7 @@ const Chat = () => {
             sx={{
               minHeight: 36,
               '& .MuiTab-root': { minHeight: 36, py: 0.5, fontSize: '0.8rem', fontWeight: 600, textTransform: 'none' },
-              '& .MuiTabs-indicator': { backgroundColor: '#7C3AED', height: 3, borderRadius: 2 },
+              '& .MuiTabs-indicator': { backgroundColor: '#6550BD', height: 3, borderRadius: 2 },
             }}
           >
             <Tab icon={<ChatBubbleOutlineIcon sx={{ fontSize: '1rem' }} />} iconPosition="start" label="Direct" />
@@ -212,12 +212,12 @@ const Chat = () => {
             <List disablePadding>
               {filteredFriends.length === 0 ? (
                 <Box sx={{ p: 3, textAlign: 'center' }}>
-                  <ChatBubbleOutlineIcon sx={{ fontSize: '2.5rem', color: '#E9D5FF', mb: 1 }} />
+                  <ChatBubbleOutlineIcon sx={{ fontSize: '2.5rem', color: '#E4E0F5', mb: 1 }} />
                   <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                     No conversations yet
                   </Typography>
                   <Button size="small" onClick={() => setShowRequests(true)}
-                    sx={{ mt: 1, color: '#7C3AED', textTransform: 'none' }}>
+                    sx={{ mt: 1, color: '#6550BD', textTransform: 'none' }}>
                     Find people to chat with
                   </Button>
                 </Box>
@@ -234,7 +234,7 @@ const Chat = () => {
                       onClick={() => { setSelectedUser(friend); setSelectedWorkspace(null) }}
                       sx={{
                         py: 1.5, px: 2,
-                        '&.Mui-selected': { backgroundColor: '#F5F3FF' },
+                        '&.Mui-selected': { backgroundColor: '#F7F6FC' },
                         '&:hover': { backgroundColor: '#FAFAFF' },
                       }}
                     >
@@ -252,7 +252,7 @@ const Chat = () => {
                         >
                           <Avatar sx={{
                             width: 42, height: 42,
-                            backgroundColor: '#7C3AED',
+                            backgroundColor: '#6550BD',
                             fontSize: '0.9rem', fontWeight: 700,
                           }}>
                             {initialsFor(friendName)}
@@ -267,7 +267,7 @@ const Chat = () => {
                       />
                       {unread > 0 && (
                         <Chip label={unread} size="small" sx={{
-                          height: 22, minWidth: 22, backgroundColor: '#7C3AED',
+                          height: 22, minWidth: 22, backgroundColor: '#6550BD',
                           color: '#fff', fontWeight: 700, fontSize: '0.7rem',
                         }} />
                       )}
@@ -280,12 +280,12 @@ const Chat = () => {
             <List disablePadding>
               {filteredWorkspaces.length === 0 ? (
                 <Box sx={{ p: 3, textAlign: 'center' }}>
-                  <PeopleIcon sx={{ fontSize: '2.5rem', color: '#E9D5FF', mb: 1 }} />
+                  <PeopleIcon sx={{ fontSize: '2.5rem', color: '#E4E0F5', mb: 1 }} />
                   <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                     No workspaces yet
                   </Typography>
                   <Button size="small" onClick={() => setShowCreateWs(true)}
-                    sx={{ mt: 1, color: '#7C3AED', textTransform: 'none' }}>
+                    sx={{ mt: 1, color: '#6550BD', textTransform: 'none' }}>
                     Create a workspace
                   </Button>
                 </Box>
@@ -300,14 +300,14 @@ const Chat = () => {
                       onClick={() => { setSelectedWorkspace(ws); setSelectedUser(null) }}
                       sx={{
                         py: 1.5, px: 2,
-                        '&.Mui-selected': { backgroundColor: '#F5F3FF' },
+                        '&.Mui-selected': { backgroundColor: '#F7F6FC' },
                         '&:hover': { backgroundColor: '#FAFAFF' },
                       }}
                     >
                       <ListItemAvatar>
                         <Avatar sx={{
                           width: 42, height: 42,
-                          background: 'linear-gradient(135deg, #7C3AED, #EC4899)',
+                          background: '#6550BD',
                           fontSize: '1rem', fontWeight: 700,
                         }}>
                           {workspaceName[0]?.toUpperCase() || 'W'}
@@ -338,17 +338,17 @@ const Chat = () => {
           <Box sx={{
             flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
             backgroundColor: '#fff', borderRadius: '20px',
-            boxShadow: '0 4px 24px rgba(124,58,237,0.08)',
-            border: '1px solid rgba(124,58,237,0.06)',
+            boxShadow: '0 4px 24px rgba(16,24,40,0.08)',
+            border: '1px solid rgba(101,80,189,0.06)',
           }}>
             <Box sx={{ textAlign: 'center' }}>
               <Box sx={{
                 width: 80, height: 80, borderRadius: '50%',
-                background: 'linear-gradient(135deg, #F5F3FF, #EDE9FE)',
+                background: '#F7F6FC',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 mx: 'auto', mb: 2,
               }}>
-                <ChatBubbleOutlineIcon sx={{ fontSize: '2.5rem', color: '#7C3AED' }} />
+                <ChatBubbleOutlineIcon sx={{ fontSize: '2.5rem', color: '#6550BD' }} />
               </Box>
               <Typography variant="h6" sx={{ fontWeight: 700, color: '#1E1B4B', mb: 0.5 }}>
                 Select a conversation
@@ -374,12 +374,12 @@ const Chat = () => {
       />
 
       <Dialog open={!!incomingCall && !activeIncomingCall} onClose={handleRejectCall} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Incoming {incomingCall?.callType === 'video' ? 'Video' : 'Voice'} Call
         </DialogTitle>
         <DialogContent>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
-            <Avatar sx={{ width: 52, height: 52, backgroundColor: '#7C3AED', fontWeight: 800 }}>
+            <Avatar sx={{ width: 52, height: 52, backgroundColor: '#6550BD', fontWeight: 600 }}>
               {initialsFor(displayNameFor(incomingCaller))}
             </Avatar>
             <Box>
@@ -394,7 +394,7 @@ const Chat = () => {
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           <Button onClick={handleRejectCall} color="error" variant="outlined">Decline</Button>
-          <Button onClick={handleAcceptCall} variant="contained" sx={{ backgroundColor: '#7C3AED' }}>Accept</Button>
+          <Button onClick={handleAcceptCall} variant="contained" sx={{ backgroundColor: '#6550BD' }}>Accept</Button>
         </DialogActions>
       </Dialog>
 

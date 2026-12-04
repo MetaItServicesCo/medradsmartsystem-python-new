@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import CalendarHeaderIcon from '@mui/icons-material/CalendarMonthOutlined'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FullCalendar from '@fullcalendar/react'
@@ -23,16 +25,16 @@ import { parseISO, format, addDays } from 'date-fns'
 import { toast } from 'react-toastify'
 import { useAuthStore } from '@/stores/authStore'
 
-const DEFAULT_COLOR = '#7C3AED'
+const DEFAULT_COLOR = '#6550BD'
 const COLOR_OPTIONS = [
-  { value: '#7C3AED', label: 'Purple (Meeting)' },
+  { value: '#6550BD', label: 'Purple (Meeting)' },
   { value: '#10B981', label: 'Green (Task)' },
   { value: '#F59E0B', label: 'Orange (Personal)' },
   { value: '#EF4444', label: 'Red (Urgent)' },
   { value: '#3B82F6', label: 'Blue (Other)' },
 ]
 // Each technician's own colour, so an Admin can tell everyone's schedules apart.
-const TECHNICIAN_PALETTE = ['#2563EB', '#059669', '#D97706', '#DB2777', '#7C3AED', '#0891B2', '#DC2626', '#65A30D', '#9333EA', '#EA580C']
+const TECHNICIAN_PALETTE = ['#2563EB', '#059669', '#D97706', '#DB2777', '#6550BD', '#0891B2', '#DC2626', '#65A30D', '#6550BD', '#EA580C']
 
 type FormState = {
   title: string
@@ -294,7 +296,7 @@ const CalendarPage = () => {
     start: e.start_time,
     end: e.end_time,
     allDay: Boolean(e.all_day),
-    backgroundColor: e.is_meeting ? 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)' : (e.color || DEFAULT_COLOR),
+    backgroundColor: e.is_meeting ? '#6550BD' : (e.color || DEFAULT_COLOR),
     borderColor: 'transparent',
     // Schedules change through their window, never by dragging.
     ...(e.is_schedule ? { editable: false } : {}),
@@ -315,30 +317,16 @@ const CalendarPage = () => {
 
   return (
     <Box className="page-enter" sx={{ height: { xs: 'calc(100dvh - 156px)', sm: 'calc(100dvh - 120px)' }, minHeight: 480, display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ mb: { xs: 2, sm: 3 }, display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 900, color: '#1E1B4B', letterSpacing: '-0.5px' }}>Calendar</Typography>
-          <Typography variant="body2" sx={{ color: '#6B7280', fontWeight: 500 }}>
-            {canSchedule ? 'Your events, workspace meetings and technician schedules' : 'Your beautifully merged personal & group schedules'}
-          </Typography>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => openNew(new Date(), new Date(Date.now() + 3600000))}
-          sx={{
-            borderRadius: '14px',
-            textTransform: 'none',
-            px: { xs: 2, sm: 4 }, py: 1.2,
-            fontWeight: 800,
-            background: 'linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)',
-            boxShadow: '0 8px 20px rgba(79,70,229,0.25)',
-            '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 12px 28px rgba(79,70,229,0.35)' }
-          }}
-        >
-          New Event
-        </Button>
-      </Box>
+      <PageHeader
+        title="Calendar"
+        subtitle={canSchedule ? 'Your events, workspace meetings and technician schedules' : 'Your personal and group schedules in one place'}
+        icon={<CalendarHeaderIcon />}
+        actions={(
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => openNew(new Date(), new Date(Date.now() + 3600000))} sx={{ minHeight: 44, px: 2.5 }}>
+            New Event
+          </Button>
+        )}
+      />
 
       {canSchedule && scheduledTechnicians.length > 0 && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, overflowX: 'auto', pb: 0.5 }}>
@@ -348,7 +336,7 @@ const CalendarPage = () => {
             onClick={() => setTechnicianFilter('all')}
             variant={technicianFilter === 'all' ? 'filled' : 'outlined'}
             color={technicianFilter === 'all' ? 'primary' : 'default'}
-            sx={{ fontWeight: 800, flexShrink: 0 }}
+            sx={{ fontWeight: 600, flexShrink: 0 }}
           />
           {scheduledTechnicians.map(tech => {
             const active = technicianFilter === tech.id
@@ -359,7 +347,7 @@ const CalendarPage = () => {
                 label={tech.full_name}
                 onClick={() => setTechnicianFilter(active ? 'all' : tech.id)}
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 600,
                   flexShrink: 0,
                   bgcolor: active ? color : 'transparent',
                   color: active ? '#fff' : '#1E1B4B',
@@ -378,8 +366,8 @@ const CalendarPage = () => {
         borderRadius: '32px',
         flex: 1,
         overflow: 'hidden',
-        boxShadow: '0 20px 60px -15px rgba(124,58,237,0.1)',
-        border: '1px solid rgba(124,58,237,0.05)',
+        boxShadow: '0 20px 60px -15px rgba(16,24,40,0.08)',
+        border: '1px solid rgba(101,80,189,0.05)',
         backgroundColor: 'rgba(255, 255, 255, 0.9)',
         backdropFilter: 'blur(20px)',
       }}>
@@ -440,7 +428,7 @@ const CalendarPage = () => {
                       key={tech.id}
                       component="span"
                       sx={{
-                        flexShrink: 0, px: 0.5, borderRadius: '8px', fontSize: 9, fontWeight: 800, lineHeight: '14px', color: '#fff',
+                        flexShrink: 0, px: 0.5, borderRadius: '8px', fontSize: 9, fontWeight: 600, lineHeight: '14px', color: '#fff',
                         bgcolor: technicianColor.get(tech.id) || '#6B7280',
                         border: timed ? 'none' : '1px solid rgba(255,255,255,0.8)',
                       }}
@@ -449,7 +437,7 @@ const CalendarPage = () => {
                     </Box>
                   ))}
                   {techs.length > 2 && (
-                    <Typography component="span" sx={{ fontSize: 10, fontWeight: 800, color: timed ? '#6B7280' : 'inherit', flexShrink: 0 }}>+{techs.length - 2}</Typography>
+                    <Typography component="span" sx={{ fontSize: 10, fontWeight: 600, color: timed ? '#6B7280' : 'inherit', flexShrink: 0 }}>+{techs.length - 2}</Typography>
                   )}
                 </Box>
               )
@@ -495,7 +483,7 @@ const CalendarPage = () => {
 
       <Dialog open={isModalOpen} onClose={closeModal} maxWidth="xs" fullWidth
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}>
-        <DialogTitle sx={{ fontWeight: 800 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           {readOnly ? (selectedEvent?.is_schedule ? 'Technician Schedule' : 'Event') : selectedEvent ? 'Edit Event' : 'Add New Event'}
           {selectedEvent?.is_schedule && selectedEvent.created_by_name && (
             <Typography variant="body2" sx={{ color: '#6B7280', fontWeight: 600 }}>Scheduled by {selectedEvent.created_by_name}</Typography>
@@ -538,7 +526,7 @@ const CalendarPage = () => {
           )}
           {clashes.length > 0 && (
             <Alert severity="warning" sx={{ borderRadius: '12px' }}>
-              <Typography variant="body2" sx={{ fontWeight: 800, mb: 0.5 }}>Already booked at this time:</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>Already booked at this time:</Typography>
               {clashes.map(clash => (
                 <Typography key={`${clash.event_id}-${clash.technician_id}`} variant="body2">
                   {clash.technician_name}: {clash.title}, {format(parseISO(clash.start_time), 'MMM d, HH:mm')} to {format(parseISO(clash.end_time), 'HH:mm')}
@@ -608,7 +596,7 @@ const CalendarPage = () => {
           {!isSchedule && !selectedEvent?.is_schedule && (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, backgroundColor: '#F9FAFB', borderRadius: '12px' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <VideocamIcon sx={{ color: '#7C3AED' }} />
+                <VideocamIcon sx={{ color: '#6550BD' }} />
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>Workspace Meeting</Typography>
               </Box>
               <TextField
@@ -633,7 +621,7 @@ const CalendarPage = () => {
             <Button
               startIcon={<VideocamIcon />}
               onClick={handleJoinMeeting}
-              sx={{ color: '#7C3AED', fontWeight: 700 }}
+              sx={{ color: '#6550BD', fontWeight: 700 }}
             >
               Join Meeting
             </Button>
@@ -654,7 +642,7 @@ const CalendarPage = () => {
 
       {/* Add global styles for FullCalendar */}
       <style>{`
-        .fc { --fc-border-color: #F3F4F6; --fc-button-bg-color: #7C3AED; --fc-button-border-color: #7C3AED; --fc-button-hover-bg-color: #6D28D9; --fc-button-active-bg-color: #5B21B6; font-family: inherit; }
+        .fc { --fc-border-color: #F3F4F6; --fc-button-bg-color: #6550BD; --fc-button-border-color: #6550BD; --fc-button-hover-bg-color: #4E3D9E; --fc-button-active-bg-color: #4E3D9E; font-family: inherit; }
         .fc .fc-toolbar-title { font-size: 1.25rem; font-weight: 800; color: #1E1B4B; }
         .fc .fc-button { text-transform: capitalize; font-weight: 600; border-radius: 8px; font-size: 0.875rem; }
         .fc .fc-daygrid-day-number { color: #4B5563; font-weight: 600; font-size: 0.875rem; padding: 4px 8px; }

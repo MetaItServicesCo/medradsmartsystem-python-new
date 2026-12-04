@@ -17,7 +17,7 @@ export const LEAD_SOURCES: { value: LeadSource; label: string }[] = [
 // beside it, so the status never rests on colour alone.
 export const LEAD_STATUSES: { value: LeadStatus; label: string; dot: string; bg: string; ink: string }[] = [
   { value: 'new', label: 'New', dot: '#3B82F6', bg: '#EFF6FF', ink: '#1D4ED8' },
-  { value: 'contacted', label: 'Contacted', dot: '#8B5CF6', bg: '#F5F3FF', ink: '#6D28D9' },
+  { value: 'contacted', label: 'Contacted', dot: '#6550BD', bg: '#F7F6FC', ink: '#4E3D9E' },
   { value: 'qualified', label: 'Qualified', dot: '#0EA5E9', bg: '#F0F9FF', ink: '#0369A1' },
   { value: 'proposal_sent', label: 'Proposal sent', dot: '#F59E0B', bg: '#FFFBEB', ink: '#B45309' },
   { value: 'won', label: 'Won', dot: '#10B981', bg: '#ECFDF5', ink: '#047857' },

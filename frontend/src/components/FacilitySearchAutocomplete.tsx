@@ -124,7 +124,7 @@ const FacilitySearchAutocomplete = ({
       }}
       renderOption={(props, facility) => (
         <Box component="li" {...props} key={facility.id} sx={{ display: 'grid', gap: 0.15 }}>
-          <Typography noWrap variant="body2" sx={{ color: '#1E1B4B', fontWeight: 800 }}>
+          <Typography noWrap variant="body2" sx={{ color: '#1E1B4B', fontWeight: 600 }}>
             {facility.name}
           </Typography>
           <Typography noWrap variant="caption" sx={{ color: '#64748B' }}>

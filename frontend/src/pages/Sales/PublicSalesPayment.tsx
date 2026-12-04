@@ -65,11 +65,11 @@ const PublicSalesPayment = () => {
   })
 
   if (paymentQ.isLoading) {
-    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: '#F5F3FF' }}><CircularProgress /></Box>
+    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: '#F7F6FC' }}><CircularProgress /></Box>
   }
   if (paymentQ.isError || !data) {
     return (
-      <Box sx={{ minHeight: '100dvh', p: { xs: 2, sm: 3 }, display: 'grid', placeItems: 'center', bgcolor: '#F5F3FF' }}>
+      <Box sx={{ minHeight: '100dvh', p: { xs: 2, sm: 3 }, display: 'grid', placeItems: 'center', bgcolor: '#F7F6FC' }}>
         <Alert severity="error">{(paymentQ.error as any)?.response?.data?.detail || 'This payment authorization link is unavailable.'}</Alert>
       </Box>
     )
@@ -79,20 +79,20 @@ const PublicSalesPayment = () => {
   const submitted = authorization.status !== 'requested'
 
   return (
-    <Box sx={{ minHeight: '100dvh', height: '100dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch', bgcolor: '#F5F3FF', py: { xs: 2, md: 5 }, px: { xs: 1.5, md: 3 } }}>
+    <Box sx={{ minHeight: '100dvh', height: '100dvh', overflowY: 'auto', WebkitOverflowScrolling: 'touch', bgcolor: '#F7F6FC', py: { xs: 2, md: 5 }, px: { xs: 1.5, md: 3 } }}>
       <Card sx={{ maxWidth: 1080, mx: 'auto', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 28px 80px rgba(76,29,149,0.14)' }}>
-        <Box sx={{ p: { xs: 2.5, md: 4 }, color: '#fff', background: 'linear-gradient(135deg, #7C3AED 0%, #0EA5E9 70%, #EC4899 130%)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ p: { xs: 2.5, md: 4 }, color: '#fff', background: '#6550BD', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Box sx={{ bgcolor: '#fff', borderRadius: '14px', p: 1 }}>
               <Box component="img" src="/mr-biomed-logo.jpeg" alt="Mr. BioMed Tech Services" sx={{ width: 112, height: 72, display: 'block', objectFit: 'contain' }} />
             </Box>
             <Box>
-              <Typography sx={{ fontSize: { xs: 19, md: 24 }, fontWeight: 950 }}>Mr. BioMed Tech Services</Typography>
+              <Typography sx={{ fontSize: { xs: 19, md: 24 }, fontWeight: 600 }}>Mr. BioMed Tech Services</Typography>
               <Typography sx={{ color: 'rgba(255,255,255,0.82)', fontWeight: 700 }}>Secure sales payment authorization</Typography>
             </Box>
           </Box>
           <Box sx={{ textAlign: { xs: 'left', md: 'right' } }}>
-            <Typography sx={{ fontWeight: 950, fontSize: 22 }}>{invoice.invoice_number}</Typography>
+            <Typography sx={{ fontWeight: 600, fontSize: 22 }}>{invoice.invoice_number}</Typography>
             <Typography sx={{ color: 'rgba(255,255,255,0.82)' }}>{quotation.quotation_number}</Typography>
           </Box>
         </Box>
@@ -108,41 +108,41 @@ const PublicSalesPayment = () => {
 
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
             <Box sx={{ p: 2, borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: '#F8FAFC' }}>
-              <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Bill To</Typography>
-              <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>{invoice.customer_name}</Typography>
+              <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Bill To</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>{invoice.customer_name}</Typography>
               <Typography sx={{ color: '#64748B' }}>{invoice.customer_email || '-'}</Typography>
               <Typography sx={{ color: '#64748B' }}>{formatUSPhone(invoice.customer_phone) || '-'}</Typography>
               <Typography sx={{ color: '#64748B' }}>{invoice.customer_address || '-'}</Typography>
               <Typography sx={{ color: '#64748B' }}>{invoice.facility_name || ''}</Typography>
             </Box>
-            <Box sx={{ p: 2, borderRadius: '14px', border: '1px solid #DDD6FE', bgcolor: '#FAF8FF', display: 'grid', gridTemplateColumns: '1fr auto', gap: 0.8 }}>
-              <Typography sx={{ fontWeight: 800 }}>Issued</Typography><Typography>{dateLabel(invoice.issue_date)}</Typography>
-              <Typography sx={{ fontWeight: 800 }}>Due</Typography><Typography>{dateLabel(invoice.due_date)}</Typography>
-              <Typography sx={{ fontWeight: 800 }}>Invoice total</Typography><Typography>{money(invoice.total_amount)}</Typography>
-              <Typography sx={{ fontWeight: 900, color: '#DC2626' }}>Outstanding balance</Typography><Typography sx={{ fontWeight: 950, color: '#DC2626' }}>{money(invoice.balance_due)}</Typography>
+            <Box sx={{ p: 2, borderRadius: '14px', border: '1px solid #E4E0F5', bgcolor: '#F7F6FC', display: 'grid', gridTemplateColumns: '1fr auto', gap: 0.8 }}>
+              <Typography sx={{ fontWeight: 600 }}>Issued</Typography><Typography>{dateLabel(invoice.issue_date)}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>Due</Typography><Typography>{dateLabel(invoice.due_date)}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>Invoice total</Typography><Typography>{money(invoice.total_amount)}</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#DC2626' }}>Outstanding balance</Typography><Typography sx={{ fontWeight: 600, color: '#DC2626' }}>{money(invoice.balance_due)}</Typography>
             </Box>
           </Box>
 
           <Box sx={{ overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: '14px' }}>
             <Box sx={{ minWidth: 720 }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: '130px 1fr 80px 110px 110px', gap: 1, p: 1.5, bgcolor: '#F8FAFC', color: '#64748B', fontSize: 12, fontWeight: 900 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: '130px 1fr 80px 110px 110px', gap: 1, p: 1.5, bgcolor: '#F8FAFC', color: '#64748B', fontSize: 12, fontWeight: 600 }}>
                 <span>ITEM</span><span>DESCRIPTION</span><span>QTY</span><span>PRICE</span><span>TOTAL</span>
               </Box>
               {invoice.line_items.map((item, index) => (
                 <Box key={String(item.id || index)} sx={{ display: 'grid', gridTemplateColumns: '130px 1fr 80px 110px 110px', gap: 1, p: 1.5, borderTop: '1px solid #E5E7EB', alignItems: 'center' }}>
-                  <Typography sx={{ fontWeight: 900 }}>{String(item.item_number || '-')}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{String(item.item_number || '-')}</Typography>
                   <Typography>{String(item.description || '-')}</Typography>
                   <Typography>{Number(item.quantity || 0)}</Typography>
                   <Typography>{money(item.unit_price)}</Typography>
-                  <Typography sx={{ fontWeight: 900 }}>{money(item.total ?? item.total_amount)}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{money(item.total ?? item.total_amount)}</Typography>
                 </Box>
               ))}
             </Box>
           </Box>
 
           {acceptance && (
-            <Box sx={{ p: 2, borderRadius: '14px', border: '1px solid #DDD6FE', bgcolor: '#FAF8FF' }}>
-              <Typography sx={{ fontWeight: 950, color: '#312E81' }}>Quotation acceptance</Typography>
+            <Box sx={{ p: 2, borderRadius: '14px', border: '1px solid #E4E0F5', bgcolor: '#F7F6FC' }}>
+              <Typography sx={{ fontWeight: 600, color: '#312E81' }}>Quotation acceptance</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13 }}>
                 Signed by {acceptance.accepted_by_name} on {dateLabel(acceptance.accepted_at)} · Revision {acceptance.quotation_revision}
               </Typography>
@@ -155,8 +155,8 @@ const PublicSalesPayment = () => {
           {!submitted && (
             <Box sx={{ p: { xs: 2, md: 3 }, borderRadius: '18px', border: '1px solid #C7D2FE', bgcolor: '#EEF2FF' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <LockOutlinedIcon sx={{ color: '#7C3AED' }} />
-                <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>Authorize the approved invoice balance</Typography>
+                <LockOutlinedIcon sx={{ color: '#6550BD' }} />
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>Authorize the approved invoice balance</Typography>
               </Box>
               <Alert severity="info" sx={{ mb: 2 }}>
                 For PCI safety, enter only the card brand, expiration and last four digits. Never enter a full card number or security code here.
@@ -193,7 +193,7 @@ const PublicSalesPayment = () => {
                   || !form.card_expiration.trim()
                 }
                 onClick={() => submitMut.mutate()}
-                sx={{ mt: 2, px: 3, fontWeight: 950, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+                sx={{ mt: 2, px: 3, fontWeight: 600, background: '#6550BD' }}
               >
                 Authorize {money(invoice.balance_due)}
               </Button>

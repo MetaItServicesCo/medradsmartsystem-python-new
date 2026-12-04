@@ -168,15 +168,17 @@ canvas {
   pointer-events: none;
   z-index: 1;
 }
+/* Unslop: cards no longer light up a purple-to-pink ring on hover. */
 .app-main-scroll .MuiCard-root:hover::before {
-  opacity: 1;
+  opacity: 0;
 }
 
 /* Scroll-reveal entrance for main-content cards (driven by useContentReveal).
    Scoped to .app-main-scroll so dialogs/menus/print are unaffected. */
+/* Unslop: content does not fade in as it scrolls into view; it is simply there. */
 .app-main-scroll .MuiCard-root.reveal-pending {
-  opacity: 0;
-  transform: translateY(14px);
+  opacity: 1;
+  transform: none;
 }
 .app-main-scroll .MuiCard-root.reveal-pending.reveal-in {
   opacity: 1;

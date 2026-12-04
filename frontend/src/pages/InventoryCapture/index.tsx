@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import CaptureHeaderIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { useCallback, useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -151,11 +153,11 @@ const CaptureScreen = () => {
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 }, maxWidth: 780, mx: 'auto' }}>
-      <Typography sx={{ fontWeight: 900, fontSize: 22, mb: 0.5 }}>Capture parts</Typography>
-      <Typography sx={{ color: '#64748B', fontSize: 13.5, mb: 2 }}>
-        Photograph a part, set how many there are, and describe it later. Each item
-        gets its own code; the description is shared by all of them.
-      </Typography>
+      <PageHeader
+        title="Capture parts"
+        subtitle="Photograph a part, set how many there are and describe it later. Each item gets its own code; the description is shared by all of them"
+        icon={<CaptureHeaderIcon />}
+      />
 
       {camera.error && <Alert severity="error" sx={{ mb: 2 }}>{camera.error}</Alert>}
 
@@ -201,7 +203,7 @@ const CaptureScreen = () => {
             <Button
               fullWidth size="large" variant="contained" startIcon={<CameraAltIcon />}
               onClick={() => void takePhoto()} disabled={!camera.ready}
-              sx={{ py: 1.6, fontWeight: 800 }}
+              sx={{ py: 1.6, fontWeight: 600 }}
             >
               Capture
             </Button>
@@ -218,7 +220,7 @@ const CaptureScreen = () => {
             <Stack spacing={2}>
               {match && match.candidates.length > 0 ? (
                 <>
-                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#475569' }}>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>
                     {match.confident ? 'This looks like:' : 'Might be one of these:'}
                   </Typography>
                   <Stack spacing={1}>
@@ -231,12 +233,12 @@ const CaptureScreen = () => {
                           sx={{
                             p: 1.5, cursor: 'pointer', display: 'flex', alignItems: 'center',
                             gap: 1.5, borderRadius: 2,
-                            border: selected ? '2px solid #7C3AED' : '1px solid #E2E8F0',
-                            bgcolor: selected ? '#F5F3FF' : '#fff',
+                            border: selected ? '2px solid #6550BD' : '1px solid #E2E8F0',
+                            bgcolor: selected ? '#F7F6FC' : '#fff',
                           }}
                         >
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography sx={{ fontWeight: 800, fontSize: 15 }} noWrap>
+                            <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap>
                               {candidate.name}
                             </Typography>
                             <Typography sx={{ fontSize: 12.5, color: '#64748B' }}>
@@ -247,9 +249,9 @@ const CaptureScreen = () => {
                           <Chip
                             size="small"
                             label={`${Math.round(candidate.score * 100)}%`}
-                            sx={{ fontWeight: 800 }}
+                            sx={{ fontWeight: 600 }}
                           />
-                          {selected && <CheckCircleIcon sx={{ color: '#7C3AED' }} />}
+                          {selected && <CheckCircleIcon sx={{ color: '#6550BD' }} />}
                         </Card>
                       )
                     })}
@@ -274,7 +276,7 @@ const CaptureScreen = () => {
               />
 
               <Box>
-                <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#475569', mb: 0.75 }}>
+                <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#475569', mb: 0.75 }}>
                   How many of these?
                 </Typography>
                 <Stack direction="row" alignItems="center" spacing={1}>
@@ -290,7 +292,7 @@ const CaptureScreen = () => {
                       const next = parseInt(event.target.value.replace(/\D/g, ''), 10)
                       setQuantity(Number.isFinite(next) ? Math.min(Math.max(next, 1), 500) : 1)
                     }}
-                    inputProps={{ inputMode: 'numeric', style: { textAlign: 'center', fontWeight: 800 } }}
+                    inputProps={{ inputMode: 'numeric', style: { textAlign: 'center', fontWeight: 600 } }}
                     sx={{ width: 88 }}
                     size="small"
                   />
@@ -311,7 +313,7 @@ const CaptureScreen = () => {
                   fullWidth variant="contained" size="large"
                   onClick={() => save.mutate()}
                   disabled={save.isPending || (!chosen && !newName.trim())}
-                  sx={{ fontWeight: 800 }}
+                  sx={{ fontWeight: 600 }}
                 >
                   {save.isPending
                     ? 'Saving…'
@@ -333,7 +335,7 @@ const CaptureScreen = () => {
               </Typography>
               <Button
                 fullWidth size="large" variant="contained" startIcon={<CameraAltIcon />}
-                onClick={() => setStage('idle')} sx={{ py: 1.5, fontWeight: 800 }}
+                onClick={() => setStage('idle')} sx={{ py: 1.5, fontWeight: 600 }}
               >
                 Capture the next one
               </Button>
@@ -342,7 +344,7 @@ const CaptureScreen = () => {
         </Box>
       </Card>
 
-      <Typography sx={{ fontWeight: 900, fontSize: 16, mb: 1 }}>
+      <Typography sx={{ fontWeight: 600, fontSize: 16, mb: 1 }}>
         Captured so far
       </Typography>
       <Stack spacing={1}>
@@ -354,7 +356,7 @@ const CaptureScreen = () => {
         {definitions.map((definition) => (
           <Card key={definition.id} sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1.5, borderRadius: 2 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: 15 }} noWrap>{definition.name}</Typography>
+              <Typography sx={{ fontWeight: 600, fontSize: 15 }} noWrap>{definition.name}</Typography>
               <Typography sx={{ fontSize: 12.5, color: '#64748B' }} noWrap>
                 {definition.unit_count} item{definition.unit_count === 1 ? '' : 's'}
                 {definition.description ? ` · ${definition.description}` : ' · not described yet'}
@@ -366,7 +368,7 @@ const CaptureScreen = () => {
               size="small"
               label={definition.part_id ? 'In inventory' : 'Draft'}
               sx={{
-                fontWeight: 800,
+                fontWeight: 600,
                 bgcolor: definition.part_id ? '#DCFCE7' : '#F1F5F9',
                 color: definition.part_id ? '#15803D' : '#64748B',
               }}

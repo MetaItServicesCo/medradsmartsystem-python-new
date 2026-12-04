@@ -301,20 +301,20 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
           gap: 1.5,
           p: 1.5,
           borderRadius: '12px',
-          backgroundColor: isMine ? 'rgba(255,255,255,0.12)' : 'rgba(124,58,237,0.04)',
-          border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(124,58,237,0.1)'}`,
+          backgroundColor: isMine ? 'rgba(255,255,255,0.12)' : 'rgba(101,80,189,0.04)',
+          border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(101,80,189,0.1)'}`,
           textDecoration: 'none',
           color: 'inherit',
           transition: 'all 0.2s ease',
-          '&:hover': { backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'rgba(124,58,237,0.08)' },
+          '&:hover': { backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'rgba(101,80,189,0.08)' },
         }}
       >
         <Box sx={{
           width: 40, height: 40, borderRadius: '10px',
-          backgroundColor: isMine ? 'rgba(255,255,255,0.15)' : '#F5F3FF',
+          backgroundColor: isMine ? 'rgba(255,255,255,0.15)' : '#F7F6FC',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
-          color: isMine ? '#fff' : '#7C3AED',
+          color: isMine ? '#fff' : '#6550BD',
         }}>
           {getFileIcon(msg.file_type)}
         </Box>
@@ -338,8 +338,8 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
     <Box sx={{
       flex: 1, display: 'flex', flexDirection: 'column',
       backgroundColor: '#fff', borderRadius: '32px',
-      boxShadow: '0 20px 60px -15px rgba(124,58,237,0.12)',
-      border: '1px solid rgba(124,58,237,0.06)',
+      boxShadow: '0 20px 60px -15px rgba(16,24,40,0.08)',
+      border: '1px solid rgba(101,80,189,0.06)',
       overflow: 'hidden',
     }}>
       {/* Header */}
@@ -351,14 +351,14 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
       }}>
         <Avatar sx={{
           width: 48, height: 48,
-          background: 'linear-gradient(135deg, #4F46E5, #7C3AED, #F472B6)',
-          fontWeight: 800, fontSize: '1.2rem',
-          boxShadow: '0 8px 16px rgba(124,58,237,0.2)',
+          background: '#6550BD',
+          fontWeight: 600, fontSize: '1.2rem',
+          boxShadow: '0 8px 16px rgba(16,24,40,0.08)',
         }}>
           {workspace.name[0].toUpperCase()}
         </Avatar>
         <Box sx={{ flex: 1 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: '#1E1B4B', letterSpacing: '-0.3px' }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '1.1rem', color: '#1E1B4B', letterSpacing: '-0.3px' }}>
             {workspace.name}
           </Typography>
           <Typography variant="caption" sx={{ color: '#9CA3AF', fontWeight: 600 }}>
@@ -370,13 +370,13 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
         <Box sx={{ display: 'flex', gap: 0.5, mr: 1 }}>
           {workspace.members.slice(0, 3).map((m) => (
             <Tooltip key={m.user_id} title={m.full_name}>
-              <Avatar sx={{ width: 28, height: 28, fontSize: '0.65rem', fontWeight: 700, backgroundColor: '#7C3AED' }}>
+              <Avatar sx={{ width: 28, height: 28, fontSize: '0.65rem', fontWeight: 700, backgroundColor: '#6550BD' }}>
                 {m.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
               </Avatar>
             </Tooltip>
           ))}
           {workspace.members.length > 3 && (
-             <Avatar sx={{ width: 28, height: 28, fontSize: '0.6rem', backgroundColor: '#E9D5FF', color: '#7C3AED' }}>
+             <Avatar sx={{ width: 28, height: 28, fontSize: '0.6rem', backgroundColor: '#E4E0F5', color: '#6550BD' }}>
               +{workspace.members.length - 3}
             </Avatar>
           )}
@@ -384,7 +384,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
 
         <Tooltip title="Meeting Options">
           <IconButton onClick={(e) => setMeetingMenuAnchor(e.currentTarget)}
-            sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', mr: 1 }}>
+            sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', mr: 1 }}>
             <VideocamIcon fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -396,18 +396,18 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
           PaperProps={{ sx: { borderRadius: '12px', mt: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' } }}
         >
           <MenuItem onClick={handleStartMeeting}>
-            <ListItemIcon><VideocamIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><VideocamIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             <ListItemText primary="Start Now" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
           </MenuItem>
           <MenuItem onClick={() => { setShowScheduleModal(true); setMeetingMenuAnchor(null) }}>
-            <ListItemIcon><CalendarMonthIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><CalendarMonthIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             <ListItemText primary="Schedule for Later" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
           </MenuItem>
         </Menu>
 
         <Tooltip title="Settings">
           <IconButton onClick={(e) => setAnchorEl(e.currentTarget)}
-            sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF' }}>
+            sx={{ color: '#6550BD', backgroundColor: '#F7F6FC' }}>
             <SettingsIcon fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -428,7 +428,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
       <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
         {isLoading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: '#7C3AED' }} />
+            <CircularProgress size={28} sx={{ color: '#6550BD' }} />
           </Box>
         ) : messages.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 6 }}>
@@ -445,7 +445,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
             return (
               <Box key={msg.id || idx} sx={{ mb: 0.8 }}>
                 {showHeader && !isMine && (
-                  <Typography variant="caption" sx={{ color: '#7C3AED', fontWeight: 600, ml: 5 }}>
+                  <Typography variant="caption" sx={{ color: '#6550BD', fontWeight: 600, ml: 5 }}>
                     {msg.sender_name}
                   </Typography>
                 )}
@@ -455,7 +455,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                   alignItems: 'flex-end', gap: 1,
                 }}>
                   {!isMine && showHeader && (
-                    <Avatar sx={{ width: 28, height: 28, backgroundColor: '#7C3AED', fontSize: '0.65rem', fontWeight: 700 }}>
+                    <Avatar sx={{ width: 28, height: 28, backgroundColor: '#6550BD', fontSize: '0.65rem', fontWeight: 700 }}>
                       {(msg.sender_name || '').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                     </Avatar>
                   )}
@@ -465,9 +465,9 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                     px: isFile && isImageFile(msg.file_type) ? 0.5 : 2,
                     py: isFile && isImageFile(msg.file_type) ? 0.5 : 1,
                     borderRadius: isMine ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                    backgroundColor: isMine ? '#7C3AED' : '#FFFFFF',
-                    color: isMine ? '#FFFFFF' : '#7C3AED',
-                    border: isMine ? 'none' : '1px solid #7C3AED',
+                    backgroundColor: isMine ? '#6550BD' : '#FFFFFF',
+                    color: isMine ? '#FFFFFF' : '#6550BD',
+                    border: isMine ? 'none' : '1px solid #6550BD',
                     overflow: 'hidden',
                   }}>
                     {isFile ? (
@@ -488,12 +488,12 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                               <Box sx={{ 
                                 p: 2.5, borderRadius: '20px', 
                                 backgroundColor: isMine ? 'rgba(255,255,255,0.05)' : '#F9FAFB',
-                                border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(124,58,237,0.1)'}`,
+                                border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(101,80,189,0.1)'}`,
                                 minWidth: 240,
                                 boxShadow: isMine ? 'none' : '0 4px 12px rgba(0,0,0,0.02)',
                               }}>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  <VideocamIcon sx={{ color: isMine ? '#FBCFE8' : '#7C3AED' }} /> Meeting Link
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <VideocamIcon sx={{ color: isMine ? '#FBCFE8' : '#6550BD' }} /> Meeting Link
                                 </Typography>
                                 <Typography variant="caption" sx={{ display: 'block', mb: 2, opacity: 0.8, fontWeight: 600 }}>
                                   Started on {startTime}
@@ -507,13 +507,13 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                                     setActiveCall({ active: true, type: 'video', targetUserId: hostId, isHost: currentUser?.id === hostId })
                                   }}
                                   sx={{ 
-                                    background: isMine ? '#fff' : 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)', 
-                                    color: isMine ? '#7C3AED' : '#fff',
+                                    background: isMine ? '#fff' : '#6550BD', 
+                                    color: isMine ? '#6550BD' : '#fff',
                                     textTransform: 'none', 
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                     borderRadius: '12px',
                                     '&:hover': { 
-                                      background: isMine ? '#F3F4F6' : 'linear-gradient(135deg, #6D28D9 0%, #EC4899 100%)',
+                                      background: isMine ? '#F3F4F6' : '#6550BD',
                                       transform: 'translateY(-2px)'
                                     }
                                   }}
@@ -534,12 +534,12 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                               <Box sx={{ 
                                 p: 2.5, borderRadius: '20px', 
                                 backgroundColor: isMine ? 'rgba(255,255,255,0.05)' : '#F9FAFB',
-                                border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(124,58,237,0.1)'}`,
+                                border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(101,80,189,0.1)'}`,
                                 minWidth: 240,
                                 boxShadow: isMine ? 'none' : '0 4px 12px rgba(0,0,0,0.02)',
                               }}>
-                                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  📅 {title}
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  {title}
                                 </Typography>
                                 <Typography variant="caption" sx={{ display: 'block', mb: 2, opacity: 0.8, fontWeight: 600 }}>
                                   Scheduled for {startTime}
@@ -550,15 +550,15 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                                   fullWidth
                                   onClick={() => navigate('/calendar')}
                                   sx={{ 
-                                    borderColor: isMine ? '#fff' : '#7C3AED', 
-                                    color: isMine ? '#fff' : '#7C3AED',
+                                    borderColor: isMine ? '#fff' : '#6550BD', 
+                                    color: isMine ? '#fff' : '#6550BD',
                                     textTransform: 'none', 
-                                    fontWeight: 800,
+                                    fontWeight: 600,
                                     borderRadius: '12px',
                                     borderWeight: '1.5px',
                                     '&:hover': { 
-                                      borderColor: isMine ? '#F3F4F6' : '#6D28D9', 
-                                      backgroundColor: isMine ? 'rgba(255,255,255,0.1)' : 'rgba(124,58,237,0.04)',
+                                      borderColor: isMine ? '#F3F4F6' : '#4E3D9E', 
+                                      backgroundColor: isMine ? 'rgba(255,255,255,0.1)' : 'rgba(101,80,189,0.04)',
                                       transform: 'translateY(-2px)'
                                     }
                                   }}
@@ -570,7 +570,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                           })() : msg.content.startsWith('[[MEETING_STARTED:') ? (
                             <Box sx={{ py: 1 }}>
                               <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-                                🎥 {msg.sender_name} started a meeting
+                                {msg.sender_name} started a meeting
                               </Typography>
                               <Button 
                                 variant="contained" 
@@ -581,7 +581,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                                   const hostId = parseInt(msg.content.split(':')[1].replace(']]', ''))
                                   setActiveCall({ active: true, type: 'video', targetUserId: hostId, isHost: currentUser?.id === hostId })
                                 }}
-                                sx={{ backgroundColor: '#7C3AED', textTransform: 'none', borderRadius: '8px' }}
+                                sx={{ backgroundColor: '#6550BD', textTransform: 'none', borderRadius: '8px' }}
                               >
                                 Join Meeting
                               </Button>
@@ -623,14 +623,14 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
           display: 'flex', alignItems: 'center', gap: 1.5,
           mx: 2, mb: 0.5, p: 1.5,
           borderRadius: '12px',
-          backgroundColor: '#F5F3FF',
-          border: '1px solid rgba(124,58,237,0.1)',
+          backgroundColor: '#F7F6FC',
+          border: '1px solid rgba(101,80,189,0.1)',
         }}>
           <Box sx={{
             width: 36, height: 36, borderRadius: '8px',
-            backgroundColor: '#EDE9FE',
+            backgroundColor: '#F2F0FA',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#7C3AED',
+            color: '#6550BD',
           }}>
             {getFileIcon(pendingFile.file_type)}
           </Box>
@@ -653,8 +653,8 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
         <Box sx={{ px: 2, pb: 0.5 }}>
           <LinearProgress sx={{
             borderRadius: 4,
-            '& .MuiLinearProgress-bar': { backgroundColor: '#7C3AED' },
-            backgroundColor: '#EDE9FE',
+            '& .MuiLinearProgress-bar': { backgroundColor: '#6550BD' },
+            backgroundColor: '#F2F0FA',
           }} />
         </Box>
       )}
@@ -673,14 +673,14 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
         display: 'flex', alignItems: 'center', gap: 1,
         px: 2, py: 1.5, borderTop: '1px solid #F3F4F6',
       }}>
-        <IconButton onClick={() => setShowEmoji(!showEmoji)} sx={{ color: showEmoji ? '#7C3AED' : '#9CA3AF' }}>
+        <IconButton onClick={() => setShowEmoji(!showEmoji)} sx={{ color: showEmoji ? '#6550BD' : '#9CA3AF' }}>
           <EmojiEmotionsIcon />
         </IconButton>
         <Tooltip title="Attach file">
           <IconButton
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            sx={{ color: pendingFile ? '#7C3AED' : '#9CA3AF', '&:hover': { color: '#7C3AED' } }}
+            sx={{ color: pendingFile ? '#6550BD' : '#9CA3AF', '&:hover': { color: '#6550BD' } }}
           >
             <AttachFileIcon sx={{ transform: 'rotate(45deg)' }} />
           </IconButton>
@@ -701,9 +701,9 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
           onClick={handleSend}
           disabled={!message.trim() && !pendingFile}
           sx={{
-            backgroundColor: '#7C3AED', color: '#fff',
-            '&:hover': { backgroundColor: '#6D28D9' },
-            '&.Mui-disabled': { backgroundColor: '#E9D5FF', color: '#C4B5FD' },
+            backgroundColor: '#6550BD', color: '#fff',
+            '&:hover': { backgroundColor: '#4E3D9E' },
+            '&.Mui-disabled': { backgroundColor: '#E4E0F5', color: '#C4B5FD' },
             width: 40, height: 40,
           }}
         >
@@ -719,7 +719,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
             {workspace.members.map((m) => (
               <ListItemButton key={m.user_id} sx={{ borderRadius: '8px' }}>
                 <ListItemAvatar>
-                  <Avatar sx={{ width: 36, height: 36, backgroundColor: '#7C3AED', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <Avatar sx={{ width: 36, height: 36, backgroundColor: '#6550BD', fontSize: '0.8rem', fontWeight: 700 }}>
                     {m.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                   </Avatar>
                 </ListItemAvatar>
@@ -755,7 +755,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
             {searchResults.map((u: any) => (
               <ListItemButton key={u.id} onClick={() => addMemberMutation.mutate(u.id)} sx={{ borderRadius: '8px' }}>
                 <ListItemAvatar>
-                  <Avatar sx={{ width: 36, height: 36, backgroundColor: '#7C3AED', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <Avatar sx={{ width: 36, height: 36, backgroundColor: '#6550BD', fontSize: '0.8rem', fontWeight: 700 }}>
                     {u.full_name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)}
                   </Avatar>
                 </ListItemAvatar>
@@ -764,7 +764,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
                   secondary={u.email}
                   primaryTypographyProps={{ fontWeight: 600, fontSize: '0.875rem' }}
                 />
-                <PersonAddIcon sx={{ color: '#7C3AED' }} />
+                <PersonAddIcon sx={{ color: '#6550BD' }} />
               </ListItemButton>
             ))}
             {memberSearch.length >= 2 && searchResults.length === 0 && (
@@ -779,7 +779,7 @@ const WorkspacePanel = ({ workspace, onRefresh }: Props) => {
       {/* Schedule Meeting Dialog */}
       <Dialog open={showScheduleModal} onClose={() => setShowScheduleModal(false)} maxWidth="xs" fullWidth
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}>
-        <DialogTitle sx={{ fontWeight: 800 }}>Schedule Meeting</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Schedule Meeting</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, mt: 1 }}>
           <TextField
             label="Meeting Title" fullWidth size="small"

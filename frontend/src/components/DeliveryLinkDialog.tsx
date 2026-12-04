@@ -28,7 +28,7 @@ export default function DeliveryLinkDialog({ link, documentLabel, note, onClose 
   const fieldRef = useRef<HTMLInputElement>(null)
   return (
     <Dialog open={Boolean(link)} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-      <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+      <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
         {documentLabel} {link?.emailed ? 'Sent' : 'Link Ready'}
       </DialogTitle>
       <DialogContent dividers>
@@ -63,7 +63,7 @@ export default function DeliveryLinkDialog({ link, documentLabel, note, onClose 
               }
             })
           }}
-          sx={{ fontWeight: 900 }}
+          sx={{ fontWeight: 600 }}
         >
           Copy Link
         </Button>

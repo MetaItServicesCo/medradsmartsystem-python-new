@@ -107,7 +107,7 @@ const FriendRequests = ({ open, onClose }: Props) => {
           sx={{
             px: 2, minHeight: 40,
             '& .MuiTab-root': { minHeight: 40, fontSize: '0.8rem', fontWeight: 600, textTransform: 'none' },
-            '& .MuiTabs-indicator': { backgroundColor: '#7C3AED' },
+            '& .MuiTabs-indicator': { backgroundColor: '#6550BD' },
           }}
         >
           <Tab label={`Received (${receivedItems.length})`} />
@@ -120,7 +120,7 @@ const FriendRequests = ({ open, onClose }: Props) => {
           {tab === 0 && (
             loadingReceived ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={28} sx={{ color: '#7C3AED' }} />
+                <CircularProgress size={28} sx={{ color: '#6550BD' }} />
               </Box>
             ) : receivedItems.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -129,9 +129,9 @@ const FriendRequests = ({ open, onClose }: Props) => {
             ) : (
               <List disablePadding>
                 {receivedItems.map((req: FriendRequestData) => (
-                  <ListItemButton key={req.id} sx={{ borderRadius: '12px', mb: 1, backgroundColor: '#F5F3FF' }}>
+                  <ListItemButton key={req.id} sx={{ borderRadius: '12px', mb: 1, backgroundColor: '#F7F6FC' }}>
                     <ListItemAvatar>
-                      <Avatar sx={{ backgroundColor: '#7C3AED', fontWeight: 700, fontSize: '0.85rem' }}>
+                      <Avatar sx={{ backgroundColor: '#6550BD', fontWeight: 700, fontSize: '0.85rem' }}>
                         {req.sender_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                       </Avatar>
                     </ListItemAvatar>
@@ -180,7 +180,7 @@ const FriendRequests = ({ open, onClose }: Props) => {
           {tab === 1 && (
             loadingSent ? (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={28} sx={{ color: '#7C3AED' }} />
+                <CircularProgress size={28} sx={{ color: '#6550BD' }} />
               </Box>
             ) : sentItems.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>
@@ -191,7 +191,7 @@ const FriendRequests = ({ open, onClose }: Props) => {
                 {sentItems.map((req: FriendRequestData) => (
                   <ListItemButton key={req.id} sx={{ borderRadius: '12px', mb: 1 }}>
                     <ListItemAvatar>
-                      <Avatar sx={{ backgroundColor: '#6D28D9', fontWeight: 700, fontSize: '0.85rem' }}>
+                      <Avatar sx={{ backgroundColor: '#4E3D9E', fontWeight: 700, fontSize: '0.85rem' }}>
                         {req.receiver_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                       </Avatar>
                     </ListItemAvatar>
@@ -232,15 +232,15 @@ const FriendRequests = ({ open, onClose }: Props) => {
               />
               {searching ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                  <CircularProgress size={24} sx={{ color: '#7C3AED' }} />
+                  <CircularProgress size={24} sx={{ color: '#6550BD' }} />
                 </Box>
               ) : (
                 <List disablePadding>
                   {searchResults.map((u) => (
-                    <Box key={u.id} sx={{ mb: 1.5, p: 1, borderRadius: '12px', border: expandedUserId === u.id ? '1px solid #7C3AED' : '1px solid transparent', transition: 'all 0.2s' }}>
+                    <Box key={u.id} sx={{ mb: 1.5, p: 1, borderRadius: '12px', border: expandedUserId === u.id ? '1px solid #6550BD' : '1px solid transparent', transition: 'all 0.2s' }}>
                       <ListItemButton sx={{ borderRadius: '12px', p: 0.5, '&:hover': { backgroundColor: 'transparent' } }}>
                         <ListItemAvatar>
-                          <Avatar sx={{ backgroundColor: '#7C3AED', fontWeight: 700, fontSize: '0.85rem' }}>
+                          <Avatar sx={{ backgroundColor: '#6550BD', fontWeight: 700, fontSize: '0.85rem' }}>
                             {u.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
                           </Avatar>
                         </ListItemAvatar>
@@ -288,8 +288,8 @@ const FriendRequests = ({ open, onClose }: Props) => {
                               textTransform: 'none', 
                               fontSize: '0.75rem', 
                               borderRadius: '8px',
-                              backgroundColor: '#7C3AED',
-                              '&:hover': { backgroundColor: '#6D28D9' }
+                              backgroundColor: '#6550BD',
+                              '&:hover': { backgroundColor: '#4E3D9E' }
                             }}
                           >
                             {sendRequestMutation.isPending ? 'Sending...' : 'Send Request'}

@@ -41,9 +41,9 @@ const timeIn = (value: string, tz: string) =>
   new Date(asUtc(value)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz })
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
-  <Box sx={{ px: 2, py: 1.25, borderRadius: '14px', bgcolor: '#F5F3FF', minWidth: 120 }}>
-    <Typography sx={{ fontSize: '0.7rem', fontWeight: 800, color: '#6D28D9', textTransform: 'uppercase' }}>{label}</Typography>
-    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{value}</Typography>
+  <Box sx={{ px: 2, py: 1.25, borderRadius: '14px', bgcolor: '#F7F6FC', minWidth: 120 }}>
+    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#4E3D9E', textTransform: 'none' }}>{label}</Typography>
+    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{value}</Typography>
   </Box>
 )
 
@@ -85,7 +85,7 @@ export const MarkPlace = ({ mark, prefix = '' }: { mark: TrackingMark | null; pr
         target="_blank"
         rel="noreferrer"
         title={mark.location_place || undefined}
-        sx={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#5B21B6', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+        sx={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#4E3D9E', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
       >
         {prefix}{mark.location_place || 'this location (open map)'}
       </Link>
@@ -131,7 +131,7 @@ const TrackingDayDialog = ({ person, date, onClose }: Props) => {
 
   return (
     <Dialog open={Boolean(person)} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle sx={{ fontWeight: 900, pr: 6 }}>
+      <DialogTitle sx={{ fontWeight: 600, pr: 6 }}>
         {person?.full_name} · {date}
         <IconButton aria-label="Close" onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}>
           <CloseIcon />
@@ -154,11 +154,11 @@ const TrackingDayDialog = ({ person, date, onClose }: Props) => {
 
             {day.marks.length > 0 && (
               <Box>
-                <Typography sx={{ fontWeight: 900, mb: 1 }}>Check-ins and check-outs</Typography>
+                <Typography sx={{ fontWeight: 600, mb: 1 }}>Check-ins and check-outs</Typography>
                 <Box sx={{ display: 'grid', gap: 0.75 }}>
                   {day.marks.map((mark) => (
                     <Box key={mark.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '110px 90px 1fr' }, gap: 1.5, alignItems: 'baseline' }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.875rem', color: MARK_COLOURS[mark.event_type] }}>{MARK_LABELS[mark.event_type]}</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: '0.875rem', color: MARK_COLOURS[mark.event_type] }}>{MARK_LABELS[mark.event_type]}</Typography>
                       <Typography sx={{ fontSize: '0.875rem' }}>{timeIn(mark.event_time, tz)}</Typography>
                       <MarkPlace mark={mark} />
                     </Box>
@@ -169,22 +169,22 @@ const TrackingDayDialog = ({ person, date, onClose }: Props) => {
 
             {pins.length > 0 && (
               <Box>
-                <Typography sx={{ fontWeight: 900, mb: 1 }}>{day.points.length > 0 ? 'Route' : 'Map'}</Typography>
+                <Typography sx={{ fontWeight: 600, mb: 1 }}>{day.points.length > 0 ? 'Route' : 'Map'}</Typography>
                 <TrackingMap height={300} route={day.points} pins={pins} />
               </Box>
             )}
 
             <Box>
-              <Typography sx={{ fontWeight: 900, mb: 1 }}>Apps</Typography>
+              <Typography sx={{ fontWeight: 600, mb: 1 }}>Apps</Typography>
               {day.apps.length === 0 ? (
                 <Typography sx={{ color: '#6B7280' }}>No desktop activity this day.</Typography>
               ) : (
                 <Box sx={{ display: 'grid', gap: 1 }}>
                   {day.apps.map((app) => (
                     <Box key={app.app} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '200px 1fr 90px' }, gap: 1.5, alignItems: 'center' }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.app}</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: '0.875rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.app}</Typography>
                       <LinearProgress variant="determinate" value={(app.minutes / most) * 100}
-                        sx={{ height: 10, borderRadius: 5, bgcolor: '#EDE9FE', '& .MuiLinearProgress-bar': { bgcolor: '#7C3AED' } }} />
+                        sx={{ height: 10, borderRadius: 5, bgcolor: '#F2F0FA', '& .MuiLinearProgress-bar': { bgcolor: '#6550BD' } }} />
                       <Typography sx={{ fontSize: '0.875rem', textAlign: { sm: 'right' } }}>{formatMinutes(app.minutes)}</Typography>
                     </Box>
                   ))}
@@ -194,7 +194,7 @@ const TrackingDayDialog = ({ person, date, onClose }: Props) => {
 
             {day.blocks.length > 0 && (
               <Box>
-                <Typography sx={{ fontWeight: 900, mb: 1 }}>Timeline</Typography>
+                <Typography sx={{ fontWeight: 600, mb: 1 }}>Timeline</Typography>
                 <Box sx={{ maxHeight: 360, overflow: 'auto', border: '1px solid #EEF0F6', borderRadius: '14px' }}>
                   <Table size="small" stickyHeader>
                     <TableHead>

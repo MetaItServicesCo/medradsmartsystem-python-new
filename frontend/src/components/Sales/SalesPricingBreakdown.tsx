@@ -67,10 +67,10 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
       <Table size="small" aria-label="Quotation price calculation">
         <TableHead>
           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-            <TableCell sx={{ ...cellSx, fontWeight: 950 }}>Description</TableCell>
-            <TableCell align="right" sx={{ ...cellSx, fontWeight: 950 }}>Cost</TableCell>
-            <TableCell align="right" sx={{ ...cellSx, fontWeight: 950 }}>Tax {SALES_TAX_RATE}%</TableCell>
-            <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 950 }}>Total</TableCell>
+            <TableCell sx={{ ...cellSx, fontWeight: 600 }}>Description</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>Cost</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>Tax {SALES_TAX_RATE}%</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 600 }}>Total</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -84,7 +84,7 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
           )}
           {pricing.merchandise > 0 && (
             <TableRow>
-              <TableCell sx={{ ...cellSx, color: '#DC2626', fontWeight: 900 }}>Parts</TableCell>
+              <TableCell sx={{ ...cellSx, color: '#DC2626', fontWeight: 600 }}>Parts</TableCell>
               <TableCell align="right" sx={cellSx}>{money(pricing.merchandise)}</TableCell>
               <TableCell align="right" sx={cellSx}>{hasTradeIn ? '—' : money(partsTax)}</TableCell>
               <TableCell sx={{ ...cellSx, borderRight: 0 }} />
@@ -93,17 +93,17 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
           {hasTradeIn && (
             <>
               <TableRow>
-                <TableCell sx={{ ...cellSx, color: '#059669', fontWeight: 900 }}>Trade-In Credit</TableCell>
-                <TableCell align="right" sx={{ ...cellSx, color: '#059669', fontWeight: 850 }}>
+                <TableCell sx={{ ...cellSx, color: '#059669', fontWeight: 600 }}>Trade-In Credit</TableCell>
+                <TableCell align="right" sx={{ ...cellSx, color: '#059669', fontWeight: 600 }}>
                   −{money(pricing.tradeInCredit)}
                 </TableCell>
                 <TableCell sx={cellSx} />
                 <TableCell sx={{ ...cellSx, borderRight: 0 }} />
               </TableRow>
               <TableRow sx={{ bgcolor: '#F0F9FF' }}>
-                <TableCell sx={{ ...cellSx, color: '#0284C7', fontWeight: 950 }}>Taxable Parts Amount</TableCell>
-                <TableCell align="right" sx={{ ...cellSx, color: '#0284C7', fontWeight: 950 }}>{money(taxableParts)}</TableCell>
-                <TableCell align="right" sx={{ ...cellSx, color: '#0284C7', fontWeight: 950 }}>{money(partsTax)}</TableCell>
+                <TableCell sx={{ ...cellSx, color: '#0284C7', fontWeight: 600 }}>Taxable Parts Amount</TableCell>
+                <TableCell align="right" sx={{ ...cellSx, color: '#0284C7', fontWeight: 600 }}>{money(taxableParts)}</TableCell>
+                <TableCell align="right" sx={{ ...cellSx, color: '#0284C7', fontWeight: 600 }}>{money(partsTax)}</TableCell>
                 <TableCell sx={{ ...cellSx, borderRight: 0 }} />
               </TableRow>
             </>
@@ -142,8 +142,8 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
           )}
           {pricing.refundCredit > 0 && (
             <TableRow>
-              <TableCell sx={{ ...cellSx, color: '#DC2626', fontWeight: 900 }}>Refund Payment</TableCell>
-              <TableCell align="right" sx={{ ...cellSx, color: '#DC2626', fontWeight: 850 }}>
+              <TableCell sx={{ ...cellSx, color: '#DC2626', fontWeight: 600 }}>Refund Payment</TableCell>
+              <TableCell align="right" sx={{ ...cellSx, color: '#DC2626', fontWeight: 600 }}>
                 −{money(pricing.refundCredit)}
               </TableCell>
               <TableCell align="right" sx={cellSx}>{money(0)}</TableCell>
@@ -151,36 +151,36 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
             </TableRow>
           )}
           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-            <TableCell sx={{ ...cellSx, fontWeight: 950 }}>Total Tax</TableCell>
+            <TableCell sx={{ ...cellSx, fontWeight: 600 }}>Total Tax</TableCell>
             <TableCell sx={cellSx} />
-            <TableCell align="right" sx={{ ...cellSx, fontWeight: 950 }}>{money(pricing.taxAmount)}</TableCell>
-            <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 950 }}>{money(pricing.taxAmount)}</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>{money(pricing.taxAmount)}</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 600 }}>{money(pricing.taxAmount)}</TableCell>
           </TableRow>
           {pricing.discountAmount > 0 ? (
             <TableRow>
-              <TableCell sx={{ ...cellSx, fontWeight: 900 }}>Discount</TableCell>
-              <TableCell align="right" sx={{ ...cellSx, color: '#DC2626', fontWeight: 850 }}>
+              <TableCell sx={{ ...cellSx, fontWeight: 600 }}>Discount</TableCell>
+              <TableCell align="right" sx={{ ...cellSx, color: '#DC2626', fontWeight: 600 }}>
                 −{money(pricing.discountAmount)}
               </TableCell>
               <TableCell sx={cellSx} />
-              <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 950 }}>{signedMoney(preTaxAfterDiscount)}</TableCell>
+              <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 600 }}>{signedMoney(preTaxAfterDiscount)}</TableCell>
             </TableRow>
           ) : (
             <TableRow>
-              <TableCell sx={{ ...cellSx, fontWeight: 900 }}>Pre-Tax Total</TableCell>
+              <TableCell sx={{ ...cellSx, fontWeight: 600 }}>Pre-Tax Total</TableCell>
               <TableCell sx={cellSx} />
               <TableCell sx={cellSx} />
-              <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 950 }}>{signedMoney(preTaxAfterDiscount)}</TableCell>
+              <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 600 }}>{signedMoney(preTaxAfterDiscount)}</TableCell>
             </TableRow>
           )}
           <TableRow sx={{ bgcolor: '#EEF2FF' }}>
             <TableCell sx={{ ...cellSx, borderBottom: 0 }}>
-              <Typography sx={{ color: '#1E1B4B', fontWeight: 950, fontSize: 17 }}>Grand Total</Typography>
+              <Typography sx={{ color: '#1E1B4B', fontWeight: 600, fontSize: 17 }}>Grand Total</Typography>
             </TableCell>
             <TableCell sx={{ ...cellSx, borderBottom: 0 }} />
             <TableCell sx={{ ...cellSx, borderBottom: 0 }} />
             <TableCell align="right" sx={{ ...cellSx, borderRight: 0, borderBottom: 0 }}>
-              <Typography sx={{ color: pricing.total < 0 ? '#DC2626' : '#059669', fontWeight: 950, fontSize: 17 }}>{signedMoney(pricing.total)}</Typography>
+              <Typography sx={{ color: pricing.total < 0 ? '#DC2626' : '#059669', fontWeight: 600, fontSize: 17 }}>{signedMoney(pricing.total)}</Typography>
             </TableCell>
           </TableRow>
         </TableBody>

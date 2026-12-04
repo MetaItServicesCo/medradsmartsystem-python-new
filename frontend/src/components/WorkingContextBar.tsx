@@ -50,10 +50,10 @@ const WorkingContextBar = () => {
         ? <SearchOffIcon sx={{ color: '#EA580C', fontSize: 22 }} />
         : <CheckCircleOutlineIcon sx={{ color: '#059669', fontSize: 22 }} />}
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography noWrap sx={{ color: '#1E1B4B', fontSize: { xs: 12, sm: 13 }, fontWeight: 900 }}>
+        <Typography noWrap sx={{ color: '#1E1B4B', fontSize: { xs: 12, sm: 13 }, fontWeight: 600 }}>
           {found ? 'Record located' : missing ? 'Record is not in the loaded list' : noticeActivity.label}
         </Typography>
-        <Typography sx={{ color: '#64748B', fontSize: { xs: 11, sm: 12 }, fontWeight: 650, lineHeight: 1.35 }}>
+        <Typography sx={{ color: '#64748B', fontSize: { xs: 11, sm: 12 }, fontWeight: 600, lineHeight: 1.35 }}>
           {missing
             ? 'It may be filtered, unavailable, or outside your permissions.'
             : opening
@@ -66,7 +66,7 @@ const WorkingContextBar = () => {
           size="small"
           startIcon={<MyLocationIcon />}
           onClick={() => showActivity(noticeActivity)}
-          sx={{ flexShrink: 0, minWidth: { xs: 40, sm: 'auto' }, px: { xs: 1, sm: 2 }, borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}
+          sx={{ flexShrink: 0, minWidth: { xs: 40, sm: 'auto' }, px: { xs: 1, sm: 2 }, borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
         >
           Show
         </Button>

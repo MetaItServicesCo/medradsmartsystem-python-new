@@ -37,6 +37,12 @@ import VisibilityIcon from '@mui/icons-material/Visibility'
 import VideoCallIcon from '@mui/icons-material/VideoCall'
 import WorkIcon from '@mui/icons-material/Work'
 import CheckIcon from '@mui/icons-material/Check'
+import PolicyOutlinedIcon from '@mui/icons-material/PolicyOutlined'
+import PublicOutlinedIcon from '@mui/icons-material/PublicOutlined'
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
+import { StatSummary } from '@/components/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import { toast } from 'react-toastify'
 
@@ -246,25 +252,12 @@ function SimpleDialog({ open, title, fields, initial, onClose, onSave }: {
   )
 }
 
-function KpiCard({ label, value, icon, gradient }: { label: string; value: any; icon: React.ReactNode; gradient: string }) {
-  return (
-    <Card sx={{ flex: 1, minWidth: 150 }}>
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Avatar sx={{ background: gradient, width: 48, height: 48 }}>{icon}</Avatar>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>{value ?? '—'}</Typography>
-          <Typography variant="caption" color="text.secondary">{label}</Typography>
-        </Box>
-      </CardContent>
-    </Card>
-  )
-}
 
 function Th({ children }: { children: React.ReactNode }) {
   return (
     <TableCell sx={{
       bgcolor: 'primary.main', color: 'white', fontWeight: 700,
-      fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em',
+      fontSize: '0.75rem', textTransform: 'none', letterSpacing: 0,
     }}>
       {children}
     </TableCell>
@@ -282,12 +275,12 @@ function DashboardSection() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Typography variant="h6" fontWeight={700}>HR Dashboard</Typography>
-      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-        <KpiCard label="Total Employees" value={d.total_employees} icon={<PeopleIcon />} gradient="linear-gradient(135deg,#7161D8,#9B8EF0)" />
-        <KpiCard label="Pending Leaves" value={d.pending_leave_requests} icon={<BeachAccessIcon />} gradient="linear-gradient(135deg,#F05D92,#F9A8C7)" />
-        <KpiCard label="Open Positions" value={d.open_job_openings} icon={<WorkIcon />} gradient="linear-gradient(135deg,#7161D8,#F05D92)" />
-        <KpiCard label="Upcoming Meetings" value={d.upcoming_meetings} icon={<VideoCallIcon />} gradient="linear-gradient(135deg,#5445B3,#7161D8)" />
-      </Box>
+      <StatSummary ariaLabel="HR at a glance" tiles={[
+        { label: 'Total Employees', value: d.total_employees ?? '—', color: '#98A2B3', icon: <PeopleIcon /> },
+        { label: 'Pending Leaves', value: d.pending_leave_requests ?? '—', color: '#98A2B3', icon: <BeachAccessIcon /> },
+        { label: 'Open Positions', value: d.open_job_openings ?? '—', color: '#98A2B3', icon: <WorkIcon /> },
+        { label: 'Upcoming Meetings', value: d.upcoming_meetings ?? '—', color: '#98A2B3', icon: <VideoCallIcon /> },
+      ]} />
       <Grid container spacing={2}>
         <Grid item xs={12} md={6}>
           <Card>
@@ -629,7 +622,7 @@ function EmployeesSection() {
                       <TableCell>{e.facility?.name ?? '—'}</TableCell>
                       <TableCell>
                         {wage
-                          ? <Chip size="small" icon={<AttachMoneyIcon />} label={wage} sx={{ bgcolor: 'rgba(113,97,216,0.1)', color: 'primary.main', fontWeight: 700 }} />
+                          ? <Chip size="small" icon={<AttachMoneyIcon />} label={wage} sx={{ bgcolor: 'rgba(101,80,189,0.1)', color: 'primary.main', fontWeight: 700 }} />
                           : <Typography variant="caption" color="error.main">Not set</Typography>}
                       </TableCell>
                       <TableCell>
@@ -737,7 +730,7 @@ function EmployeesSection() {
 
 const HOLIDAY_TYPE_META: Record<string, { color: string; label: string }> = {
   public:   { color: '#2e7d32', label: 'Public' },
-  company:  { color: '#7161D8', label: 'Company' },
+  company:  { color: '#6550BD', label: 'Company' },
   optional: { color: '#f57c00', label: 'Optional' },
 }
 
@@ -806,7 +799,7 @@ function HolidaysTab() {
 const PRIORITY_META: Record<string, { color: string; label: string; chipColor: 'error' | 'warning' | 'primary' | 'default' }> = {
   urgent: { color: '#c62828', label: 'Urgent',  chipColor: 'error'   },
   high:   { color: '#f57c00', label: 'High',    chipColor: 'warning' },
-  normal: { color: '#7161D8', label: 'Normal',  chipColor: 'primary' },
+  normal: { color: '#6550BD', label: 'Normal',  chipColor: 'primary' },
   low:    { color: '#9e9e9e', label: 'Low',     chipColor: 'default' },
 }
 
@@ -977,7 +970,7 @@ function AttendanceRecordsTab() {
           That is how a 422 on every page load passed for real attendance. */}
       {registerFailed && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: '#DC2626', bgcolor: '#FEF2F2' }}>
-          <Typography sx={{ fontWeight: 800, color: '#991B1B' }}>
+          <Typography sx={{ fontWeight: 600, color: '#991B1B' }}>
             Attendance could not be loaded, so this grid is not a record of anything.
           </Typography>
           <Typography variant="body2" sx={{ color: '#991B1B', mt: 0.5 }}>
@@ -998,7 +991,7 @@ function AttendanceRecordsTab() {
         <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', mb: 2 }}>
           <Typography color="text.secondary">
             Nobody is enrolled for face attendance yet, so there is nothing to show.
-            Enrol employees from the Smart Attendance screen.
+            Enrol employees from the Attendance screen.
           </Typography>
         </Paper>
       )}
@@ -1248,7 +1241,7 @@ function EmployeeAttendanceSheetTab() {
 
       {Boolean(userId) && registerFailed && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: '#DC2626', bgcolor: '#FEF2F2' }}>
-          <Typography sx={{ fontWeight: 800, color: '#991B1B' }}>
+          <Typography sx={{ fontWeight: 600, color: '#991B1B' }}>
             Attendance could not be loaded for this employee.
           </Typography>
           <Typography variant="body2" sx={{ color: '#991B1B', mt: 0.5 }}>
@@ -1285,7 +1278,7 @@ function EmployeeAttendanceSheetTab() {
                 <Card variant="outlined">
                   <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
                     <Typography variant="caption" color="text.secondary">{card.label}</Typography>
-                    <Typography variant="h6" fontWeight={800} sx={{ color: card.color }}>
+                    <Typography variant="h6" fontWeight={600} sx={{ color: card.color }}>
                       {card.value}
                     </Typography>
                   </CardContent>
@@ -1428,24 +1421,12 @@ function AttendancePoliciesTab() {
   return (
     <Box>
       {/* KPI Cards */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        {[
-          { label: 'Total Policies', value: list.length, icon: '🛡️' },
-          { label: 'Global Policy', value: globalPolicy?.name ?? 'Not set', icon: '🌐' },
-          { label: 'Avg Late Grace', value: `${avgGrace} min`, icon: '⏰' },
-          { label: 'Avg Overtime Rate', value: avgOT > 0 ? `$${avgOT.toFixed(2)}/hr` : '—', icon: '💵' },
-        ].map(k => (
-          <Card key={k.label} sx={{ flex: 1, minWidth: 160 }}>
-            <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Box>
-                <Typography variant="caption" color="text.secondary">{k.label}</Typography>
-                <Typography variant="h5" fontWeight={800}>{typeof k.value === 'number' ? <AnimatedNumber value={k.value} /> : k.value}</Typography>
-              </Box>
-              <Typography fontSize={28}>{k.icon}</Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
+      <StatSummary ariaLabel="Attendance policies" tiles={[
+        { label: 'Total Policies', value: <AnimatedNumber value={list.length} />, color: '#98A2B3', icon: <PolicyOutlinedIcon /> },
+        { label: 'Global Policy', value: globalPolicy?.name ?? 'Not set', color: '#98A2B3', icon: <PublicOutlinedIcon /> },
+        { label: 'Avg Late Grace', value: `${avgGrace} min`, color: '#98A2B3', icon: <ScheduleOutlinedIcon /> },
+        { label: 'Avg Overtime Rate', value: avgOT > 0 ? `$${avgOT.toFixed(2)}/hr` : '—', color: '#98A2B3', icon: <PaymentsOutlinedIcon /> },
+      ]} />
 
       {/* Add button */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
@@ -1455,15 +1436,15 @@ function AttendancePoliciesTab() {
       {/* Policy Cards Grid */}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: 2 }}>
         {list.map((p: any) => (
-          <Card key={p.id} sx={{ position: 'relative', borderLeft: `4px solid ${p.is_default ? '#F05D92' : p.is_active ? '#7161D8' : '#e0e0e0'}` }}>
+          <Card key={p.id} sx={{ position: 'relative', borderLeft: `4px solid ${p.is_default ? '#4E3D9E' : p.is_active ? '#8B7AD6' : '#e0e0e0'}` }}>
             <CardContent>
               {/* Header row */}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                 <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-                  <Avatar sx={{ bgcolor: 'rgba(113,97,216,0.12)', width: 44, height: 44 }}>
-                    <Typography fontSize={20}>🛡️</Typography>
+                  <Avatar sx={{ bgcolor: '#F2F0FA', color: '#6550BD', width: 40, height: 40, borderRadius: '10px' }}>
+                    <PolicyOutlinedIcon fontSize="small" />
                   </Avatar>
-                  <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.3 }}>{p.name}</Typography>
+                  <Typography variant="subtitle1" fontWeight={600} sx={{ lineHeight: 1.3 }}>{p.name}</Typography>
                 </Box>
                 {/* Action icons */}
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -1485,8 +1466,8 @@ function AttendancePoliciesTab() {
 
               {/* Shift info */}
               {p.shift_start_time && (
-                <Typography variant="caption" color="primary.main" sx={{ display: 'block', mb: 1, fontWeight: 700 }}>
-                  🕐 {p.shift_start_time} – {p.shift_end_time} ({p.timezone})
+                <Typography variant="caption" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1, fontWeight: 600, color: '#475467' }}>
+                  <ScheduleOutlinedIcon sx={{ fontSize: 16, color: '#667085' }} /> {p.shift_start_time} – {p.shift_end_time} ({p.timezone})
                 </Typography>
               )}
 
@@ -1494,14 +1475,14 @@ function AttendancePoliciesTab() {
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1, mb: 1 }}>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography fontSize={14}>⏰</Typography>
+                    <ScheduleOutlinedIcon sx={{ fontSize: 16, color: '#667085' }} />
                     <Typography variant="body2" fontWeight={700}>{p.late_arrival_grace_minutes ?? p.grace_period_minutes ?? 0} minutes</Typography>
                   </Box>
                   <Typography variant="caption" color="text.secondary">Late Arrival Grace</Typography>
                 </Box>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography fontSize={14} color="success.main">💵</Typography>
+                    <PaymentsOutlinedIcon sx={{ fontSize: 16, color: '#667085' }} />
                     <Typography variant="body2" fontWeight={700}>
                       {p.overtime_rate_per_hour ? `$${Number(p.overtime_rate_per_hour).toFixed(2)}/hr` : '—'}
                     </Typography>
@@ -1510,14 +1491,14 @@ function AttendancePoliciesTab() {
                 </Box>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography fontSize={14} color="info.main">⏱</Typography>
+                    <TimerIcon sx={{ fontSize: 16, color: '#667085' }} />
                     <Typography variant="body2" fontWeight={700}>{p.early_departure_grace_minutes ?? 0} minutes</Typography>
                   </Box>
                   <Typography variant="caption" color="text.secondary">Early Departure Grace</Typography>
                 </Box>
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography fontSize={14} color="error.main">⚠️</Typography>
+                    <ReportProblemOutlinedIcon sx={{ fontSize: 16, color: '#667085' }} />
                     <Typography variant="body2" fontWeight={700}>{p.consecutive_late_limit ?? 3} days → {p.late_strike_action === 'full_day' ? '1 day deducted' : p.late_strike_action === 'half_day' ? 'half day deducted' : 'flagged'}</Typography>
                   </Box>
                   <Typography variant="caption" color="text.secondary">Consecutive Late Rule</Typography>
@@ -1631,8 +1612,8 @@ function PolicyAssignmentsTab() {
   return (
     <Box>
       {globalPolicy && (
-        <Box sx={{ mb: 2, p: 1.5, borderRadius: 1, bgcolor: 'rgba(113,97,216,0.07)', border: '1px solid', borderColor: 'primary.light', display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography fontSize={18}>🌐</Typography>
+        <Box sx={{ mb: 2, p: 1.5, borderRadius: 1, bgcolor: 'rgba(101,80,189,0.07)', border: '1px solid', borderColor: 'primary.light', display: 'flex', alignItems: 'center', gap: 1 }}>
+          <PublicOutlinedIcon sx={{ fontSize: 18, color: '#6550BD' }} />
           <Typography variant="body2">
             Global default: <strong>{globalPolicy.name}</strong> — applies to all employees without a specific assignment.
           </Typography>
@@ -1655,7 +1636,7 @@ function PolicyAssignmentsTab() {
                 <TableRow key={emp.id} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Avatar src={emp.avatar_url} sx={{ width: 28, height: 28, fontSize: 11, background: 'linear-gradient(135deg,#7161D8,#F05D92)' }}>
+                      <Avatar src={emp.avatar_url} sx={{ width: 28, height: 28, fontSize: 11, background: '#6550BD' }}>
                         {(emp.full_name ?? emp.email)?.[0]?.toUpperCase()}
                       </Avatar>
                       <Typography variant="body2">{emp.full_name ?? emp.email}</Typography>
@@ -1867,16 +1848,16 @@ function LeaveRequestsTab() {
                     {r.status === 'pending' && (
                       <>
                         <Tooltip title="Approve">
-                          <Button size="small" variant="contained" color="success" sx={{ mr: 0.5, fontSize: 11, minWidth: 'auto', px: 1 }}
+                          <IconButton aria-label="Approve" color="success" sx={{ mr: 0.5 }}
                             onClick={() => openReview(r, 'approved')}>
-                            ✓
-                          </Button>
+                            <CheckIcon fontSize="small" />
+                          </IconButton>
                         </Tooltip>
                         <Tooltip title="Reject">
-                          <Button size="small" variant="contained" color="error" sx={{ fontSize: 11, minWidth: 'auto', px: 1 }}
+                          <IconButton aria-label="Reject" color="error"
                             onClick={() => openReview(r, 'rejected')}>
-                            ✕
-                          </Button>
+                            <CloseIcon fontSize="small" />
+                          </IconButton>
                         </Tooltip>
                       </>
                     )}
@@ -1929,13 +1910,13 @@ function LeaveTypesTab() {
   const qc = useQueryClient()
   const { data: types = [] } = useQuery({ queryKey: ['hr-leave-types'], queryFn: fetchLeaveTypes })
   const [dlg, setDlg] = useState<{ open: boolean; item?: any }>({ open: false })
-  const [form, setForm] = useState<any>({ name: '', max_days_per_year: 0, is_paid: true, color: '#7161D8', description: '', carry_forward_days: 0, is_active: true })
+  const [form, setForm] = useState<any>({ name: '', max_days_per_year: 0, is_paid: true, color: '#6550BD', description: '', carry_forward_days: 0, is_active: true })
 
   const list: any[] = Array.isArray(types) ? types : (types as any).items ?? []
   const activeCount = list.filter((t: any) => t.is_active !== false).length
   const paidCount   = list.filter((t: any) => t.is_paid).length
 
-  const openAdd  = () => { setForm({ name: '', max_days_per_year: 0, is_paid: true, color: '#7161D8', description: '', carry_forward_days: 0, is_active: true }); setDlg({ open: true }) }
+  const openAdd  = () => { setForm({ name: '', max_days_per_year: 0, is_paid: true, color: '#6550BD', description: '', carry_forward_days: 0, is_active: true }); setDlg({ open: true }) }
   const openEdit = (t: any) => { setForm({ ...t }); setDlg({ open: true, item: t }) }
   const set = (k: string, v: any) => setForm((p: any) => ({ ...p, [k]: v }))
 
@@ -1948,24 +1929,12 @@ function LeaveTypesTab() {
   return (
     <Box>
       {/* KPI Cards */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        {[
-          { label: 'Total Leave Types', value: list.length, icon: '🏖️' },
-          { label: 'Active Types',      value: activeCount,  icon: '✅' },
-          { label: 'Paid Leave Types',  value: paidCount,    icon: '💵' },
-          { label: 'Unpaid Types',      value: list.length - paidCount, icon: '🔄' },
-        ].map(k => (
-          <Card key={k.label} sx={{ flex: 1, minWidth: 150 }}>
-            <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Box>
-                <Typography variant="caption" color="text.secondary">{k.label}</Typography>
-                <Typography variant="h5" fontWeight={800}>{typeof k.value === 'number' ? <AnimatedNumber value={k.value} /> : k.value}</Typography>
-              </Box>
-              <Typography fontSize={28}>{k.icon}</Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
+      <StatSummary ariaLabel="Leave types" tiles={[
+        { label: 'Total Leave Types', value: <AnimatedNumber value={list.length} />, color: '#98A2B3' },
+        { label: 'Active Types', value: <AnimatedNumber value={activeCount} />, color: '#12B76A' },
+        { label: 'Paid Leave Types', value: <AnimatedNumber value={paidCount} />, color: '#98A2B3' },
+        { label: 'Unpaid Types', value: <AnimatedNumber value={list.length - paidCount} />, color: '#98A2B3' },
+      ]} />
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
         <Button startIcon={<AddIcon />} variant="contained" onClick={openAdd}>Add Leave Type</Button>
@@ -1978,14 +1947,14 @@ function LeaveTypesTab() {
             No leave types yet. Add one to let employees apply for leave.
           </Typography>
         ) : list.map((t: any) => (
-          <Card key={t.id} sx={{ position: 'relative', borderLeft: `4px solid ${t.color ?? '#7161D8'}`, opacity: t.is_active === false ? 0.6 : 1 }}>
+          <Card key={t.id} sx={{ position: 'relative', borderLeft: `4px solid ${t.color ?? '#6550BD'}`, opacity: t.is_active === false ? 0.6 : 1 }}>
             <CardContent>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                 <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                  <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: `${t.color ?? '#7161D8'}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: t.color ?? '#7161D8' }} />
+                  <Box sx={{ width: 40, height: 40, borderRadius: 2, bgcolor: `${t.color ?? '#6550BD'}22`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Box sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: t.color ?? '#6550BD' }} />
                   </Box>
-                  <Typography variant="subtitle1" fontWeight={800}>{t.name}</Typography>
+                  <Typography variant="subtitle1" fontWeight={600}>{t.name}</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 0.5 }}>
                   <Tooltip title="Edit"><IconButton size="small" sx={{ color: 'warning.main' }} onClick={() => openEdit(t)}><EditIcon fontSize="small" /></IconButton></Tooltip>
@@ -2034,8 +2003,8 @@ function LeaveTypesTab() {
             </Select>
           </FormControl>
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-            <TextField label="Color" size="small" type="color" value={form.color ?? '#7161D8'} onChange={e => set('color', e.target.value)} sx={{ width: 90 }} inputProps={{ style: { padding: 4, height: 32 } }} />
-            <Box sx={{ width: 32, height: 32, borderRadius: 1, bgcolor: form.color ?? '#7161D8' }} />
+            <TextField label="Color" size="small" type="color" value={form.color ?? '#6550BD'} onChange={e => set('color', e.target.value)} sx={{ width: 90 }} inputProps={{ style: { padding: 4, height: 32 } }} />
+            <Box sx={{ width: 32, height: 32, borderRadius: 1, bgcolor: form.color ?? '#6550BD' }} />
             <Typography variant="caption" color="text.secondary">Colour shown on leave requests</Typography>
           </Box>
           <FormControl size="small" fullWidth>
@@ -2131,21 +2100,12 @@ function EmployeeSubmissionsTab() {
   return (
     <Box>
       {/* KPIs */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-        {[
-          { label: 'Pending Review',       value: pendingCnt,               color: '#f59e0b' },
-          { label: 'Approved',             value: approvedCnt,              color: '#22c55e' },
-          { label: 'Total Approved Hours', value: `${totalHours.toFixed(1)}h`, color: '#7161D8' },
-          { label: 'Total Entries',        value: allList.length,           color: '#6b7280' },
-        ].map(k => (
-          <Card key={k.label} sx={{ flex: 1, minWidth: 140 }}>
-            <CardContent sx={{ py: '12px !important' }}>
-              <Typography variant="caption" color="text.secondary">{k.label}</Typography>
-              <Typography variant="h5" fontWeight={800} sx={{ color: k.color }}>{typeof k.value === 'number' ? <AnimatedNumber value={k.value} /> : k.value}</Typography>
-            </CardContent>
-          </Card>
-        ))}
-      </Box>
+      <StatSummary ariaLabel="Timesheets" tiles={[
+        { label: 'Pending Review', value: <AnimatedNumber value={pendingCnt} />, color: '#F79009' },
+        { label: 'Approved', value: <AnimatedNumber value={approvedCnt} />, color: '#12B76A' },
+        { label: 'Total Approved Hours', value: `${totalHours.toFixed(1)}h`, color: '#98A2B3' },
+        { label: 'Total Entries', value: <AnimatedNumber value={allList.length} />, color: '#98A2B3' },
+      ]} />
 
       {/* Status filter chips + download */}
       <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -2184,7 +2144,7 @@ function EmployeeSubmissionsTab() {
                   <TableRow key={ts.id} hover sx={ts.status === 'submitted' ? { bgcolor: 'rgba(245,158,11,0.04)' } : undefined}>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: 'linear-gradient(135deg,#7161D8,#F05D92)' }}>
+                        <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: '#6550BD' }}>
                           {(ts.user?.full_name ?? ts.user?.email ?? '?')[0]?.toUpperCase()}
                         </Avatar>
                         <Typography variant="body2">{ts.user?.full_name ?? ts.user?.email ?? ts.user_id}</Typography>
@@ -2230,16 +2190,16 @@ function EmployeeSubmissionsTab() {
                       {ts.status === 'submitted' && (
                         <Box sx={{ display: 'flex', gap: 0.5 }}>
                           <Tooltip title="Approve">
-                            <Button size="small" variant="contained" color="success" sx={{ fontSize: 11, minWidth: 'auto', px: 1.5 }}
+                            <IconButton aria-label="Approve" color="success"
                               onClick={() => { setNotes(''); setReviewDlg({ open: true, item: ts, action: 'approve' }) }}>
-                              ✓
-                            </Button>
+                              <CheckIcon fontSize="small" />
+                            </IconButton>
                           </Tooltip>
                           <Tooltip title="Reject">
-                            <Button size="small" variant="contained" color="error" sx={{ fontSize: 11, minWidth: 'auto', px: 1.5 }}
+                            <IconButton aria-label="Reject" color="error"
                               onClick={() => { setNotes(''); setReviewDlg({ open: true, item: ts, action: 'reject' }) }}>
-                              ✕
-                            </Button>
+                              <CloseIcon fontSize="small" />
+                            </IconButton>
                           </Tooltip>
                         </Box>
                       )}
@@ -2396,12 +2356,12 @@ function AttendanceTimesheetsTab() {
         {/* Summary chips */}
         {list.length > 0 && (
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Chip size="small" label={`✓ ${fullDays} Full`} color="success" />
-            <Chip size="small" label={`½ ${halfDays} Half`} color="warning" />
-            <Chip size="small" label={`←| ${earlyLeaves} Early`} color="info" />
-            <Chip size="small" label={`✗ ${absences} Absent`} color="error" />
+            <Chip size="small" label={`${fullDays} full`} color="success" />
+            <Chip size="small" label={`${halfDays} half`} color="warning" />
+            <Chip size="small" label={`${earlyLeaves} early`} color="info" />
+            <Chip size="small" label={`${absences} absent`} color="error" />
             <Chip size="small" label={`${totalHours.toFixed(1)}h total`} sx={{ bgcolor: 'primary.main', color: 'white' }} />
-            <Chip size="small" label={`$${totalWage.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} earned`} sx={{ bgcolor: 'secondary.main', color: 'white' }} />
+            <Chip size="small" label={`$${totalWage.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} earned`} sx={{ bgcolor: '#ECFDF3', color: '#067647' }} />
             {(awaiting > 0 || onlyAwaiting) && (
               <Chip
                 size="small"
@@ -2433,7 +2393,7 @@ function AttendanceTimesheetsTab() {
                       <TableCell>{rowNumber}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: 'linear-gradient(135deg,#7161D8,#F05D92)' }}>
+                          <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: '#6550BD' }}>
                             {(ts.user?.full_name ?? ts.user?.email ?? '?')[0]?.toUpperCase()}
                           </Avatar>
                           <Typography variant="body2">{ts.user?.full_name ?? ts.user?.email ?? ts.user_id}</Typography>
@@ -2857,7 +2817,7 @@ function PayrollSection() {
                   <TableRow key={p.id} hover>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: 'linear-gradient(135deg,#7161D8,#F05D92)' }}>
+                        <Avatar sx={{ width: 26, height: 26, fontSize: 11, background: '#6550BD' }}>
                           {(p.user?.full_name ?? p.user?.email ?? '?')[0]?.toUpperCase()}
                         </Avatar>
                         <Typography variant="body2">{p.user?.full_name ?? p.user?.email}</Typography>
@@ -2877,7 +2837,7 @@ function PayrollSection() {
                           </Tooltip>
                         : <Typography variant="caption" color="text.disabled">—</Typography>}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 800, color: 'success.main' }}>
+                    <TableCell sx={{ fontWeight: 600, color: 'success.main' }}>
                       {Number(p.net_pay ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell />
@@ -2887,13 +2847,13 @@ function PayrollSection() {
                   const totalDed = (slipRun.payslips ?? []).reduce((s: number, p: any) => s + Number(p.deductions ?? 0), 0)
                   const totalHrs = (slipRun.payslips ?? []).reduce((s: number, p: any) => s + Number(p.work_hours ?? 0), 0)
                   return (
-                    <TableRow sx={{ bgcolor: 'rgba(113,97,216,0.07)' }}>
-                      <TableCell><Typography fontWeight={800}>Total</Typography></TableCell>
+                    <TableRow sx={{ bgcolor: 'rgba(101,80,189,0.07)' }}>
+                      <TableCell><Typography fontWeight={600}>Total</Typography></TableCell>
                       <TableCell><Typography fontWeight={700}>{totalHrs.toFixed(1)}h</Typography></TableCell>
                       <TableCell><Typography fontWeight={700}>{Number(slipRun.total_gross ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</Typography></TableCell>
                       <TableCell><Typography fontWeight={700} color="error.main">{totalDed > 0 ? `−${totalDed.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</Typography></TableCell>
                       <TableCell><Typography fontWeight={700} color="warning.main">{Number(slipRun.total_tax ?? 0) > 0 ? `−${Number(slipRun.total_tax).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</Typography></TableCell>
-                      <TableCell><Typography fontWeight={800} color="success.main">{Number(slipRun.total_net ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</Typography></TableCell>
+                      <TableCell><Typography fontWeight={600} color="success.main">{Number(slipRun.total_net ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</Typography></TableCell>
                       <TableCell />
                     </TableRow>
                   )
@@ -3048,7 +3008,7 @@ function DocumentsSection() {
   const sColor = (s: string) => s === 'active' ? 'success' : s === 'expired' || s === 'terminated' ? 'error' : 'default'
 
   const KPI_CARDS = [
-    { label: 'Total Documents', value: kpi.total, color: '#7161D8', icon: <ArticleIcon sx={{ fontSize: 28, color: '#7161D8' }} /> },
+    { label: 'Total Documents', value: kpi.total, color: '#6550BD', icon: <ArticleIcon sx={{ fontSize: 28, color: '#6550BD' }} /> },
     { label: 'Published', value: kpi.published, color: '#2e7d32', icon: <CheckIcon sx={{ fontSize: 28, color: '#2e7d32' }} /> },
     { label: 'Expiring Soon', value: kpi.expiring_soon, color: '#f57c00', icon: <TimerIcon sx={{ fontSize: 28, color: '#f57c00' }} /> },
     { label: 'Needs Acknowledgment', value: kpi.needs_acknowledgment, color: '#0288d1', icon: <AssignmentIcon sx={{ fontSize: 28, color: '#0288d1' }} /> },
@@ -3064,23 +3024,9 @@ function DocumentsSection() {
       {tab === 0 && (
         <Box>
           {/* KPI Cards */}
-          <Grid container spacing={2} sx={{ mb: 3 }}>
-            {KPI_CARDS.map(k => (
-              <Grid item xs={6} sm={3} key={k.label}>
-                <Card variant="outlined" sx={{ borderRadius: 2, borderLeft: `4px solid ${k.color}` }}>
-                  <CardContent sx={{ py: '12px !important', px: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Box>
-                        <Typography variant="h4" fontWeight={700} sx={{ color: k.color, lineHeight: 1.2 }}>{typeof k.value === 'number' ? <AnimatedNumber value={k.value} /> : k.value}</Typography>
-                        <Typography variant="caption" color="text.secondary">{k.label}</Typography>
-                      </Box>
-                      {k.icon}
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+          <StatSummary ariaLabel="HR documents" tiles={KPI_CARDS.map(k => ({
+            label: k.label, color: k.color, value: typeof k.value === 'number' ? <AnimatedNumber value={k.value} /> : k.value,
+          }))} />
 
           {/* Toolbar */}
           <Box sx={{ display: 'flex', gap: 1.5, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -3114,7 +3060,7 @@ function DocumentsSection() {
           ) : (
             <Grid container spacing={2}>
               {docs.map((d: any) => {
-                const catColor = d.category?.color ?? '#7161D8'
+                const catColor = d.category?.color ?? '#6550BD'
                 const statusMeta = DOC_STATUS_META[d.status] ?? DOC_STATUS_META.draft
                 const isExpired = d.expires_at && new Date(d.expires_at) < new Date()
                 return (
@@ -3377,7 +3323,7 @@ function DocumentsSection() {
               {cats.map((c: any) => (
                 <Box key={c.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.5 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: c.color ?? '#7161D8' }} />
+                    <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: c.color ?? '#6550BD' }} />
                     <Typography variant="body2">{c.name}</Typography>
                   </Box>
                   <CrudDeleteBtn onDelete={() => catDel.mutate(c.id)} />
@@ -3452,7 +3398,7 @@ export default function HR() {
               '& svg': { fontSize: 20, color: active === n.key ? 'white' : 'text.secondary' },
             }}>
               {n.icon}
-              <Typography variant="body2">{n.label}</Typography>
+              <Typography variant="body2" color="inherit">{n.label}</Typography>
             </Box>
           ))}
         </Box>

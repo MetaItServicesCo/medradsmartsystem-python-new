@@ -34,7 +34,7 @@ const fmtDateTime = (iso?: string | null) => (iso
 const ACTION_META: Record<string, { label: string; icon: JSX.Element; color: string; bg: string }> = {
   created: { label: 'Created', icon: <AddCircleOutlineIcon fontSize="small" />, color: '#15803D', bg: '#DCFCE7' },
   updated: { label: 'Updated', icon: <EditNoteIcon fontSize="small" />, color: '#1D4ED8', bg: '#DBEAFE' },
-  sent: { label: 'Sent', icon: <SendIcon fontSize="small" />, color: '#6D28D9', bg: '#EDE9FE' },
+  sent: { label: 'Sent', icon: <SendIcon fontSize="small" />, color: '#4E3D9E', bg: '#F2F0FA' },
   revision_created: { label: 'Revision created', icon: <AutorenewIcon fontSize="small" />, color: '#B45309', bg: '#FEF3C7' },
   changes_requested: { label: 'Changes requested', icon: <RateReviewOutlinedIcon fontSize="small" />, color: '#C2410C', bg: '#FFEDD5' },
   declined: { label: 'Declined', icon: <DoNotDisturbOnOutlinedIcon fontSize="small" />, color: '#B91C1C', bg: '#FEE2E2' },
@@ -65,7 +65,7 @@ const PreviousVersionSnapshot = ({ snapshot }: { snapshot: any }) => {
   const pricing = snapshot?.pricing || {}
   return (
     <Box sx={{ mt: 1.2, p: 1.6, borderRadius: '12px', bgcolor: '#FFFDF7', border: '1px solid #FDE68A' }}>
-      <Typography sx={{ fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 0.5, color: '#B45309', mb: 1 }}>
+      <Typography sx={{ fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0, color: '#B45309', mb: 1 }}>
         Revision {snapshot?.revision ?? '—'} snapshot
       </Typography>
       {lines.length > 0 && (
@@ -73,11 +73,11 @@ const PreviousVersionSnapshot = ({ snapshot }: { snapshot: any }) => {
           <Table size="small" sx={{ minWidth: 520, '& td, & th': { borderColor: '#FDE68A', py: 0.7 } }}>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#92400E' }}>Item</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: 11, color: '#92400E' }}>Description</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#92400E' }}>Qty</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#92400E' }}>Unit</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: 11, color: '#92400E' }}>Total</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: 11, color: '#92400E' }}>Item</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: 11, color: '#92400E' }}>Description</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, fontSize: 11, color: '#92400E' }}>Qty</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, fontSize: 11, color: '#92400E' }}>Unit</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, fontSize: 11, color: '#92400E' }}>Total</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -89,7 +89,7 @@ const PreviousVersionSnapshot = ({ snapshot }: { snapshot: any }) => {
                   <TableCell sx={{ fontSize: 12.5, color: '#475569' }}>{line.description || '—'}</TableCell>
                   <TableCell align="right" sx={{ fontSize: 12.5 }}>{line.quantity}</TableCell>
                   <TableCell align="right" sx={{ fontSize: 12.5 }}>{money(line.unit_price)}</TableCell>
-                  <TableCell align="right" sx={{ fontSize: 12.5, fontWeight: 800 }}>{money(line.total)}</TableCell>
+                  <TableCell align="right" sx={{ fontSize: 12.5, fontWeight: 600 }}>{money(line.total)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -102,7 +102,7 @@ const PreviousVersionSnapshot = ({ snapshot }: { snapshot: any }) => {
         {Number(pricing.discount_amount || 0) > 0 && (
           <Chip size="small" variant="outlined" label={`Discount ${money(pricing.discount_amount)}`} sx={{ fontWeight: 700 }} />
         )}
-        <Chip size="small" label={`Total ${money(pricing.total_amount)}`} sx={{ fontWeight: 900, bgcolor: '#FEF3C7', color: '#92400E' }} />
+        <Chip size="small" label={`Total ${money(pricing.total_amount)}`} sx={{ fontWeight: 600, bgcolor: '#FEF3C7', color: '#92400E' }} />
       </Box>
     </Box>
   )
@@ -174,12 +174,12 @@ const QuotationHistoryTimeline = ({ history }: QuotationHistoryTimelineProps) =>
             </Box>
             <Box sx={{ flex: 1, minWidth: 0, pt: 0.2 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: 14 }}>{meta.label}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14 }}>{meta.label}</Typography>
                 {revision != null && (
-                  <Chip size="small" label={`Rev ${revision}`} sx={{ height: 20, fontWeight: 800, bgcolor: '#EDE9FE', color: '#6D28D9' }} />
+                  <Chip size="small" label={`Rev ${revision}`} sx={{ height: 20, fontWeight: 600, bgcolor: '#F2F0FA', color: '#4E3D9E' }} />
                 )}
                 {entry.action === 'revision_created' && entry.details?.previous_links_invalidated && (
-                  <Chip size="small" variant="outlined" color="warning" label="Old link invalidated" sx={{ height: 20, fontWeight: 800 }} />
+                  <Chip size="small" variant="outlined" color="warning" label="Old link invalidated" sx={{ height: 20, fontWeight: 600 }} />
                 )}
               </Box>
               <Typography sx={{ color: '#475569', fontSize: 13, mt: 0.2 }}>{entrySummary(entry)}</Typography>
@@ -210,7 +210,7 @@ const QuotationHistoryTimeline = ({ history }: QuotationHistoryTimelineProps) =>
                     tabIndex={0}
                     onClick={() => setExpanded(isOpen ? null : index)}
                     onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') setExpanded(isOpen ? null : index) }}
-                    sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.3, mt: 0.6, cursor: 'pointer', color: '#7C3AED', fontWeight: 800, fontSize: 12.5, userSelect: 'none' }}
+                    sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.3, mt: 0.6, cursor: 'pointer', color: '#6550BD', fontWeight: 600, fontSize: 12.5, userSelect: 'none' }}
                   >
                     {isOpen ? 'Hide previous version' : 'View previous version'}
                     <ExpandMoreIcon fontSize="small" sx={{ transition: 'transform 0.2s', transform: isOpen ? 'rotate(180deg)' : 'none' }} />

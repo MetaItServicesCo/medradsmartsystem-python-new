@@ -4,9 +4,9 @@ import Fade from '@mui/material/Fade'
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#7161D8',
-      light: '#9B8EF0',
-      dark: '#5445B3',
+      main: '#6550BD',
+      light: '#8B7AD6',
+      dark: '#4E3D9E',
       contrastText: '#ffffff',
     },
     secondary: {
@@ -31,30 +31,30 @@ const theme = createTheme({
   typography: {
     fontFamily: '"Manrope", "Inter", "Segoe UI", sans-serif',
     fontWeightRegular: 400,
-    fontWeightMedium: 600,
-    fontWeightBold: 800,
-    h1: { fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.035em', '@media (max-width:600px)': { fontSize: '2.2rem', lineHeight: 1.08 } },
-    h2: { fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.03em', '@media (max-width:600px)': { fontSize: '1.9rem', lineHeight: 1.12 } },
-    h3: { fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.025em', '@media (max-width:600px)': { fontSize: '1.65rem', lineHeight: 1.15 } },
-    h4: { fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.02em', '@media (max-width:600px)': { fontSize: '1.4rem', lineHeight: 1.2 } },
-    h5: { fontWeight: 800, color: '#1E1B4B', letterSpacing: '-0.015em', '@media (max-width:600px)': { fontSize: '1.2rem', lineHeight: 1.25 } },
-    h6: { fontWeight: 700, color: '#1E1B4B', letterSpacing: '-0.01em', '@media (max-width:600px)': { fontSize: '1.05rem', lineHeight: 1.3 } },
-    subtitle1: { color: '#6B7280', fontWeight: 600 },
-    subtitle2: { color: '#6B7280', fontWeight: 600 },
+    fontWeightMedium: 500,
+    fontWeightBold: 600,
+    h1: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.035em', '@media (max-width:600px)': { fontSize: '2.2rem', lineHeight: 1.08 } },
+    h2: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.03em', '@media (max-width:600px)': { fontSize: '1.9rem', lineHeight: 1.12 } },
+    h3: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.025em', '@media (max-width:600px)': { fontSize: '1.65rem', lineHeight: 1.15 } },
+    h4: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.02em', '@media (max-width:600px)': { fontSize: '1.4rem', lineHeight: 1.2 } },
+    h5: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.015em', '@media (max-width:600px)': { fontSize: '1.2rem', lineHeight: 1.25 } },
+    h6: { fontWeight: 600, color: '#1E1B4B', letterSpacing: '-0.01em', '@media (max-width:600px)': { fontSize: '1.05rem', lineHeight: 1.3 } },
+    subtitle1: { color: '#6B7280', fontWeight: 500 },
+    subtitle2: { color: '#6B7280', fontWeight: 500 },
     body1: { color: '#374151' },
     body2: { color: '#6B7280' },
-    button: { textTransform: 'none', fontWeight: 700, letterSpacing: '-0.01em' },
+    button: { textTransform: 'none', fontWeight: 600, letterSpacing: 0 },
   },
   shape: {
     borderRadius: 18,
   },
   shadows: [
     'none',
-    '0 1px 3px rgba(124,58,237,0.06)',
-    '0 4px 12px rgba(124,58,237,0.08)',
-    '0 8px 24px rgba(124,58,237,0.10)',
-    '0 12px 40px rgba(124,58,237,0.12)',
-    '0 16px 48px rgba(124,58,237,0.14)',
+    '0 1px 2px rgba(16,24,40,0.05)',
+    '0 2px 6px rgba(16,24,40,0.06)',
+    '0 4px 12px rgba(16,24,40,0.07)',
+    '0 8px 20px rgba(16,24,40,0.08)',
+    '0 12px 28px rgba(16,24,40,0.10)',
     ...Array(19).fill('none'),
   ] as any,
   components: {
@@ -68,11 +68,11 @@ const theme = createTheme({
           textRendering: 'optimizeLegibility',
         },
         '::selection': {
-          backgroundColor: 'rgba(113,97,216,0.18)',
+          backgroundColor: 'rgba(101,80,189,0.18)',
           color: '#1E1B4B',
         },
         ':focus-visible': {
-          outline: '3px solid rgba(113,97,216,0.32)',
+          outline: '3px solid rgba(101,80,189,0.35)',
           outlineOffset: 2,
         },
       },
@@ -83,46 +83,39 @@ const theme = createTheme({
       },
       styleOverrides: {
         root: {
-          borderRadius: 14,
+          borderRadius: 10,
           textTransform: 'none',
-          fontWeight: 700,
-          padding: '10px 24px',
+          fontWeight: 600,
+          padding: '10px 20px',
           fontSize: '0.875rem',
-          transition: 'background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease',
+          transition: 'background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease',
           minHeight: 42,
           '@media (max-width:600px)': {
             minHeight: 40,
             padding: '9px 14px',
             fontSize: '0.8125rem',
           },
-          '&:hover': {
-            boxShadow: '0 14px 28px rgba(113,97,216,0.18)',
-            transform: 'translateY(-1px)',
-          },
+          // A press, not a lift: the button answers the click without moving on hover.
           '&:active': {
-            transform: 'translateY(0)',
+            transform: 'scale(0.98)',
           },
         },
         contained: {
-          background: 'linear-gradient(135deg, #7161D8 0%, #F05D92 100%)',
-          boxShadow: '0 10px 24px rgba(113,97,216,0.22)',
-          '&:hover': {
-            background: 'linear-gradient(135deg, #6151C7 0%, #E14A83 100%)',
-          },
+          boxShadow: 'none',
+          '&:hover': { boxShadow: 'none' },
         },
         outlined: {
-          borderWidth: '1.5px',
-          borderColor: 'rgba(124,58,237,0.4)',
+          borderWidth: '1px',
+          borderColor: 'rgba(101,80,189,0.4)',
           backgroundColor: '#fff',
-          '&:hover': { 
-            borderWidth: '1.5px',
-            backgroundColor: 'rgba(124,58,237,0.04)' 
+          '&:hover': {
+            borderWidth: '1px',
+            backgroundColor: 'rgba(101,80,189,0.05)',
           },
         },
         text: {
           '&:hover': {
-            backgroundColor: 'rgba(113,97,216,0.07)',
-            boxShadow: 'none',
+            backgroundColor: 'rgba(101,80,189,0.07)',
           },
         },
       },
@@ -130,9 +123,9 @@ const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 24,
-          boxShadow: '0 18px 45px rgba(49,46,129,0.08)',
-          border: '1px solid #EEF0F6',
+          borderRadius: 16,
+          boxShadow: 'none',
+          border: '1px solid #EAECF0',
           backgroundImage: 'none',
           minWidth: 0,
           '@media (max-width:600px)': {
@@ -144,13 +137,10 @@ const theme = createTheme({
     MuiIconButton: {
       styleOverrides: {
         root: {
-          borderRadius: 14,
-          transition: 'background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease',
-          '&:hover': {
-            transform: 'translateY(-1px)',
-          },
+          borderRadius: 10,
+          transition: 'background-color 0.16s ease, transform 0.12s ease',
           '&:active': {
-            transform: 'translateY(0)',
+            transform: 'scale(0.96)',
           },
         },
       },
@@ -162,18 +152,15 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           '& .MuiOutlinedInput-root': {
-            borderRadius: 12,
+            borderRadius: 10,
             backgroundColor: '#fff',
-            transition: 'box-shadow 0.2s ease, border-color 0.2s ease',
+            transition: 'border-color 0.16s ease',
             '&:hover .MuiOutlinedInput-notchedOutline': {
-              borderColor: '#7161D8',
+              borderColor: '#98A2B3',
             },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-              borderColor: '#7161D8',
+              borderColor: '#6550BD',
               borderWidth: '2px',
-            },
-            '&.Mui-focused': {
-              boxShadow: '0 12px 28px rgba(113,97,216,0.12)',
             },
           },
         },
@@ -183,9 +170,9 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           color: '#64748B',
-          fontWeight: 600,
+          fontWeight: 500,
           '&.Mui-focused': {
-            color: '#7161D8',
+            color: '#4E3D9E',
           },
         },
       },
@@ -200,9 +187,9 @@ const theme = createTheme({
     MuiMenu: {
       styleOverrides: {
         paper: {
-          borderRadius: 16,
-          border: '1px solid #E5E7EB',
-          boxShadow: '0 20px 50px rgba(15,23,42,0.16)',
+          borderRadius: 12,
+          border: '1px solid #EAECF0',
+          boxShadow: '0 12px 28px rgba(16,24,40,0.12)',
           padding: 6,
           maxWidth: 'calc(100vw - 16px)',
         },
@@ -211,16 +198,16 @@ const theme = createTheme({
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
-          margin: '3px 6px',
+          borderRadius: 8,
+          margin: '2px 4px',
           minHeight: 40,
-          fontWeight: 600,
+          fontWeight: 500,
           '&.Mui-selected': {
-            backgroundColor: 'rgba(113,97,216,0.10)',
-            color: '#5445B3',
+            backgroundColor: 'rgba(101,80,189,0.10)',
+            color: '#4E3D9E',
           },
           '&.Mui-selected:hover': {
-            backgroundColor: 'rgba(113,97,216,0.16)',
+            backgroundColor: 'rgba(101,80,189,0.16)',
           },
         },
       },
@@ -238,9 +225,9 @@ const theme = createTheme({
           WebkitOverflowScrolling: 'touch',
         },
         indicator: {
-          height: 3,
-          borderRadius: '99px 99px 0 0',
-          background: 'linear-gradient(135deg, #7161D8 0%, #F05D92 100%)',
+          height: 2,
+          borderRadius: '2px 2px 0 0',
+          backgroundColor: '#6550BD',
         },
       },
     },
@@ -249,8 +236,8 @@ const theme = createTheme({
         root: {
           minHeight: 58,
           textTransform: 'none',
-          fontWeight: 700,
-          color: '#64748B',
+          fontWeight: 500,
+          color: '#667085',
           '@media (max-width:600px)': {
             minHeight: 48,
             minWidth: 96,
@@ -258,7 +245,8 @@ const theme = createTheme({
             fontSize: '0.8125rem',
           },
           '&.Mui-selected': {
-            color: '#5445B3',
+            color: '#4E3D9E',
+            fontWeight: 600,
           },
         },
       },
@@ -267,13 +255,13 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           '& .MuiTableCell-head': {
-            backgroundColor: '#F8FAFC',
-            color: '#6B7280',
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            borderBottom: '1px solid #E8ECF4',
+            backgroundColor: '#F9FAFB',
+            color: '#475467',
+            fontWeight: 600,
+            fontSize: '0.8125rem',
+            textTransform: 'none',
+            letterSpacing: 0,
+            borderBottom: '1px solid #EAECF0',
           },
         },
       },
@@ -282,7 +270,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           '&:hover': {
-            backgroundColor: '#FAFAFF',
+            backgroundColor: '#F9FAFB',
           },
           '&:last-child td': {
             borderBottom: 0,
@@ -294,7 +282,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           borderBottom: '1px solid #F3F4F6',
-          padding: '13px 16px',
+          padding: '12px 16px',
           '@media (max-width:600px)': {
             padding: '10px 12px',
           },
@@ -314,8 +302,8 @@ const theme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 9,
-          fontWeight: 700,
+          borderRadius: 8,
+          fontWeight: 600,
           fontSize: '0.75rem',
         },
       },
@@ -329,9 +317,9 @@ const theme = createTheme({
       },
       styleOverrides: {
         paper: {
-          borderRadius: 24,
-          boxShadow: '0 24px 64px rgba(124,58,237,0.18)',
-          border: '1px solid rgba(226,232,240,0.9)',
+          borderRadius: 16,
+          boxShadow: '0 20px 48px rgba(16,24,40,0.18)',
+          border: '1px solid #EAECF0',
           backgroundImage: 'none',
           maxWidth: 'calc(100vw - 24px)',
           '@media (max-width:600px)': {
@@ -348,8 +336,8 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           color: '#1E1B4B',
-          fontWeight: 800,
-          padding: '22px 28px 18px',
+          fontWeight: 600,
+          padding: '20px 24px 16px',
           '@media (max-width:600px)': {
             padding: '18px 16px 14px',
           },
@@ -359,7 +347,7 @@ const theme = createTheme({
     MuiDialogContent: {
       styleOverrides: {
         root: {
-          padding: '24px 28px',
+          padding: '24px',
           '@media (max-width:600px)': {
             padding: '16px',
           },
@@ -369,9 +357,9 @@ const theme = createTheme({
     MuiDialogActions: {
       styleOverrides: {
         root: {
-          padding: '16px 28px 22px',
-          gap: 10,
-          borderTop: '1px solid #EEF0F6',
+          padding: '16px 24px 20px',
+          gap: 8,
+          borderTop: '1px solid #EAECF0',
           flexWrap: 'wrap',
           '@media (max-width:600px)': {
             padding: '12px 16px 16px',
@@ -385,7 +373,7 @@ const theme = createTheme({
         root: {
           borderRadius: 8,
           height: 6,
-          backgroundColor: '#E9D5FF',
+          backgroundColor: '#EAECF0',
         },
         bar: {
           borderRadius: 8,
@@ -414,11 +402,11 @@ const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          borderRadius: 20,
+          borderRadius: 16,
           backgroundImage: 'none',
           minWidth: 0,
           '@media (max-width:600px)': {
-            borderRadius: 16,
+            borderRadius: 12,
           },
         },
       },

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui'
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { NumericField } from '../../components/NumericField'
@@ -2952,11 +2953,11 @@ const Inspections = () => {
       alignItems: 'center',
       justifyContent: 'center',
       bgcolor: '#EEF2FF',
-      color: '#6D28D9',
-      border: '1px solid #DDD6FE',
+      color: '#4E3D9E',
+      border: '1px solid #E4E0F5',
       cursor: 'grab',
       '&:active': { cursor: 'grabbing' },
-      '&:hover': { bgcolor: '#EDE9FE', borderColor: '#8B5CF6' },
+      '&:hover': { bgcolor: '#F2F0FA', borderColor: '#6550BD' },
     } as const
 
     return (
@@ -3040,7 +3041,7 @@ const Inspections = () => {
 
           if (block.type === 'label') {
             return blockShell(
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
                 {block.label || `Text ${blockIndex + 1}`}
               </Typography>,
             )
@@ -3056,7 +3057,7 @@ const Inspections = () => {
                 width: '100%',
                 maxWidth: block.width || 180,
               }}>
-                {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569', whiteSpace: 'nowrap' }}>{block.label}</Typography>}
+                {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>{block.label}</Typography>}
                 <TextField
                   size="small"
                   disabled
@@ -3071,7 +3072,7 @@ const Inspections = () => {
           if (block.type === 'textarea') {
             return blockShell(
               <Box sx={{ display: 'grid', gap: 0.75, width: '100%', maxWidth: block.width || 220 }}>
-                {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+                {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
                 <TextField
                   size="small"
                   disabled
@@ -3087,7 +3088,7 @@ const Inspections = () => {
           if (block.type === 'radio') {
             return blockShell(
               <Box sx={{ display: 'grid', gap: 0.75, width: '100%' }}>
-                {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+                {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
                 <Box sx={gridOptionContainerSx(block.optionLayout, cell.align)}>
                   {options.map((option, optionIndex) => (
                     <Box
@@ -3141,7 +3142,7 @@ const Inspections = () => {
                         px: isSelected ? 0.5 : 0,
                         border: isSelected ? '1px solid transparent' : 'none',
                         cursor: allowOptionDrag ? 'grab' : 'default',
-                        '&:hover': isSelected ? { borderColor: '#DDD6FE', bgcolor: '#F8FAFC' } : undefined,
+                        '&:hover': isSelected ? { borderColor: '#E4E0F5', bgcolor: '#F8FAFC' } : undefined,
                       }}
                     >
                       {isSelected && <DragIndicatorIcon sx={{ fontSize: 16, color: '#94A3B8' }} />}
@@ -3157,7 +3158,7 @@ const Inspections = () => {
                               event.stopPropagation()
                               nudgeGridCellBlockOption(rowIndex, columnIndex, blockIndex, optionIndex, -1)
                             }}
-                            sx={{ width: 24, height: 24, color: '#6D28D9' }}
+                            sx={{ width: 24, height: 24, color: '#4E3D9E' }}
                           >
                             <KeyboardArrowLeftIcon fontSize="small" />
                           </IconButton>
@@ -3171,7 +3172,7 @@ const Inspections = () => {
                               event.stopPropagation()
                               nudgeGridCellBlockOption(rowIndex, columnIndex, blockIndex, optionIndex, 1)
                             }}
-                            sx={{ width: 24, height: 24, color: '#6D28D9' }}
+                            sx={{ width: 24, height: 24, color: '#4E3D9E' }}
                           >
                             <KeyboardArrowRightIcon fontSize="small" />
                           </IconButton>
@@ -3180,7 +3181,7 @@ const Inspections = () => {
                       <FormControlLabel
                         control={<Radio disabled size="small" />}
                         label={option || `Option ${optionIndex + 1}`}
-                        sx={{ m: 0, '& .MuiFormControlLabel-label': { fontWeight: 800, color: '#475569' } }}
+                        sx={{ m: 0, '& .MuiFormControlLabel-label': { fontWeight: 600, color: '#475569' } }}
                       />
                     </Box>
                   ))}
@@ -3191,7 +3192,7 @@ const Inspections = () => {
 
           return blockShell(
             <Box sx={{ display: 'grid', gap: 0.75, width: '100%' }}>
-              {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+              {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
               <Box sx={gridOptionContainerSx(block.optionLayout, cell.align)}>
                 {options.map((option, optionIndex) => (
                   <Box
@@ -3245,7 +3246,7 @@ const Inspections = () => {
                       px: isSelected ? 0.5 : 0,
                       border: isSelected ? '1px solid transparent' : 'none',
                       cursor: allowOptionDrag ? 'grab' : 'default',
-                      '&:hover': isSelected ? { borderColor: '#DDD6FE', bgcolor: '#F8FAFC' } : undefined,
+                      '&:hover': isSelected ? { borderColor: '#E4E0F5', bgcolor: '#F8FAFC' } : undefined,
                     }}
                   >
                     {isSelected && <DragIndicatorIcon sx={{ fontSize: 16, color: '#94A3B8' }} />}
@@ -3261,7 +3262,7 @@ const Inspections = () => {
                             event.stopPropagation()
                             nudgeGridCellBlockOption(rowIndex, columnIndex, blockIndex, optionIndex, -1)
                           }}
-                          sx={{ width: 24, height: 24, color: '#6D28D9' }}
+                          sx={{ width: 24, height: 24, color: '#4E3D9E' }}
                         >
                           <KeyboardArrowLeftIcon fontSize="small" />
                         </IconButton>
@@ -3275,7 +3276,7 @@ const Inspections = () => {
                             event.stopPropagation()
                             nudgeGridCellBlockOption(rowIndex, columnIndex, blockIndex, optionIndex, 1)
                           }}
-                          sx={{ width: 24, height: 24, color: '#6D28D9' }}
+                          sx={{ width: 24, height: 24, color: '#4E3D9E' }}
                         >
                           <KeyboardArrowRightIcon fontSize="small" />
                         </IconButton>
@@ -3284,7 +3285,7 @@ const Inspections = () => {
                     <FormControlLabel
                       control={<Checkbox disabled size="small" />}
                       label={option || `Option ${optionIndex + 1}`}
-                      sx={{ m: 0, '& .MuiFormControlLabel-label': { fontWeight: 800, color: '#475569' } }}
+                      sx={{ m: 0, '& .MuiFormControlLabel-label': { fontWeight: 600, color: '#475569' } }}
                     />
                   </Box>
                 ))}
@@ -3729,14 +3730,14 @@ const Inspections = () => {
             startIcon={item.icon}
             sx={{
               justifyContent: { xs: 'flex-start', md: 'center' }, minWidth: 0, minHeight: 44, px: 1.5,
-              borderRadius: '12px', textTransform: 'none', fontWeight: 800, fontSize: 14,
-              color: selected ? '#5B21B6' : '#475467',
+              borderRadius: '12px', textTransform: 'none', fontWeight: 600, fontSize: 14,
+              color: selected ? '#4E3D9E' : '#475467',
               bgcolor: selected ? '#F1ECFF' : 'transparent',
-              boxShadow: selected ? 'inset 0 0 0 1px #DDD6FE' : 'none',
+              boxShadow: selected ? 'inset 0 0 0 1px #E4E0F5' : 'none',
               transition: 'background-color 180ms cubic-bezier(0.4, 0, 0.2, 1), color 180ms cubic-bezier(0.4, 0, 0.2, 1)',
               '&:hover': { bgcolor: selected ? '#EDE7FF' : '#F6F5FA' },
               '&:focus-visible': { outline: '3px solid #C4B5FD', outlineOffset: 1 },
-              '& .MuiButton-startIcon': { mr: 0.75, color: selected ? '#7C3AED' : '#8B95A7' },
+              '& .MuiButton-startIcon': { mr: 0.75, color: selected ? '#6550BD' : '#8B95A7' },
             }}
           >
             <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</Box>
@@ -3764,7 +3765,7 @@ const Inspections = () => {
         p: 2.2,
         borderRadius: '18px',
         border: tab === targetTab ? `2px solid ${color}` : '1px solid #EEF0F6',
-        boxShadow: tab === targetTab ? `0 18px 40px ${color}24` : '0 14px 34px rgba(49,46,129,0.07)',
+        boxShadow: tab === targetTab ? `0 18px 40px ${color}24` : '0 14px 34px rgba(16,24,40,0.07)',
         cursor: 'pointer',
         transform: tab === targetTab ? 'translateY(-2px)' : 'none',
         transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
@@ -3775,8 +3776,8 @@ const Inspections = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.4 }}>
         <Avatar sx={{ bgcolor: `${color}18`, color, borderRadius: '14px' }}>{icon}</Avatar>
         <Box>
-          <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-          <Typography sx={{ color: '#1E1B4B', fontSize: 28, fontWeight: 900, lineHeight: 1 }}>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</Typography>
+          <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+          <Typography sx={{ color: '#1E1B4B', fontSize: 28, fontWeight: 600, lineHeight: 1 }}>{typeof value === 'number' ? <AnimatedNumber value={value} /> : value}</Typography>
         </Box>
       </Box>
     </Card>
@@ -3801,16 +3802,16 @@ const Inspections = () => {
   const renderInspectionRows = (items: Inspection[], loading: boolean, mode: 'progress' | 'completed') => {
     const resultChip = (item: Inspection) => {
       const resultStyle = statusChip(item.result)
-      return <Chip size="small" label={item.result} sx={{ bgcolor: resultStyle.bg, color: resultStyle.color, fontWeight: 900, maxWidth: '100%' }} />
+      return <Chip size="small" label={item.result} sx={{ bgcolor: resultStyle.bg, color: resultStyle.color, fontWeight: 600, maxWidth: '100%' }} />
     }
     const action = (item: Inspection) => mode === 'progress' && canEditInspections ? (
-      <Button size="small" startIcon={<AssignmentTurnedInIcon />} variant="contained" onClick={() => setReportInspection(item)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap' }}>
+      <Button size="small" startIcon={<AssignmentTurnedInIcon />} variant="contained" onClick={() => setReportInspection(item)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>
         Fill Report
       </Button>
     ) : mode === 'progress' ? (
-      <Chip size="small" label="View only" sx={{ fontWeight: 900 }} />
+      <Chip size="small" label="View only" sx={{ fontWeight: 600 }} />
     ) : (
-      <Button size="small" startIcon={<AssessmentIcon />} variant="outlined" onClick={() => setViewReport(item)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap' }}>
+      <Button size="small" startIcon={<AssessmentIcon />} variant="outlined" onClick={() => setViewReport(item)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}>
         Report
       </Button>
     )
@@ -3824,11 +3825,11 @@ const Inspections = () => {
             `inspection-${item.id}`,
             item.inspection_number,
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-              <ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionRecord(item, mode)} />
+              <ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionRecord(item, mode)} />
               {resultChip(item)}
             </Box>,
             [
-              <ClippedTooltipText key="asset" value={item.asset_name || item.equipment_name || '-'} fontWeight={800} onClick={() => openInspectionRecord(item, mode)} />,
+              <ClippedTooltipText key="asset" value={item.asset_name || item.equipment_name || '-'} fontWeight={600} onClick={() => openInspectionRecord(item, mode)} />,
               <ClippedTooltipText key="facility" value={item.facility_name || '-'} variant="caption" color="#475467" fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} />,
               <Typography key="when" sx={{ fontSize: 13, color: '#475467', fontWeight: 700 }}>
                 {mode === 'progress' ? 'Started' : 'Completed'} {formatDate(when(item))}{item.tier_name ? ` · ${item.tier_name}` : ''}
@@ -3861,10 +3862,10 @@ const Inspections = () => {
                 recordLabel={item.inspection_number}
                 hover
               >
-                <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionRecord(item, mode)} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionRecord(item, mode)} /></TableCell>
                 <TableCell><ClippedTooltipText value={item.facility_name || '-'} fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} /></TableCell>
                 <TableCell>
-                  <ClippedTooltipText value={item.asset_name || item.equipment_name || '-'} fontWeight={800} onClick={() => openInspectionRecord(item, mode)} />
+                  <ClippedTooltipText value={item.asset_name || item.equipment_name || '-'} fontWeight={600} onClick={() => openInspectionRecord(item, mode)} />
                   <ClippedTooltipText value={item.serial_number || item.part_number || '-'} variant="caption" color="#8B95A7" fontWeight={500} onClick={() => openInspectionRecord(item, mode)} />
                 </TableCell>
                 <TableCell sx={hideBelow('xl')}><ClippedTooltipText value={item.tier_name || '-'} /></TableCell>
@@ -3892,7 +3893,7 @@ const Inspections = () => {
       const pct = total ? Math.round((done / total) * 100) : 0
       return (
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#344054', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#344054', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {done} completed of {total}
           </Typography>
           <Box aria-hidden="true" sx={{ mt: 0.5, height: 6, borderRadius: '999px', bgcolor: mode === 'completed' ? '#ECFDF5' : '#EEF2FF', overflow: 'hidden' }}>
@@ -3932,11 +3933,11 @@ const Inspections = () => {
               `inspection-batch-${batch.id}`,
               batch.batch_number,
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-                <ClippedTooltipText value={batch.batch_number} monospace color="#7161D8" fontWeight={900} onClick={() => setSelectedBatchId(batch.id)} />
+                <ClippedTooltipText value={batch.batch_number} monospace color="#6550BD" fontWeight={600} onClick={() => setSelectedBatchId(batch.id)} />
                 {frequencyChip(batch.inspection_frequency || 'instant')}
               </Box>,
               [
-                <ClippedTooltipText key="facility" value={batch.facility_name || '-'} fontWeight={800} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />,
+                <ClippedTooltipText key="facility" value={batch.facility_name || '-'} fontWeight={600} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />,
                 <Typography key="when" sx={{ fontSize: 13, color: '#475467', fontWeight: 700 }}>
                   {mode === 'completed' ? 'Completed' : 'Started'} {formatDate(when(batch))} · {total} asset{total === 1 ? '' : 's'}
                 </Typography>,
@@ -3944,7 +3945,7 @@ const Inspections = () => {
               ],
               <>
                 {extraActions(batch)}
-                <Button size="small" variant="contained" aria-label={`View batch ${batch.batch_number}`} onClick={() => setSelectedBatchId(batch.id)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}>View</Button>
+                <Button size="small" variant="contained" aria-label={`View batch ${batch.batch_number}`} onClick={() => setSelectedBatchId(batch.id)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}>View</Button>
               </>,
             )
           })}
@@ -3974,13 +3975,13 @@ const Inspections = () => {
                   recordLabel={batch.batch_number}
                   hover
                 >
-                  <TableCell><ClippedTooltipText value={batch.batch_number} monospace color="#7161D8" fontWeight={900} onClick={() => setSelectedBatchId(batch.id)} /></TableCell>
+                  <TableCell><ClippedTooltipText value={batch.batch_number} monospace color="#6550BD" fontWeight={600} onClick={() => setSelectedBatchId(batch.id)} /></TableCell>
                   <TableCell>
-                    <ClippedTooltipText value={batch.facility_name || '-'} fontWeight={800} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />
+                    <ClippedTooltipText value={batch.facility_name || '-'} fontWeight={600} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />
                     <Typography sx={{ display: { xs: 'block', lg: 'none' }, color: '#8B95A7', fontSize: 12, fontWeight: 700 }}>{total} asset{total === 1 ? '' : 's'}</Typography>
                   </TableCell>
                   <TableCell sx={{ ...hideBelow('lg'), overflow: 'hidden' }}>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{total} asset{total === 1 ? '' : 's'}</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{total} asset{total === 1 ? '' : 's'}</Typography>
                     <Typography sx={{ color: '#8B95A7', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{frequencyLabel(batch.inspection_frequency || 'instant')} inspection batch</Typography>
                   </TableCell>
                   <TableCell>{progress(batch)}</TableCell>
@@ -4073,26 +4074,26 @@ const Inspections = () => {
   // list. The lists fit their panel at every width (fixed layout, secondary
   // columns drop away, long text ends in an ellipsis with a tooltip) and turn
   // into cards on narrow screens, so nothing scrolls sideways.
-  const listHeadCell = { fontWeight: 900, color: '#475467', fontSize: 12.5, letterSpacing: '0.02em', py: 1.25 }
+  const listHeadCell = { fontWeight: 600, color: '#475467', fontSize: 12.5, letterSpacing: '0.02em', py: 1.25 }
   const listTableSx = { width: '100%', tableLayout: 'fixed' as const, '& .MuiTableCell-root': { px: 1.5 } }
   const hideBelow = (breakpoint: 'sm' | 'md' | 'lg' | 'xl') => ({ display: { xs: 'none', [breakpoint]: 'table-cell' } })
   const finderCardSx = { p: { xs: 1.5, md: 2 }, mb: 2, borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none', overflow: 'visible' }
   const listCardSx = { borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none', overflow: 'hidden', minWidth: 0 }
-  const tabActionSx = { minHeight: 44, borderRadius: '14px', fontWeight: 900, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 } as const
-  const rowIconSx = { bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }
+  const tabActionSx = { minHeight: 44, borderRadius: '14px', fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 } as const
+  const rowIconSx = { bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }
   const listLoading = (
     <Box sx={{ p: 2 }}>{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} height={44} />)}</Box>
   )
   const renderListEmpty = (title: string, detail?: ReactNode) => (
     <Box role="status" sx={{ py: 6, px: 2, textAlign: 'center' }}>
-      <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: detail ? 0.5 : 0 }}>{title}</Typography>
+      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: detail ? 0.5 : 0 }}>{title}</Typography>
       {detail && <Typography component="div" sx={{ color: '#6B7280', fontWeight: 700 }}>{detail}</Typography>}
     </Box>
   )
   const renderTabIntro = (title: string, subtitle: ReactNode, action?: ReactNode) => (
     <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 2, mb: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
       <Box sx={{ minWidth: 0 }}>
-        <Typography component="h2" sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: 20 }}>{title}</Typography>
+        <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 20 }}>{title}</Typography>
         <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13.5 }}>{subtitle}</Typography>
       </Box>
       {action}
@@ -4105,12 +4106,12 @@ const Inspections = () => {
     </Box>
   )
   const countBadge = (count: number, loading = false, selected = true) => (
-    <Box component="span" sx={{ ml: 1, px: 0.9, py: 0.1, borderRadius: '8px', fontSize: 12, fontWeight: 900, bgcolor: selected ? '#EDE9FE' : '#E4E4EC', color: selected ? '#5B21B6' : '#475467' }}>
+    <Box component="span" sx={{ ml: 1, px: 0.9, py: 0.1, borderRadius: '8px', fontSize: 12, fontWeight: 600, bgcolor: selected ? '#F2F0FA' : '#E4E4EC', color: selected ? '#4E3D9E' : '#475467' }}>
       {loading ? '…' : count}
     </Box>
   )
   const renderListTitle = (label: string, count: number, loading = false) => (
-    <Typography component="h3" sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: 14.5, display: 'flex', alignItems: 'center' }}>
+    <Typography component="h3" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14.5, display: 'flex', alignItems: 'center' }}>
       {label}{countBadge(count, loading)}
     </Typography>
   )
@@ -4130,7 +4131,7 @@ const Inspections = () => {
             aria-selected={selected}
             onClick={() => onChange(value)}
             sx={{
-              textTransform: 'none', fontWeight: 900, borderRadius: '9px', px: 1.5, minHeight: 36,
+              textTransform: 'none', fontWeight: 600, borderRadius: '9px', px: 1.5, minHeight: 36,
               color: selected ? '#1E1B4B' : '#667085', bgcolor: selected ? '#fff' : 'transparent',
               boxShadow: selected ? '0 1px 3px rgba(16,24,40,0.12)' : 'none',
               '&:hover': { bgcolor: selected ? '#fff' : '#ECECF3' },
@@ -4151,7 +4152,7 @@ const Inspections = () => {
       size="small"
       aria-label={`View batch ${batch.batch_number}`}
       onClick={() => setSelectedBatchId(batch.id)}
-      sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap', minWidth: 0, '& .MuiButton-startIcon': { mr: { xs: 0, lg: 0.75 }, ml: { xs: 0, lg: -0.5 } } }}
+      sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', minWidth: 0, '& .MuiButton-startIcon': { mr: { xs: 0, lg: 0.75 }, ml: { xs: 0, lg: -0.5 } } }}
     >
       <Box component="span" sx={{ display: { xs: 'none', lg: 'inline' } }}>View</Box>
     </Button>
@@ -4165,7 +4166,7 @@ const Inspections = () => {
     const anyDate = upcomingOutsideQ.data || 0
     return (
       <Box role="status" sx={{ py: 6, px: 2, textAlign: 'center' }}>
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.5 }}>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.5 }}>
           {upcomingFiltersActive
             ? `No ${kind === 'batches' ? 'work orders' : 'individual inspections'} match in ${windowPhrase}.`
             : `No ${kind === 'batches' ? 'work orders' : 'individual inspections'} due in ${windowPhrase}.`}
@@ -4173,7 +4174,7 @@ const Inspections = () => {
         {otherTotal > 0 ? (
           <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>
             {otherTotal} {kind === 'batches' ? 'individual inspection' : 'work order'}{otherTotal === 1 ? '' : 's'} match.{' '}
-            <Button size="small" onClick={() => setUpcomingView(kind === 'batches' ? 'individual' : 'batches')} sx={{ fontWeight: 900, textTransform: 'none', verticalAlign: 'baseline' }}>
+            <Button size="small" onClick={() => setUpcomingView(kind === 'batches' ? 'individual' : 'batches')} sx={{ fontWeight: 600, textTransform: 'none', verticalAlign: 'baseline' }}>
               Show {kind === 'batches' ? 'individual inspections' : 'work orders'}
             </Button>
           </Typography>
@@ -4183,13 +4184,13 @@ const Inspections = () => {
             <Button
               size="small"
               onClick={() => { if (dateFrom || dateTo) clearDateFilters(); setUpcomingRange('all') }}
-              sx={{ fontWeight: 900, textTransform: 'none', verticalAlign: 'baseline' }}
+              sx={{ fontWeight: 600, textTransform: 'none', verticalAlign: 'baseline' }}
             >
               Show all upcoming
             </Button>
           </Typography>
         ) : upcomingFiltersActive ? (
-          <Button size="small" startIcon={<FilterAltOffOutlinedIcon />} onClick={clearUpcomingFilters} sx={{ fontWeight: 900, textTransform: 'none' }}>
+          <Button size="small" startIcon={<FilterAltOffOutlinedIcon />} onClick={clearUpcomingFilters} sx={{ fontWeight: 600, textTransform: 'none' }}>
             Clear filters
           </Button>
         ) : null}
@@ -4215,7 +4216,7 @@ const Inspections = () => {
         aria-label={label}
         sx={{
           listStyle: 'none', p: 1.75, borderRadius: '16px', border: '1px solid', minWidth: 0,
-          borderColor: focused ? '#A78BFA' : '#EEF0F6', bgcolor: focused ? '#F7F4FF' : '#fff',
+          borderColor: focused ? '#8B7AD6' : '#EEF0F6', bgcolor: focused ? '#F7F4FF' : '#fff',
           display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 1, alignItems: 'start',
         }}
       >
@@ -4229,10 +4230,10 @@ const Inspections = () => {
   }
 
   const listDate = (value?: string | null) => (
-    <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 800, color: '#344054', whiteSpace: 'nowrap' }}>{formatDate(value)}</Typography>
+    <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: '#344054', whiteSpace: 'nowrap' }}>{formatDate(value)}</Typography>
   )
   const frequencyChip = (value?: string | null) => (
-    <Chip size="small" label={frequencyLabel(value)} sx={{ fontWeight: 800, bgcolor: '#F4F1FF', color: '#5B21B6', maxWidth: '100%' }} />
+    <Chip size="small" label={frequencyLabel(value)} sx={{ fontWeight: 600, bgcolor: '#F7F6FC', color: '#4E3D9E', maxWidth: '100%' }} />
   )
 
   const renderUpcomingBatchRows = () => {
@@ -4242,7 +4243,7 @@ const Inspections = () => {
         size="small"
         aria-label={`Actions for ${batch.batch_number}`}
         onClick={(event) => openUpcomingBatchActions(event, batch)}
-        sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}
+        sx={{ bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}
       >
         <MoreVertIcon fontSize="small" />
       </IconButton>
@@ -4265,11 +4266,11 @@ const Inspections = () => {
               `inspection-batch-${batch.id}`,
               batch.batch_number,
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-                <ClippedTooltipText value={batch.batch_number} monospace color="#7161D8" fontWeight={900} onClick={() => setSelectedBatchId(batch.id)} />
+                <ClippedTooltipText value={batch.batch_number} monospace color="#6550BD" fontWeight={600} onClick={() => setSelectedBatchId(batch.id)} />
                 {frequencyChip(batch.inspection_frequency)}
               </Box>,
               [
-                <ClippedTooltipText key="facility" value={batch.facility_name || '-'} fontWeight={800} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />,
+                <ClippedTooltipText key="facility" value={batch.facility_name || '-'} fontWeight={600} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />,
                 <Typography key="when" sx={{ fontSize: 13, color: '#475467', fontWeight: 700 }}>
                   {formatDate(batch.scheduled_date)} · {total} asset{total === 1 ? '' : 's'}{batch.inspector_name ? ` · ${batch.inspector_name}` : ''}
                 </Typography>,
@@ -4280,7 +4281,7 @@ const Inspections = () => {
                 ) : null,
               ],
               <>
-                <Button size="small" variant="contained" onClick={() => setSelectedBatchId(batch.id)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}>View</Button>
+                <Button size="small" variant="contained" onClick={() => setSelectedBatchId(batch.id)} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}>View</Button>
                 {batchMenu(batch)}
               </>,
             )
@@ -4311,13 +4312,13 @@ const Inspections = () => {
                   recordLabel={batch.batch_number}
                   hover
                 >
-                  <TableCell><ClippedTooltipText value={batch.batch_number} monospace color="#7161D8" fontWeight={900} onClick={() => setSelectedBatchId(batch.id)} /></TableCell>
+                  <TableCell><ClippedTooltipText value={batch.batch_number} monospace color="#6550BD" fontWeight={600} onClick={() => setSelectedBatchId(batch.id)} /></TableCell>
                   <TableCell>
-                    <ClippedTooltipText value={batch.facility_name || '-'} fontWeight={800} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />
+                    <ClippedTooltipText value={batch.facility_name || '-'} fontWeight={600} onClick={batch.facility_name ? () => openFacilityFromInspection(batch.facility_name) : undefined} />
                     <Typography sx={{ display: { xs: 'block', lg: 'none' }, color: '#8B95A7', fontSize: 12, fontWeight: 700 }}>{total} asset{total === 1 ? '' : 's'}</Typography>
                   </TableCell>
                   <TableCell sx={{ ...hideBelow('lg'), overflow: 'hidden' }}>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{total} asset{total === 1 ? '' : 's'}</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{total} asset{total === 1 ? '' : 's'}</Typography>
                     {text && (
                       <Tooltip title={names.join(', ')}>
                         <Typography sx={{ color: '#8B95A7', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</Typography>
@@ -4353,14 +4354,14 @@ const Inspections = () => {
             if (batch) startBatchMut.mutate(batch.id)
           }}
           disabled={startBatchMut.isPending}
-          sx={{ gap: 1.25, fontWeight: 800 }}
+          sx={{ gap: 1.25, fontWeight: 600 }}
         >
-          <PlayArrowIcon fontSize="small" sx={{ color: '#7C3AED' }} />
+          <PlayArrowIcon fontSize="small" sx={{ color: '#6550BD' }} />
           Start
         </MenuItem>
         <MenuItem
           onClick={() => upcomingBatchItem && openRescheduleBatchDialog(upcomingBatchItem)}
-          sx={{ gap: 1.25, fontWeight: 800 }}
+          sx={{ gap: 1.25, fontWeight: 600 }}
         >
           <EventAvailableIcon fontSize="small" sx={{ color: '#2563EB' }} />
           Reschedule
@@ -4372,7 +4373,7 @@ const Inspections = () => {
             closeUpcomingBatchActions()
             if (batch) setCloseBatchTarget(batch)
           }}
-          sx={{ gap: 1.25, fontWeight: 800, color: '#DC2626' }}
+          sx={{ gap: 1.25, fontWeight: 600, color: '#DC2626' }}
         >
           <CancelIcon fontSize="small" />
           Close batch
@@ -4384,7 +4385,7 @@ const Inspections = () => {
               closeUpcomingBatchActions()
               if (batch) setDeleteBatchTarget(batch)
             }}
-            sx={{ gap: 1.25, fontWeight: 800, color: '#DC2626' }}
+            sx={{ gap: 1.25, fontWeight: 600, color: '#DC2626' }}
           >
             <DeleteIcon fontSize="small" />
             Delete batch
@@ -4402,12 +4403,12 @@ const Inspections = () => {
         size="small"
         aria-label={`Actions for ${item.inspection_number}`}
         onClick={(event) => openUpcomingActions(event, item)}
-        sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}
+        sx={{ bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}
       >
         <MoreVertIcon fontSize="small" />
       </IconButton>
     ) : (
-      <Chip size="small" label="View only" sx={{ fontWeight: 900 }} />
+      <Chip size="small" label="View only" sx={{ fontWeight: 600 }} />
     )
     return (
     <>
@@ -4419,11 +4420,11 @@ const Inspections = () => {
           `inspection-${item.id}`,
           item.inspection_number,
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-            <ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionInfo(item)} />
+            <ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionInfo(item)} />
             {frequencyChip(item.inspection_frequency)}
           </Box>,
           [
-            <ClippedTooltipText key="asset" value={item.asset_name || '-'} fontWeight={800} onClick={() => openInspectionInfo(item)} />,
+            <ClippedTooltipText key="asset" value={item.asset_name || '-'} fontWeight={600} onClick={() => openInspectionInfo(item)} />,
             <ClippedTooltipText key="facility" value={item.facility_name || '-'} variant="caption" color="#475467" fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} />,
             <Typography key="when" sx={{ fontSize: 13, color: '#475467', fontWeight: 700 }}>
               {formatDate(item.scheduled_date)} · {item.criticality || 'standard'}{item.inspector_name ? ` · ${item.inspector_name}` : ''}
@@ -4455,14 +4456,14 @@ const Inspections = () => {
               recordLabel={item.inspection_number}
               hover
             >
-              <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionInfo(item)} /></TableCell>
+              <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionInfo(item)} /></TableCell>
               <TableCell><ClippedTooltipText value={item.facility_name || '-'} fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} /></TableCell>
               <TableCell>
-                <ClippedTooltipText value={item.asset_name || '-'} fontWeight={800} onClick={() => openInspectionInfo(item)} />
+                <ClippedTooltipText value={item.asset_name || '-'} fontWeight={600} onClick={() => openInspectionInfo(item)} />
                 <ClippedTooltipText value={item.serial_number || '-'} variant="caption" color="#8B95A7" fontWeight={500} onClick={() => openInspectionInfo(item)} />
               </TableCell>
               <TableCell sx={{ overflow: 'hidden' }}>{frequencyChip(item.inspection_frequency)}</TableCell>
-              <TableCell sx={{ ...hideBelow('lg'), overflow: 'hidden' }}><Chip size="small" label={item.criticality || 'standard'} sx={{ fontWeight: 900, maxWidth: '100%' }} /></TableCell>
+              <TableCell sx={{ ...hideBelow('lg'), overflow: 'hidden' }}><Chip size="small" label={item.criticality || 'standard'} sx={{ fontWeight: 600, maxWidth: '100%' }} /></TableCell>
               <TableCell sx={{ ...hideBelow('xl'), overflow: 'hidden' }}>
                 <ClippedTooltipText value={item.compliance_requirement || '-'} field maxWidth="100%" />
               </TableCell>
@@ -4487,14 +4488,14 @@ const Inspections = () => {
           if (inspection) startMut.mutate(inspection.id)
         }}
         disabled={startMut.isPending}
-        sx={{ gap: 1.25, fontWeight: 800 }}
+        sx={{ gap: 1.25, fontWeight: 600 }}
       >
-        <PlayArrowIcon fontSize="small" sx={{ color: '#7C3AED' }} />
+        <PlayArrowIcon fontSize="small" sx={{ color: '#6550BD' }} />
         Start
       </MenuItem>
       <MenuItem
         onClick={() => upcomingActionItem && openRescheduleDialog(upcomingActionItem)}
-        sx={{ gap: 1.25, fontWeight: 800 }}
+        sx={{ gap: 1.25, fontWeight: 600 }}
       >
         <EventAvailableIcon fontSize="small" sx={{ color: '#2563EB' }} />
         Reschedule
@@ -4506,7 +4507,7 @@ const Inspections = () => {
           closeUpcomingActions()
           if (inspection) setCloseInspectionTarget(inspection)
         }}
-        sx={{ gap: 1.25, fontWeight: 800, color: '#DC2626' }}
+        sx={{ gap: 1.25, fontWeight: 600, color: '#DC2626' }}
       >
         <CancelIcon fontSize="small" />
         Close inspection
@@ -4523,9 +4524,9 @@ const Inspections = () => {
         <MoreVertIcon fontSize="small" />
       </IconButton>
     ) : (
-      <Button size="small" onClick={() => openInspectionInfo(item)} sx={{ fontWeight: 900, textTransform: 'none' }}>View</Button>
+      <Button size="small" onClick={() => openInspectionInfo(item)} sx={{ fontWeight: 600, textTransform: 'none' }}>View</Button>
     )
-    const closedChip = <Chip size="small" label="Closed" sx={{ fontWeight: 900, bgcolor: statusChip('closed').bg, color: statusChip('closed').color }} />
+    const closedChip = <Chip size="small" label="Closed" sx={{ fontWeight: 600, bgcolor: statusChip('closed').bg, color: statusChip('closed').color }} />
     return (
     <>
       {closedQ.isLoading ? listLoading : items.length === 0 ? renderListEmpty('No closed inspections match these filters.') : listCompact ? (
@@ -4534,11 +4535,11 @@ const Inspections = () => {
             `inspection-${item.id}`,
             item.inspection_number,
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-              <ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionInfo(item)} />
+              <ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionInfo(item)} />
               {closedChip}
             </Box>,
             [
-              <ClippedTooltipText key="asset" value={item.asset_name || '-'} fontWeight={800} onClick={() => openInspectionInfo(item)} />,
+              <ClippedTooltipText key="asset" value={item.asset_name || '-'} fontWeight={600} onClick={() => openInspectionInfo(item)} />,
               <ClippedTooltipText key="facility" value={item.facility_name || '-'} variant="caption" color="#475467" fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} />,
               <Typography key="when" sx={{ fontSize: 13, color: '#475467', fontWeight: 700 }}>
                 Scheduled {formatDate(item.scheduled_date)} · Closed {formatDate(item.updated_at)}
@@ -4569,10 +4570,10 @@ const Inspections = () => {
                 recordLabel={item.inspection_number}
                 hover
               >
-                <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#7161D8" fontWeight={900} onClick={() => openInspectionInfo(item)} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.inspection_number} monospace color="#6550BD" fontWeight={600} onClick={() => openInspectionInfo(item)} /></TableCell>
                 <TableCell><ClippedTooltipText value={item.facility_name || '-'} fontWeight={700} onClick={item.facility_name ? () => openFacilityFromInspection(item.facility_name) : undefined} /></TableCell>
                 <TableCell>
-                  <ClippedTooltipText value={item.asset_name || '-'} fontWeight={800} onClick={() => openInspectionInfo(item)} />
+                  <ClippedTooltipText value={item.asset_name || '-'} fontWeight={600} onClick={() => openInspectionInfo(item)} />
                   <ClippedTooltipText value={item.serial_number || '-'} variant="caption" color="#8B95A7" fontWeight={500} onClick={() => openInspectionInfo(item)} />
                 </TableCell>
                 <TableCell sx={{ ...hideBelow('lg'), overflow: 'hidden' }}>{closedChip}</TableCell>
@@ -4597,7 +4598,7 @@ const Inspections = () => {
             closeClosedActions()
             if (inspection) openInspectionInfo(inspection)
           }}
-          sx={{ gap: 1.25, fontWeight: 800 }}
+          sx={{ gap: 1.25, fontWeight: 600 }}
         >
           <VisibilityOutlinedIcon fontSize="small" sx={{ color: '#2563EB' }} />
           View
@@ -4608,7 +4609,7 @@ const Inspections = () => {
             closeClosedActions()
             if (inspection) setReopenInspectionTarget(inspection)
           }}
-          sx={{ gap: 1.25, fontWeight: 800 }}
+          sx={{ gap: 1.25, fontWeight: 600 }}
         >
           <EventAvailableIcon fontSize="small" sx={{ color: '#059669' }} />
           Reopen
@@ -4619,9 +4620,9 @@ const Inspections = () => {
             closeClosedActions()
             if (inspection) openRescheduleDialog(inspection)
           }}
-          sx={{ gap: 1.25, fontWeight: 800 }}
+          sx={{ gap: 1.25, fontWeight: 600 }}
         >
-          <EditIcon fontSize="small" sx={{ color: '#7C3AED' }} />
+          <EditIcon fontSize="small" sx={{ color: '#6550BD' }} />
           Reschedule & reopen
         </MenuItem>
       </Menu>
@@ -4709,7 +4710,7 @@ const Inspections = () => {
         sx={{
           bgcolor: config.bgcolor,
           color: '#fff',
-          fontWeight: 900,
+          fontWeight: 600,
           letterSpacing: '0.5px',
           px: 0.5,
           '& .MuiChip-icon': { color: '#fff' },
@@ -4729,11 +4730,11 @@ const Inspections = () => {
       const readings: [number, string, string][] = [[0, 'Set', 'Read'], [1, 'Replaced on', 'Due'], [2, 'Replaced on', 'Due']]
       return (
         <Card sx={{ p: 1.5, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Inspection Report</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Inspection Report</Typography>
           <Box sx={{ border: '1px solid #D8DEE9', borderRadius: '10px', overflow: 'hidden' }}>
             {[...leftChecks, ...rightChecks].map(([key, label], index) => (
               <Box key={key} sx={{ px: 1.5, py: 1, bgcolor: index % 2 ? '#fff' : '#F3F4F6', borderTop: index ? '1px solid #E5E7EB' : 'none' }}>
-                <Typography sx={{ fontWeight: 800, color: '#1E1B4B', fontSize: 15 }}>{label}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15 }}>{label}</Typography>
                 <RadioGroup row value={report.checks?.[key] || ''} onChange={e => updateReport('checks', key, e.target.value)} sx={{ justifyContent: 'space-between' }}>
                   {[['pass', 'Pass'], ['fail', 'Fail'], ['na', 'N/A']].map(([value, text]) => (
                     <FormControlLabel key={value} value={value} control={<Radio />} label={text} sx={{ mr: 0 }} />
@@ -4755,13 +4756,13 @@ const Inspections = () => {
     }
     return (
       <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>Inspection Report</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Inspection Report</Typography>
         <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
           <Table size="small">
             <TableHead>
               <TableRow>
                 {['Test', 'Pass', 'Fail', 'N/A', 'Test', 'Pass', 'Fail', 'N/A'].map(header => (
-                  <TableCell key={header} align="center" sx={{ fontWeight: 900 }}>{header}</TableCell>
+                  <TableCell key={header} align="center" sx={{ fontWeight: 600 }}>{header}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -4812,13 +4813,13 @@ const Inspections = () => {
   const renderCustomGridCellBlocks = (cell: GridCellSchema, values: Record<string, any>, readOnly = false) => (
     <Box sx={{ display: 'grid', gap: 1, width: '100%', textAlign: cell.align || 'left' }}>
       {shouldShowGridCellTitle(cell) && (
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'left' }}>{cell.label}</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'left' }}>{cell.label}</Typography>
       )}
       {(cell.blocks || []).map((block, blockIndex) => {
         const key = gridCellBlockValueKey(cell, block)
         if (block.type === 'label') {
           return (
-            <Typography key={block.id} sx={{ fontWeight: 900, color: '#475569', textAlign: cell.align || 'left' }}>
+            <Typography key={block.id} sx={{ fontWeight: 600, color: '#475569', textAlign: cell.align || 'left' }}>
               {block.label || `Label ${blockIndex + 1}`}
             </Typography>
           )
@@ -4827,7 +4828,7 @@ const Inspections = () => {
           const isInline = block.layout ? block.layout === 'inline' : Boolean(block.inline)
           return (
             <Box key={block.id} sx={{ display: isInline ? 'grid' : 'block', gridTemplateColumns: isInline ? 'auto minmax(80px, 1fr)' : undefined, gap: 1, alignItems: 'center', width: '100%', maxWidth: block.width || 180 }}>
-              {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569', whiteSpace: 'nowrap' }}>{block.label}</Typography>}
+              {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>{block.label}</Typography>}
               <TextField
                 disabled={readOnly}
                 size="small"
@@ -4842,7 +4843,7 @@ const Inspections = () => {
         if (block.type === 'textarea') {
           return (
             <Box key={block.id} sx={{ display: 'grid', gap: 0.75, width: '100%', maxWidth: block.width || 220 }}>
-              {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+              {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
               <TextField
                 disabled={readOnly}
                 size="small"
@@ -4859,7 +4860,7 @@ const Inspections = () => {
           const options = block.options?.length ? block.options : ['Option']
           return (
             <Box key={block.id} sx={{ display: 'grid', gap: 0.5 }}>
-              {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+              {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
               <RadioGroup
                 row={normalizeGridOptionLayout(block.optionLayout) !== 'vertical'}
                 value={values[key] || ''}
@@ -4881,7 +4882,7 @@ const Inspections = () => {
         const options = block.options?.length ? block.options : ['Option']
         return (
           <Box key={block.id} sx={{ display: 'grid', gap: 0.5 }}>
-            {block.label?.trim() && <Typography sx={{ fontWeight: 900, color: '#475569' }}>{block.label}</Typography>}
+            {block.label?.trim() && <Typography sx={{ fontWeight: 600, color: '#475569' }}>{block.label}</Typography>}
             <Box sx={gridOptionContainerSx(block.optionLayout, cell.align)}>
               {options.map((option, optionIndex) => {
                 const optionKey = gridCellBlockValueKey(cell, block, optionIndex)
@@ -4913,9 +4914,9 @@ const Inspections = () => {
     const values = report?.custom_grid_values || {}
     const title = activeReportSchema?.title || report?.form_template?.name || selectedReportFormName()
     return (
-      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', boxShadow: 'none' }}>
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{title || 'Custom Inspection Form'}</Typography>
-        <Typography sx={{ fontWeight: 900, color: '#4F46E5', mb: 1.5, mt: 1 }}>{grid.title || 'Set Title'}</Typography>
+      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', boxShadow: 'none' }}>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{title || 'Custom Inspection Form'}</Typography>
+        <Typography sx={{ fontWeight: 600, color: '#4F46E5', mb: 1.5, mt: 1 }}>{grid.title || 'Set Title'}</Typography>
         <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
           <Table size="small">
             <TableBody>
@@ -4948,7 +4949,7 @@ const Inspections = () => {
                         {cell.blocks?.length ? renderCustomGridCellBlocks(cell, values) : (
                           <>
                             {shouldShowGridCellTitle(cell) && (
-                              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'center' }}>{cell.label}</Typography>
+                              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'center' }}>{cell.label}</Typography>
                             )}
                             {cell.type === 'text' ? null : cell.type === 'input' ? (
                           <TextField size="small" fullWidth value={values[cell.id] || ''} onChange={e => updateReportGridValue(cell.id, e.target.value)} />
@@ -4999,11 +5000,11 @@ const Inspections = () => {
     const formioForm = activeReportSchema?.formio_form || report?.formio_form
     if (!formioForm?.components) return null
     return (
-      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', boxShadow: 'none' }}>
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>
+      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', boxShadow: 'none' }}>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>
           {formioForm.title || activeReportSchema?.title || 'Custom Inspection Form'}
         </Typography>
-        <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>
+        <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>
           This form was created with the temporary Form.io builder. Please recreate it with the custom grid builder before using it for reports.
         </Typography>
       </Card>
@@ -5020,7 +5021,7 @@ const Inspections = () => {
   const renderBiomedNotes = () => reportOnPhone ? (
     // On a phone: each note's name above its own full-width field.
     <Card sx={{ p: 1.5, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-      <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
+      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
       <Box sx={{ display: 'grid', gap: 1.5 }}>
         {BIOMED_NOTE_FIELDS.map(([key, label]) => (
           <TextField
@@ -5035,13 +5036,13 @@ const Inspections = () => {
     </Card>
   ) : (
     <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-      <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
+      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
       <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
         <Table size="small">
           <TableBody>
             {BIOMED_NOTE_FIELDS.map(([key, label]) => (
               <TableRow key={key}>
-                <TableCell sx={{ width: 280, fontWeight: 900 }}>{label}</TableCell>
+                <TableCell sx={{ width: 280, fontWeight: 600 }}>{label}</TableCell>
                 <TableCell>
                   <TextField
                     size="small"
@@ -5066,11 +5067,11 @@ const Inspections = () => {
         ))}
       </Box>
       <Divider />
-      <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Checks</Typography>
+      <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Checks</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
         {CHECK_FIELDS.map(([key, label]) => (
           <Card key={key} sx={{ p: 1.5, borderRadius: '14px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-            <Typography sx={{ color: '#1E1B4B', fontWeight: 900, fontSize: 13, mb: 0.5 }}>{label}</Typography>
+            <Typography sx={{ color: '#1E1B4B', fontWeight: 600, fontSize: 13, mb: 0.5 }}>{label}</Typography>
             <RadioGroup row value={report.checks?.[key] || 'pass'} onChange={e => updateReport('checks', key, e.target.value)}>
               <FormControlLabel value="pass" control={<Radio size="small" />} label="Pass" />
               <FormControlLabel value="fail" control={<Radio size="small" />} label="Fail" />
@@ -5092,8 +5093,8 @@ const Inspections = () => {
     if (!canvas?.elements?.length) return null
     const title = activeReportSchema?.title || selectedReportFormName()
     return (
-      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', boxShadow: 'none' }}>
-        <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>{title || 'Custom Inspection Form'}</Typography>
+      <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', boxShadow: 'none' }}>
+        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>{title || 'Custom Inspection Form'}</Typography>
         <FullWidthCanvasViewer
           schema={canvas}
           values={canvasFormValues}
@@ -5145,10 +5146,10 @@ const Inspections = () => {
       data-chosen-bar
       sx={{
         display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', px: 1.5, py: 1,
-        borderRadius: '14px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE',
+        borderRadius: '14px', bgcolor: '#F7F6FC', border: '1px solid #E4E0F5',
       }}
     >
-      <Typography sx={{ fontWeight: 900, color: '#4C1D95', mr: 'auto', fontSize: 14 }}>
+      <Typography sx={{ fontWeight: 600, color: '#4E3D9E', mr: 'auto', fontSize: 14 }}>
         {chosenAssets.length} selected{allChosen ? ' (all)' : ''}
       </Typography>
       {canEditInspections && (
@@ -5161,7 +5162,7 @@ const Inspections = () => {
             setChosenTechId(current.size === 1 ? Number([...current][0]) : '')
             setChosenTechOpen(true)
           }}
-          sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+          sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
         >
           Change Technician
         </Button>
@@ -5176,14 +5177,14 @@ const Inspections = () => {
               startIcon={<DeleteIcon />}
               disabled={Boolean(batchRemovalBlocked)}
               onClick={() => setChosenRemoveOpen(true)}
-              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
             >
               Remove from Batch
             </Button>
           </span>
         </Tooltip>
       )}
-      <Button size="small" onClick={() => setChosenAssetIds([])} sx={{ textTransform: 'none', fontWeight: 800 }}>Clear</Button>
+      <Button size="small" onClick={() => setChosenAssetIds([])} sx={{ textTransform: 'none', fontWeight: 600 }}>Clear</Button>
     </Box>
   ) : null
 
@@ -5193,14 +5194,14 @@ const Inspections = () => {
         <Chip
           size="small"
           label="Billing approved · batch locked"
-          sx={{ alignSelf: 'center', bgcolor: '#ECFDF5', color: '#047857', fontWeight: 900 }}
+          sx={{ alignSelf: 'center', bgcolor: '#ECFDF5', color: '#047857', fontWeight: 600 }}
         />
       )}
       {selectedBatch.batch_invoice && !selectedBatchBillingApproved && (
         <Chip
           size="small"
           label={`${selectedBatch.batch_invoice.invoice_number} will be updated`}
-          sx={{ alignSelf: 'center', bgcolor: '#F5F3FF', color: '#6D28D9', fontWeight: 900 }}
+          sx={{ alignSelf: 'center', bgcolor: '#F7F6FC', color: '#4E3D9E', fontWeight: 600 }}
         />
       )}
       {canEditInspections && (
@@ -5216,7 +5217,7 @@ const Inspections = () => {
                 setTravelCostOpen(true)
               }}
               disabled={Boolean(travelCostLockedReason)}
-              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
             >
               {Number(selectedBatch.travel_cost || 0) > 0 ? `Travel Cost · ${money(selectedBatch.travel_cost)}` : 'Travel Cost'}
             </Button>
@@ -5233,7 +5234,7 @@ const Inspections = () => {
             startIcon={<AddIcon />}
             onClick={() => setAddExistingAssetOpen(true)}
             disabled={!canAddAssetsToSelectedBatch}
-            sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+            sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
           >
             Add Existing Inventory
           </Button>
@@ -5249,7 +5250,7 @@ const Inspections = () => {
             startIcon={<AddIcon />}
             onClick={() => setAddAssetOpen(true)}
             disabled={!canAddAssetsToSelectedBatch}
-            sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900, bgcolor: '#10B981' }}
+            sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, bgcolor: '#10B981' }}
           >
             Add New Inventory
           </Button>
@@ -5260,17 +5261,13 @@ const Inspections = () => {
 
   return (
     <Box className="page-enter" sx={{ maxWidth: 1440, mx: 'auto' }}>
-      <Card sx={{ p: 3, mb: 3, borderRadius: '24px', border: '1px solid #E6E8F2', background: 'linear-gradient(135deg, #F8FAFF 0%, #F5F3FF 100%)', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Box>
-            <Typography variant="h4" sx={{ color: '#1E1B4B', fontWeight: 900 }}>Inspection Module</Typography>
-            <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>Schedule equipment compliance inspections, initiate on-demand checks, complete technician reports, and prepare billing.</Typography>
-          </Box>
-          <Avatar sx={{ bgcolor: '#EFE7FF', color: '#7C3AED', width: 58, height: 58, borderRadius: '18px' }}><AssignmentTurnedInIcon /></Avatar>
-        </Box>
-      </Card>
+      <PageHeader
+        title="Inspections"
+        subtitle="Schedule compliance inspections, start on-demand checks, complete technician reports and prepare billing"
+        icon={<AssignmentTurnedInIcon />}
+      />
 
-      <Card sx={{ p: 2, mb: 2.5, borderRadius: '20px', border: '1px solid #EEF0F6', boxShadow: '0 12px 30px rgba(49,46,129,0.06)' }}>
+      <Card sx={{ p: 2, mb: 2.5, borderRadius: '20px', border: '1px solid #EEF0F6', boxShadow: '0 12px 30px rgba(16,24,40,0.06)' }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>
           <TextField
             size="small"
@@ -5296,7 +5293,7 @@ const Inspections = () => {
             sx={{ width: { xs: '100%', sm: 220 }, '& .MuiOutlinedInput-root': { borderRadius: '14px' } }}
           />
           {(dateFrom || dateTo) && (
-            <Button onClick={clearDateFilters} variant="text" sx={{ minHeight: 40, borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+            <Button onClick={clearDateFilters} variant="text" sx={{ minHeight: 40, borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
               Clear Dates
             </Button>
           )}
@@ -5308,19 +5305,19 @@ const Inspections = () => {
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
         {renderKpi('Upcoming', stats.upcoming, <EventAvailableIcon />, '#2563EB', 0)}
-        {renderKpi('Assets', stats.instantItems, <BoltIcon />, '#7C3AED', 1)}
+        {renderKpi('Assets', stats.instantItems, <BoltIcon />, '#6550BD', 1)}
         {renderKpi('In Progress', stats.inProgress, <BuildIcon />, '#F59E0B', 2)}
         {renderKpi('Completed', stats.completed, <CheckCircleIcon />, '#059669', 3)}
       </Box>
 
-      <Card sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid #EEF0F6', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
+      <Card sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid #EEF0F6', boxShadow: '0 18px 45px rgba(16,24,40,0.08)' }}>
         {renderTabBar()}
 
         {tab === 0 && (
           <Box data-inspection-tab="upcoming" role="tabpanel" id="inspection-tabpanel" aria-labelledby="inspection-tab-0" sx={tabPanelSx}>
             <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 2, mb: 2, flexDirection: { xs: 'column', sm: 'row' } }}>
               <Box sx={{ minWidth: 0 }}>
-                <Typography component="h2" sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: 20 }}>Upcoming inspections</Typography>
+                <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 20 }}>Upcoming inspections</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13.5 }}>
                   {dateFrom || dateTo
                     ? `Scheduled${dateFrom ? ` from ${formatDate(dateFrom)}` : ''}${dateTo ? ` through ${formatDate(dateTo)}` : ''} (the dates above).`
@@ -5330,7 +5327,7 @@ const Inspections = () => {
                 </Typography>
               </Box>
               {canAddInspections && (
-                <Button startIcon={<AddIcon />} variant="contained" onClick={() => setScheduleDrawerOpen(true)} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 900, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <Button startIcon={<AddIcon />} variant="contained" onClick={() => setScheduleDrawerOpen(true)} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 600, textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   Schedule inspections
                 </Button>
               )}
@@ -5370,7 +5367,7 @@ const Inspections = () => {
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)', xl: 'auto minmax(0, 1fr) minmax(0, 1fr) auto' }, gap: 1.5, alignItems: 'center', mt: 1.5 }}>
                 <Box role="group" aria-label="Frequency" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center', gridColumn: { md: '1 / -1', xl: 'auto' } }}>
-                  <Typography component="span" sx={{ fontSize: 12, fontWeight: 900, color: '#6B7280', mr: 0.5 }}>Frequency</Typography>
+                  <Typography component="span" sx={{ fontSize: 12, fontWeight: 600, color: '#6B7280', mr: 0.5 }}>Frequency</Typography>
                   {UPCOMING_FREQUENCIES.map(option => {
                     const selected = upcomingFrequency === option.value
                     return (
@@ -5381,10 +5378,10 @@ const Inspections = () => {
                         aria-pressed={selected}
                         onClick={() => setUpcomingFrequency(option.value)}
                         sx={{
-                          fontWeight: 800, borderRadius: '10px', height: 32,
-                          bgcolor: selected ? '#7C3AED' : '#F4F1FF',
-                          color: selected ? '#fff' : '#5B21B6',
-                          '&:hover': { bgcolor: selected ? '#6D28D9' : '#EDE9FE' },
+                          fontWeight: 600, borderRadius: '10px', height: 32,
+                          bgcolor: selected ? '#6550BD' : '#F7F6FC',
+                          color: selected ? '#fff' : '#4E3D9E',
+                          '&:hover': { bgcolor: selected ? '#4E3D9E' : '#F2F0FA' },
                         }}
                       />
                     )
@@ -5424,7 +5421,7 @@ const Inspections = () => {
                   startIcon={<FilterAltOffOutlinedIcon />}
                   onClick={clearUpcomingFilters}
                   disabled={!upcomingFiltersActive}
-                  sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', xl: 'end' }, whiteSpace: 'nowrap' }}
+                  sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', xl: 'end' }, whiteSpace: 'nowrap' }}
                 >
                   Clear filters
                 </Button>
@@ -5446,14 +5443,14 @@ const Inspections = () => {
                         aria-selected={selected}
                         onClick={() => setUpcomingView(value)}
                         sx={{
-                          textTransform: 'none', fontWeight: 900, borderRadius: '9px', px: 1.5, minHeight: 36,
+                          textTransform: 'none', fontWeight: 600, borderRadius: '9px', px: 1.5, minHeight: 36,
                           color: selected ? '#1E1B4B' : '#667085', bgcolor: selected ? '#fff' : 'transparent',
                           boxShadow: selected ? '0 1px 3px rgba(16,24,40,0.12)' : 'none',
                           '&:hover': { bgcolor: selected ? '#fff' : '#ECECF3' },
                         }}
                       >
                         {label}
-                        <Box component="span" sx={{ ml: 1, px: 0.9, py: 0.1, borderRadius: '8px', fontSize: 12, bgcolor: selected ? '#EDE9FE' : '#E4E4EC', color: selected ? '#5B21B6' : '#475467' }}>
+                        <Box component="span" sx={{ ml: 1, px: 0.9, py: 0.1, borderRadius: '8px', fontSize: 12, bgcolor: selected ? '#F2F0FA' : '#E4E4EC', color: selected ? '#4E3D9E' : '#475467' }}>
                           {loading ? '…' : count}
                         </Box>
                       </Button>
@@ -5487,16 +5484,16 @@ const Inspections = () => {
           ModalProps={{ keepMounted: false }}
         >
           <Box component="header" sx={{ px: { xs: 2, sm: 3 }, py: 2, borderBottom: '1px solid #EEF0F6', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Avatar sx={{ bgcolor: '#EFE7FF', color: '#7C3AED', borderRadius: '12px', width: 40, height: 40 }}><EventAvailableIcon /></Avatar>
+            <Avatar sx={{ bgcolor: '#F2F0FA', color: '#6550BD', borderRadius: '12px', width: 40, height: 40 }}><EventAvailableIcon /></Avatar>
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography component="h2" id="schedule-inspections-title" sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: 18 }}>Schedule inspections</Typography>
+              <Typography component="h2" id="schedule-inspections-title" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 18 }}>Schedule inspections</Typography>
               <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>Pick a facility and its assets. They are scheduled together as one work order.</Typography>
             </Box>
             <IconButton aria-label="Close" onClick={() => setScheduleDrawerOpen(false)}><CloseIcon /></IconButton>
           </Box>
           <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', px: { xs: 2, sm: 3 }, py: 2.5, display: 'grid', gap: 2.5, alignContent: 'start' }}>
             <Box component="section" aria-label="Facility and technician" sx={{ display: 'grid', gap: 1.5 }}>
-              <Typography sx={{ fontSize: 12, fontWeight: 900, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em' }}>1 · Facility and technician</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'none', letterSpacing: 0 }}>1 · Facility and technician</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1.4fr) minmax(0, 1fr)' }, gap: 1.5 }}>
                 <SearchableSelect<number>
                   label="Facility"
@@ -5536,7 +5533,7 @@ const Inspections = () => {
               </Box>
             </Box>
             <Box component="section" aria-label="Frequency and date" sx={{ display: 'grid', gap: 1.5 }}>
-              <Typography sx={{ fontSize: 12, fontWeight: 900, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em' }}>2 · Frequency and date</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'none', letterSpacing: 0 }}>2 · Frequency and date</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
                 {/* Instant is not a schedule: scheduling sends Annual for it, so that is what shows. */}
                 <TextField select label="Frequency" value={frequency === 'instant' ? 'annual' : frequency} onChange={e => setFrequency(e.target.value as InspectionFrequency)}>
@@ -5548,7 +5545,7 @@ const Inspections = () => {
               </Box>
             </Box>
             <Box component="section" aria-label="Assets" sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
-              <Typography sx={{ fontSize: 12, fontWeight: 900, color: '#6B7280', textTransform: 'uppercase', letterSpacing: '0.06em' }}>3 · Assets</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#6B7280', textTransform: 'none', letterSpacing: 0 }}>3 · Assets</Typography>
               {!facilityId && (
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, p: 2, borderRadius: '14px', bgcolor: '#F9FAFB', border: '1px dashed #E4E7EC' }}>
                   Choose a facility to list its assets.
@@ -5572,7 +5569,7 @@ const Inspections = () => {
                   />
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-                  <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>
+                  <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>
                     {selectedEquipmentIds.length} of {equipment.length} asset{equipment.length === 1 ? '' : 's'} selected for scheduling.
                   </Typography>
                   <Button
@@ -5580,7 +5577,7 @@ const Inspections = () => {
                     variant={allScheduleEquipmentSelected ? 'outlined' : 'contained'}
                     onClick={toggleAllEquipment}
                     disabled={equipmentQ.isLoading || equipment.length === 0}
-                    sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+                    sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
                   >
                     {allScheduleEquipmentSelected ? 'Clear Selection' : 'Select All Assets'}
                   </Button>
@@ -5590,11 +5587,11 @@ const Inspections = () => {
                     <TableHead>
                       <TableRow sx={{ bgcolor: '#F9FAFB' }}>
                         <TableCell padding="checkbox" sx={{ width: 52 }} />
-                        <TableCell sx={{ fontWeight: 900, width: { xs: '32%', sm: '20%' } }}>Asset Tag</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Equipment</TableCell>
-                        <TableCell sx={{ fontWeight: 900, width: '18%', display: { xs: 'none', sm: 'table-cell' } }}>Modality</TableCell>
-                        <TableCell sx={{ fontWeight: 900, width: { xs: '26%', sm: '14%' } }}>Criticality</TableCell>
-                        <TableCell sx={{ fontWeight: 900, width: '18%', display: { xs: 'none', sm: 'table-cell' } }}>Serial #</TableCell>
+                        <TableCell sx={{ fontWeight: 600, width: { xs: '32%', sm: '20%' } }}>Asset Tag</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Equipment</TableCell>
+                        <TableCell sx={{ fontWeight: 600, width: '18%', display: { xs: 'none', sm: 'table-cell' } }}>Modality</TableCell>
+                        <TableCell sx={{ fontWeight: 600, width: { xs: '26%', sm: '14%' } }}>Criticality</TableCell>
+                        <TableCell sx={{ fontWeight: 600, width: '18%', display: { xs: 'none', sm: 'table-cell' } }}>Serial #</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -5611,7 +5608,7 @@ const Inspections = () => {
                           sx={{ cursor: 'pointer' }}
                         >
                           <TableCell padding="checkbox"><Checkbox checked={selectedEquipmentIds.includes(item.id)} inputProps={{ 'aria-label': `Select ${item.asset_tag}` }} /></TableCell>
-                          <TableCell><ClippedTooltipText value={item.asset_tag} monospace color="#7161D8" fontWeight={900} /></TableCell>
+                          <TableCell><ClippedTooltipText value={item.asset_tag} monospace color="#6550BD" fontWeight={600} /></TableCell>
                           <TableCell><ClippedTooltipText value={`${item.make} ${item.model}`} /></TableCell>
                           <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}><ClippedTooltipText value={item.modality_name || '-'} /></TableCell>
                           <TableCell><ClippedTooltipText value={item.criticality || '-'} /></TableCell>
@@ -5631,13 +5628,13 @@ const Inspections = () => {
                 <Button startIcon={<AutoFixHighIcon />} variant="outlined" disabled={!canAddInspections || generateMut.isPending} onClick={() => {
                   if (!canAddInspections) return toast.error('You do not have permission to auto-generate inspections')
                   generateMut.mutate({ facility_id: facilityId ? Number(facilityId) : undefined, days_ahead: 90 })
-                }} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 900, textTransform: 'none' }}>
+                }} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 600, textTransform: 'none' }}>
                   Auto Generate{facilityId ? '' : ' (all facilities)'}
                 </Button>
               </span>
             </Tooltip>
             <Box sx={{ flex: 1 }} />
-            <Button startIcon={<EventAvailableIcon />} variant="contained" onClick={scheduleSelected} disabled={!canAddInspections || !facilityId || !selectedEquipmentIds.length || scheduleMut.isPending} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 900, textTransform: 'none' }}>
+            <Button startIcon={<EventAvailableIcon />} variant="contained" onClick={scheduleSelected} disabled={!canAddInspections || !facilityId || !selectedEquipmentIds.length || scheduleMut.isPending} sx={{ minHeight: 44, borderRadius: '14px', fontWeight: 600, textTransform: 'none' }}>
               {scheduleMut.isPending ? 'Scheduling...' : `Schedule ${selectedEquipmentIds.length || ''} selected`.replace('  ', ' ')}
             </Button>
           </Box>
@@ -5712,7 +5709,7 @@ const Inspections = () => {
                     />
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                    <Typography sx={{ color: '#475467', fontWeight: 800, fontSize: 13.5, minWidth: 0, flex: '1 1 220px' }}>
+                    <Typography sx={{ color: '#475467', fontWeight: 600, fontSize: 13.5, minWidth: 0, flex: '1 1 220px' }}>
                       {selectedFacility.name}: {selectedInstantEquipmentIds.length} selected; {equipment.length} matching asset{equipment.length === 1 ? '' : 's'} shown.
                     </Typography>
                     <Button
@@ -5720,7 +5717,7 @@ const Inspections = () => {
                       variant="outlined"
                       onClick={toggleAllInstantEquipment}
                       disabled={equipmentQ.isLoading || equipment.length === 0}
-                      sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+                      sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
                     >
                       {allInstantEquipmentSelected ? 'Clear Shown Selection' : 'Select All Shown Assets'}
                     </Button>
@@ -5729,7 +5726,7 @@ const Inspections = () => {
                       variant="contained"
                       onClick={startInspection}
                       disabled={!canInitiateInspections || !facilityId || !selectedInstantEquipmentIds.length || createMut.isPending}
-                      sx={{ ...tabActionSx, px: 2.5, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+                      sx={{ ...tabActionSx, px: 2.5, background: '#6550BD' }}
                     >
                       Start Selected Inspection{selectedInstantEquipmentIds.length === 1 ? '' : 's'}
                     </Button>
@@ -5761,7 +5758,7 @@ const Inspections = () => {
                           sx={{ cursor: 'pointer' }}
                         >
                           <TableCell padding="checkbox"><Checkbox checked={selectedInstantEquipmentIds.includes(item.id)} inputProps={{ 'aria-label': `Select ${item.asset_tag}` }} /></TableCell>
-                          <TableCell><ClippedTooltipText value={item.asset_tag} monospace color="#7161D8" fontWeight={900} /></TableCell>
+                          <TableCell><ClippedTooltipText value={item.asset_tag} monospace color="#6550BD" fontWeight={600} /></TableCell>
                           <TableCell><ClippedTooltipText value={`${item.make} ${item.model}`} /></TableCell>
                           <TableCell sx={hideBelow('md')}><ClippedTooltipText value={item.modality_name || '-'} /></TableCell>
                           <TableCell sx={hideBelow('lg')}><ClippedTooltipText value={item.serial_number || '-'} /></TableCell>
@@ -5906,7 +5903,7 @@ const Inspections = () => {
                   }}
                   fullWidth
                 />
-                <Box sx={{ display: 'flex', borderRadius: '12px', border: '1px solid #DDD6FE', overflow: 'hidden', justifySelf: 'start', maxWidth: '100%', gridColumn: { sm: '1 / -1', lg: 'auto' } }} role="group" aria-label="Which forms to list">
+                <Box sx={{ display: 'flex', borderRadius: '12px', border: '1px solid #E4E0F5', overflow: 'hidden', justifySelf: 'start', maxWidth: '100%', gridColumn: { sm: '1 / -1', lg: 'auto' } }} role="group" aria-label="Which forms to list">
                   {([['active', 'Forms'], ['hidden', 'Hidden forms']] as const).map(([view, label]) => (
                     <Button
                       key={view}
@@ -5914,10 +5911,10 @@ const Inspections = () => {
                       aria-pressed={formListView === view}
                       startIcon={view === 'hidden' ? <VisibilityOffOutlinedIcon fontSize="small" /> : undefined}
                       sx={{
-                        borderRadius: 0, px: 2, minHeight: 44, textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap',
-                        bgcolor: formListView === view ? '#7C3AED' : 'transparent',
-                        color: formListView === view ? '#fff' : '#5B21B6',
-                        '&:hover': { bgcolor: formListView === view ? '#6D28D9' : '#F5F3FF' },
+                        borderRadius: 0, px: 2, minHeight: 44, textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap',
+                        bgcolor: formListView === view ? '#6550BD' : 'transparent',
+                        color: formListView === view ? '#fff' : '#4E3D9E',
+                        '&:hover': { bgcolor: formListView === view ? '#4E3D9E' : '#F7F6FC' },
                       }}
                     >
                       {label}
@@ -5931,7 +5928,7 @@ const Inspections = () => {
               {formListQ.isLoading ? listLoading : (formListQ.data?.items || []).length === 0 ? (debouncedFormSearch
                 ? renderListEmpty(
                   `No ${formListView === 'hidden' ? 'hidden forms' : 'forms'} match "${debouncedFormSearch}"${formSearchField === 'all' ? '' : ` in ${(INSPECTION_FORM_SEARCH_FIELDS.find(field => field.value === formSearchField)?.label || '').toLowerCase()}`}.`,
-                  <Button size="small" startIcon={<CloseIcon />} onClick={() => setFormSearch('')} sx={{ fontWeight: 900, textTransform: 'none' }}>Clear search</Button>,
+                  <Button size="small" startIcon={<CloseIcon />} onClick={() => setFormSearch('')} sx={{ fontWeight: 600, textTransform: 'none' }}>Clear search</Button>,
                 )
                 : renderListEmpty(formListView === 'hidden' ? 'No hidden forms.' : 'No inspection forms found.')) : (() => {
                 const formRows = formListQ.data!.items.map((form: InspectionFormOption) => {
@@ -5942,9 +5939,9 @@ const Inspections = () => {
                   const fieldCount = formioForm?.components?.length || cellCount
                   const kind = `Fixed checklist + ${formioForm ? 'temporary external form' : grid ? `${grid.rows}x${grid.columns} custom grid` : 'no custom form'} + Biomed Notes`
                   const hiddenChip = form.archived_at ? (
-                    <Chip size="small" icon={<VisibilityOffOutlinedIcon />} label="Hidden" sx={{ my: 0.5, fontWeight: 800, bgcolor: '#F1F5F9', color: '#475569' }} />
+                    <Chip size="small" icon={<VisibilityOffOutlinedIcon />} label="Hidden" sx={{ my: 0.5, fontWeight: 600, bgcolor: '#F1F5F9', color: '#475569' }} />
                   ) : null
-                  const fieldsChip = <Chip size="small" label={`${fieldCount} custom field${fieldCount === 1 ? '' : 's'}`} sx={{ fontWeight: 900, maxWidth: '100%' }} />
+                  const fieldsChip = <Chip size="small" label={`${fieldCount} custom field${fieldCount === 1 ? '' : 's'}`} sx={{ fontWeight: 600, maxWidth: '100%' }} />
                   const menuButton = (
                     <IconButton
                       size="small"
@@ -5965,7 +5962,7 @@ const Inspections = () => {
                     {formRows.map(({ form, kind, hiddenChip, fieldsChip, menuButton }) => renderRecordCard(
                       `inspection-form-${form.id}`,
                       form.name,
-                      <ClippedTooltipText value={form.name} fontWeight={900} onClick={() => setViewForm(form)} />,
+                      <ClippedTooltipText value={form.name} fontWeight={600} onClick={() => setViewForm(form)} />,
                       [
                         hiddenChip ? <Box key="hidden">{hiddenChip}</Box> : null,
                         <Typography key="kind" sx={{ color: '#8B95A7', fontSize: 12 }}>{kind}</Typography>,
@@ -5994,8 +5991,8 @@ const Inspections = () => {
                             recordLabel={form.name}
                             hover
                           >
-                            <TableCell sx={{ fontWeight: 900, color: '#1E1B4B' }}>
-                              <ClippedTooltipText value={form.name} fontWeight={900} onClick={() => setViewForm(form)} />
+                            <TableCell sx={{ fontWeight: 600, color: '#1E1B4B' }}>
+                              <ClippedTooltipText value={form.name} fontWeight={600} onClick={() => setViewForm(form)} />
                               {hiddenChip}
                               <Typography sx={{ color: '#8B95A7', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{kind}</Typography>
                             </TableCell>
@@ -6017,7 +6014,7 @@ const Inspections = () => {
 
       <Dialog open={Boolean(selectedBatchId)} onClose={() => setSelectedBatchId(null)} maxWidth="xl" fullWidth fullScreen={batchOnPhone} PaperProps={{ sx: { borderRadius: batchOnPhone ? 0 : '22px' } }}>
         <DialogTitle sx={{
-          display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'center', fontWeight: 900, color: '#1E1B4B',
+          display: 'flex', justifyContent: 'space-between', gap: 2, alignItems: 'center', fontWeight: 600, color: '#1E1B4B',
           // On a phone: a slim title, so the assets have the height.
           ...(batchOnPhone ? { px: 2, py: 1.25, fontSize: '1.05rem', lineHeight: 1.3 } : {}),
           [PHONE_ON_ITS_SIDE]: { py: '6px !important', fontSize: '0.95rem' },
@@ -6040,30 +6037,30 @@ const Inspections = () => {
             <Box sx={{ display: 'grid', gap: batchOnPhone ? 1.5 : 2 }}>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: batchOnPhone ? 1 : 2, [PHONE_ON_ITS_SIDE]: { gridTemplateColumns: 'repeat(4, 1fr)' }, ...(batchOnPhone ? { '& > .MuiCard-root': { p: 1.25, borderRadius: '12px' } } : {}) }}>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Work Order</Typography>
-                  <Typography sx={{ color: '#6D28D9', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontWeight: 900, fontSize: '1.02rem', mt: 0.75 }}>{selectedBatch.batch_number}</Typography>
+                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>Work Order</Typography>
+                  <Typography sx={{ color: '#4E3D9E', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontWeight: 600, fontSize: '1.02rem', mt: 0.75 }}>{selectedBatch.batch_number}</Typography>
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Assets</Typography>
-                  <Typography sx={{ color: '#1E1B4B', fontWeight: 900, fontSize: '1.6rem', lineHeight: 1, mt: 0.75 }}>{selectedBatch.asset_count}</Typography>
+                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>Assets</Typography>
+                  <Typography sx={{ color: '#1E1B4B', fontWeight: 600, fontSize: '1.6rem', lineHeight: 1, mt: 0.75 }}>{selectedBatch.asset_count}</Typography>
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Completed</Typography>
+                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>Completed</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 0.75 }}>
-                    <Typography sx={{ color: '#059669', fontWeight: 900, fontSize: '1.6rem', lineHeight: 1 }}>{selectedBatch.completed_count}</Typography>
-                    <Typography sx={{ color: '#94A3B8', fontWeight: 800, fontSize: '0.85rem' }}>/ {selectedBatch.asset_count}</Typography>
+                    <Typography sx={{ color: '#059669', fontWeight: 600, fontSize: '1.6rem', lineHeight: 1 }}>{selectedBatch.completed_count}</Typography>
+                    <Typography sx={{ color: '#94A3B8', fontWeight: 600, fontSize: '0.85rem' }}>/ {selectedBatch.asset_count}</Typography>
                   </Box>
                   <Box sx={{ mt: 1, height: 6, borderRadius: '999px', bgcolor: '#ECFDF5', overflow: 'hidden' }}>
                     <Box sx={{ height: '100%', borderRadius: '999px', bgcolor: '#10B981', transition: 'width .4s ease', width: `${selectedBatch.asset_count ? Math.round((selectedBatch.completed_count / selectedBatch.asset_count) * 100) : 0}%` }} />
                   </Box>
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Technician</Typography>
+                  <Typography sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>Technician</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.75, minWidth: 0 }}>
-                    <Box sx={{ width: 26, height: 26, borderRadius: '50%', bgcolor: '#F4F1FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Box sx={{ width: 26, height: 26, borderRadius: '50%', bgcolor: '#F7F6FC', color: '#6550BD', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <PersonIcon sx={{ fontSize: '0.95rem' }} />
                     </Box>
-                    <Typography data-batch-technician sx={{ color: '#1E1B4B', fontWeight: 900, fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{batchTechnicianLabel}</Typography>
+                    <Typography data-batch-technician sx={{ color: '#1E1B4B', fontWeight: 600, fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{batchTechnicianLabel}</Typography>
                   </Box>
                 </Card>
               </Box>
@@ -6081,7 +6078,7 @@ const Inspections = () => {
                         onChange={toggleAllChosen}
                       />
                     )}
-                    label={<Typography sx={{ fontWeight: 800, fontSize: 14, color: '#334155' }}>Select all ({choosableIds.length})</Typography>}
+                    label={<Typography sx={{ fontWeight: 600, fontSize: 14, color: '#334155' }}>Select all ({choosableIds.length})</Typography>}
                     sx={{ mr: 0 }}
                   />}
                   {choosableIds.length < (selectedBatch.assets || []).length && (
@@ -6098,12 +6095,12 @@ const Inspections = () => {
                     const status = String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
                     const line = (label: string, value?: string | null) => (
                       <Box sx={{ display: 'flex', gap: 1, minWidth: 0, fontSize: 13 }}>
-                        <Typography component="span" sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em', flexShrink: 0, width: 82, pt: '2px' }}>{label}</Typography>
+                        <Typography component="span" sx={{ color: '#94A3B8', fontSize: 11, fontWeight: 600, textTransform: 'none', letterSpacing: 0, flexShrink: 0, width: 82, pt: '2px' }}>{label}</Typography>
                         <Typography component="span" sx={{ color: '#334155', fontSize: 13, fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere' }}>{value || '—'}</Typography>
                       </Box>
                     )
                     return (
-                      <Card key={asset.id} data-batch-asset={asset.id} sx={{ p: 1.25, borderRadius: '12px', border: chosenAssetIds.includes(asset.id) ? '1px solid #A78BFA' : '1px solid #EEF0F6', bgcolor: chosenAssetIds.includes(asset.id) ? '#FAF7FF' : undefined, boxShadow: 'none', display: 'grid', gap: 0.5, alignContent: 'start' }}>
+                      <Card key={asset.id} data-batch-asset={asset.id} sx={{ p: 1.25, borderRadius: '12px', border: chosenAssetIds.includes(asset.id) ? '1px solid #8B7AD6' : '1px solid #EEF0F6', bgcolor: chosenAssetIds.includes(asset.id) ? '#FAF7FF' : undefined, boxShadow: 'none', display: 'grid', gap: 0.5, alignContent: 'start' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
                           {choosableIds.length > 0 && (
                             <Checkbox
@@ -6115,16 +6112,16 @@ const Inspections = () => {
                               inputProps={{ 'aria-label': `Select ${asset.asset_tag || asset.part_number || asset.inspection_number}` }}
                             />
                           )}
-                          <Typography onClick={() => openBatchAsset(asset, selectedBatch)} sx={{ color: '#7161D8', fontWeight: 900, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', cursor: 'pointer', overflowWrap: 'anywhere', minWidth: 0 }}>
+                          <Typography onClick={() => openBatchAsset(asset, selectedBatch)} sx={{ color: '#6550BD', fontWeight: 600, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', cursor: 'pointer', overflowWrap: 'anywhere', minWidth: 0 }}>
                             {asset.asset_tag || asset.part_number || '-'}
                           </Typography>
-                          <Chip size="small" label={status} sx={{ ml: 'auto', maxWidth: '55%', bgcolor: chip.bg, color: chip.color, fontWeight: 800, borderRadius: '8px' }} />
-                          <IconButton size="small" aria-label="Actions" onClick={(event) => openAssetActions(event, asset)} sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                          <Chip size="small" label={status} sx={{ ml: 'auto', maxWidth: '55%', bgcolor: chip.bg, color: chip.color, fontWeight: 600, borderRadius: '8px' }} />
+                          <IconButton size="small" aria-label="Actions" onClick={(event) => openAssetActions(event, asset)} sx={{ bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}>
                             <MoreVertIcon fontSize="small" />
                           </IconButton>
                         </Box>
                         {asset.equipment_description && (
-                          <Typography onClick={() => openBatchAsset(asset, selectedBatch)} sx={{ color: '#312E81', fontWeight: 800, fontSize: 14, cursor: 'pointer', overflowWrap: 'anywhere' }}>
+                          <Typography onClick={() => openBatchAsset(asset, selectedBatch)} sx={{ color: '#312E81', fontWeight: 600, fontSize: 14, cursor: 'pointer', overflowWrap: 'anywhere' }}>
                             {asset.equipment_description}
                           </Typography>
                         )}
@@ -6173,17 +6170,17 @@ const Inspections = () => {
                           />
                         )}
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Asset #</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Make</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Model</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Modality</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Sub-Modality</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Tier</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Description</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Serial</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Technician</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Status</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 900 }}>Actions</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Asset #</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Make</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Model</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Modality</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Sub-Modality</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Tier</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Serial</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Technician</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600 }}>Actions</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -6208,7 +6205,7 @@ const Inspections = () => {
                               />
                             )}
                           </TableCell>
-                          <TableCell><ClippedTooltipText value={asset.asset_tag || asset.part_number || '-'} monospace color="#7161D8" fontWeight={900} onClick={() => openBatchAsset(asset, selectedBatch)} /></TableCell>
+                          <TableCell><ClippedTooltipText value={asset.asset_tag || asset.part_number || '-'} monospace color="#6550BD" fontWeight={600} onClick={() => openBatchAsset(asset, selectedBatch)} /></TableCell>
                           <TableCell><ClippedTooltipText value={asset.make} fallback="—" /></TableCell>
                           <TableCell><ClippedTooltipText value={asset.model} fallback="—" /></TableCell>
                           <TableCell><ClippedTooltipText value={asset.modality_name} fallback="—" fontWeight={700} color="#475569" /></TableCell>
@@ -6225,17 +6222,17 @@ const Inspections = () => {
                             <ClippedTooltipText
                               value={asset.equipment_description}
                               fallback="—"
-                              fontWeight={800}
+                              fontWeight={600}
                               color="#312E81"
-                              sx={{ px: 1, py: 0.5, borderRadius: '8px', bgcolor: '#F5F3FF' }}
+                              sx={{ px: 1, py: 0.5, borderRadius: '8px', bgcolor: '#F7F6FC' }}
                               onClick={() => openBatchAsset(asset, selectedBatch)}
                             />
                           </TableCell>
                           <TableCell><ClippedTooltipText value={asset.serial_number || '-'} onClick={() => openBatchAsset(asset, selectedBatch)} /></TableCell>
                           <TableCell><ClippedTooltipText value={asset.inspector_name} fallback="-" fontWeight={400} /></TableCell>
-                          <TableCell><Chip size="small" label={String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} title={String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} sx={{ maxWidth: '100%', bgcolor: chip.bg, color: chip.color, fontWeight: 800, textTransform: 'none', borderRadius: '8px' }} /></TableCell>
+                          <TableCell><Chip size="small" label={String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} title={String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} sx={{ maxWidth: '100%', bgcolor: chip.bg, color: chip.color, fontWeight: 600, textTransform: 'none', borderRadius: '8px' }} /></TableCell>
                           <TableCell align="right">
-                            <IconButton size="small" onClick={(event) => openAssetActions(event, asset)} sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                            <IconButton size="small" onClick={(event) => openAssetActions(event, asset)} sx={{ bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}>
                               <MoreVertIcon fontSize="small" />
                             </IconButton>
                           </TableCell>
@@ -6264,7 +6261,7 @@ const Inspections = () => {
                   variant="contained"
                   onClick={() => startBatchMut.mutate(selectedBatch.id, { onSuccess: () => setSelectedBatchId(null) })}
                   disabled={startBatchMut.isPending}
-                  sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', bgcolor: '#7C3AED' }}
+                  sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', bgcolor: '#6550BD' }}
                 >
                   Start Batch
                 </Button>
@@ -6274,7 +6271,7 @@ const Inspections = () => {
                 variant="outlined"
                 onClick={() => printBatchReport(selectedBatch)}
                 disabled={!selectedBatch.assets?.length}
-                sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+                sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
               >
                 Print All Reports
               </Button>
@@ -6289,13 +6286,13 @@ const Inspections = () => {
                   Boolean(selectedBatch.batch_invoice) ||
                   generateBatchInvoiceMut.isPending
                 }
-                sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', color: '#059669', borderColor: '#059669', '&:hover': { borderColor: '#047857', bgcolor: '#F0FDF4' } }}
+                sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', color: '#059669', borderColor: '#059669', '&:hover': { borderColor: '#047857', bgcolor: '#F0FDF4' } }}
               >
                 {selectedBatch.batch_invoice ? 'Batch Invoice Generated' : 'Generate Batch Invoice'}
               </Button>
             </>
           )}
-          <Button onClick={() => setSelectedBatchId(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Close</Button>
+          <Button onClick={() => setSelectedBatchId(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Close</Button>
         </DialogActions>
       </Dialog>
 
@@ -6458,7 +6455,7 @@ const Inspections = () => {
       </Menu>
 
       <Dialog open={confirmGridSwitch} onClose={() => setConfirmGridSwitch(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '18px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Switch to the grid editor?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Switch to the grid editor?</DialogTitle>
         <DialogContent dividers>
           <Typography sx={{ fontSize: 14, color: '#334155' }}>
             A canvas layout cannot be turned into a grid, so the grid editor opens empty.
@@ -6466,8 +6463,8 @@ const Inspections = () => {
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setConfirmGridSwitch(false)} sx={{ fontWeight: 900 }}>Stay on Canvas</Button>
-          <Button onClick={() => switchBuilderEngine('grid', true)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+          <Button onClick={() => setConfirmGridSwitch(false)} sx={{ fontWeight: 600 }}>Stay on Canvas</Button>
+          <Button onClick={() => switchBuilderEngine('grid', true)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
             Open Grid Editor
           </Button>
         </DialogActions>
@@ -6483,7 +6480,7 @@ const Inspections = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '18px' } }}
       >
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Remove {removingForm?.name}?
         </DialogTitle>
         <DialogContent dividers>
@@ -6510,14 +6507,14 @@ const Inspections = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRemovingForm(null)} sx={{ fontWeight: 900 }}>
+          <Button onClick={() => setRemovingForm(null)} sx={{ fontWeight: 600 }}>
             Cancel
           </Button>
           <Button
             onClick={() => removingForm && archiveFormMut.mutate(removingForm)}
             disabled={archiveFormMut.isPending || Boolean(removingForm?.archived_at)}
             variant="outlined"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             {removingForm?.archived_at ? 'Already hidden' : 'Hide'}
           </Button>
@@ -6527,7 +6524,7 @@ const Inspections = () => {
               disabled={deleteFormMut.isPending}
               variant="contained"
               color="error"
-              sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+              sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
             >
               Delete
             </Button>
@@ -6536,7 +6533,7 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(techEdit)} onClose={() => setTechEdit(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '18px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Change Technician</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Change Technician</DialogTitle>
         <DialogContent dividers>
           <SearchableSelect<number>
             label="Technician"
@@ -6553,15 +6550,15 @@ const Inspections = () => {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setTechEdit(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button onClick={saveTechnician} disabled={!canEditInspections || techMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+          <Button onClick={() => setTechEdit(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button onClick={saveTechnician} disabled={!canEditInspections || techMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
             Save
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={addExistingAssetOpen} onClose={() => setAddExistingAssetOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Add Existing Inventory to Batch
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             Select assets from {selectedBatch?.facility_name || 'this facility'} that are not already part of this inspection batch.
@@ -6577,7 +6574,7 @@ const Inspections = () => {
             sx={{ mb: 2 }}
           />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-            <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>
+            <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>
               {selectedExistingEquipmentIds.length} of {availableExistingBatchAssets.length} available asset{availableExistingBatchAssets.length === 1 ? '' : 's'} selected.
             </Typography>
             <Button
@@ -6585,7 +6582,7 @@ const Inspections = () => {
               variant={allExistingBatchEquipmentSelected ? 'outlined' : 'contained'}
               onClick={toggleAllExistingBatchEquipment}
               disabled={batchEquipmentQ.isLoading || availableExistingBatchAssets.length === 0}
-              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+              sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
             >
               {allExistingBatchEquipmentSelected ? 'Clear Selection' : 'Select All Assets'}
             </Button>
@@ -6595,11 +6592,11 @@ const Inspections = () => {
               <TableHead>
                 <TableRow sx={{ bgcolor: '#F9FAFB' }}>
                   <TableCell padding="checkbox" />
-                  <TableCell sx={{ fontWeight: 900 }}>Asset #</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Equipment</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Modality</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Serial #</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Criticality</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Asset #</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Equipment</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Modality</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Serial #</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Criticality</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -6624,11 +6621,11 @@ const Inspections = () => {
                     sx={{ cursor: 'pointer' }}
                   >
                     <TableCell padding="checkbox"><Checkbox checked={selectedExistingEquipmentIds.includes(item.id)} /></TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace', color: '#7161D8', fontWeight: 900 }}>{item.asset_tag}</TableCell>
-                    <TableCell><ClippedTooltipText value={`${item.make} ${item.model}`} fontWeight={800} /></TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', color: '#6550BD', fontWeight: 600 }}>{item.asset_tag}</TableCell>
+                    <TableCell><ClippedTooltipText value={`${item.make} ${item.model}`} fontWeight={600} /></TableCell>
                     <TableCell>{item.modality_name || '-'}</TableCell>
                     <TableCell><ClippedTooltipText value={item.serial_number || '-'} /></TableCell>
-                    <TableCell><Chip size="small" label={item.criticality || 'standard'} sx={{ fontWeight: 900 }} /></TableCell>
+                    <TableCell><Chip size="small" label={item.criticality || 'standard'} sx={{ fontWeight: 600 }} /></TableCell>
                   </ContextTableRow>
                 ))}
               </TableBody>
@@ -6636,13 +6633,13 @@ const Inspections = () => {
           </TableContainer>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setAddExistingAssetOpen(false)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setAddExistingAssetOpen(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             startIcon={addBatchExistingAssetsMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />}
             onClick={submitExistingBatchAssets}
             disabled={!canAddAssetsToSelectedBatch || addBatchExistingAssetsMut.isPending || selectedExistingEquipmentIds.length === 0}
             variant="contained"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Add {selectedExistingEquipmentIds.length || ''} Asset{selectedExistingEquipmentIds.length === 1 ? '' : 's'}
           </Button>
@@ -6650,7 +6647,7 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={addAssetOpen} onClose={() => setAddAssetOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Add New Inventory to Batch</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Add New Inventory to Batch</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2, pt: 1 }}>
             <TextField label="Asset # *" value={batchAssetForm.asset_tag} onChange={e => setBatchAssetForm(prev => ({ ...prev, asset_tag: e.target.value }))} />
@@ -6727,8 +6724,8 @@ const Inspections = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setAddAssetOpen(false)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button startIcon={addBatchAssetMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />} onClick={submitBatchAsset} disabled={!canAddAssetsToSelectedBatch || addBatchAssetMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', bgcolor: '#10B981' }}>
+          <Button onClick={() => setAddAssetOpen(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button startIcon={addBatchAssetMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />} onClick={submitBatchAsset} disabled={!canAddAssetsToSelectedBatch || addBatchAssetMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', bgcolor: '#10B981' }}>
             Add Asset
           </Button>
         </DialogActions>
@@ -6743,7 +6740,7 @@ const Inspections = () => {
         const rightChecks = ['cleaning', 'lubrication', 'calibration'].map(key => [key, CHECK_FIELD_LABELS[key]] as [string, string])
         return (
           <Dialog open={Boolean(viewForm)} onClose={() => setViewForm(null)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-            <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+            <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
               {viewForm.name}
               <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
                 {viewForm.description || 'Inspection form preview'}
@@ -6752,13 +6749,13 @@ const Inspections = () => {
             <DialogContent dividers>
               <Box sx={{ display: 'grid', gap: 2.5 }}>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>Inspection Report</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Inspection Report</Typography>
                   <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
                     <Table size="small">
                       <TableHead>
                         <TableRow>
                           {['Test', 'Pass', 'Fail', 'N/A', 'Test', 'Pass', 'Fail', 'N/A'].map(header => (
-                            <TableCell key={header} align="center" sx={{ fontWeight: 900 }}>{header}</TableCell>
+                            <TableCell key={header} align="center" sx={{ fontWeight: 600 }}>{header}</TableCell>
                           ))}
                         </TableRow>
                       </TableHead>
@@ -6792,16 +6789,16 @@ const Inspections = () => {
                   </TableContainer>
                 </Card>
 
-                <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', boxShadow: 'none' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#4F46E5', mb: 1.5 }}>{canvasForm ? previewSchema.title : formioForm?.title || grid?.title || 'Custom Form'}</Typography>
+                <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', boxShadow: 'none' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#4F46E5', mb: 1.5 }}>{canvasForm ? previewSchema.title : formioForm?.title || grid?.title || 'Custom Form'}</Typography>
                   {canvasForm ? (
                     <FullWidthCanvasViewer schema={canvasForm} readOnly />
                   ) : formioForm?.components ? (
-                    <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>
+                    <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>
                       This is a temporary Form.io form. Please edit/recreate it with the custom grid builder.
                     </Typography>
                   ) : !grid ? (
-                    <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>No custom grid is saved on this form.</Typography>
+                    <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>No custom grid is saved on this form.</Typography>
                   ) : (
                     <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
                       <Table size="small">
@@ -6835,7 +6832,7 @@ const Inspections = () => {
                                     {cell.blocks?.length ? renderCustomGridCellBlocks(cell, {}, true) : (
                                       <>
                                         {shouldShowGridCellTitle(cell) && (
-                                          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'center' }}>{cell.label}</Typography>
+                                          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'center' }}>{cell.label}</Typography>
                                         )}
                                         {cell.type === 'text' ? null : cell.type === 'input' ? (
                 <TextField disabled size="small" fullWidth placeholder="" />
@@ -6868,7 +6865,7 @@ const Inspections = () => {
                 </Card>
 
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Biomed Notes</Typography>
                   <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '10px' }}>
                     <Table size="small">
                       <TableBody>
@@ -6879,7 +6876,7 @@ const Inspections = () => {
                           ['Summary'],
                         ].map(([label]) => (
                           <TableRow key={label}>
-                            <TableCell sx={{ width: 280, fontWeight: 900 }}>{label}</TableCell>
+                            <TableCell sx={{ width: 280, fontWeight: 600 }}>{label}</TableCell>
                             <TableCell><TextField disabled size="small" fullWidth /></TableCell>
                           </TableRow>
                         ))}
@@ -6890,14 +6887,14 @@ const Inspections = () => {
               </Box>
             </DialogContent>
             <DialogActions sx={{ px: 3, py: 2 }}>
-              <Button onClick={() => setViewForm(null)} variant="contained" sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}>Close</Button>
+              <Button onClick={() => setViewForm(null)} variant="contained" sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}>Close</Button>
             </DialogActions>
           </Dialog>
         )
       })()}
 
       <Dialog open={formBuilderOpen} onClose={() => setFormBuilderOpen(false)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {formBuilderMode === 'create' ? 'Create Inspection Form' : formBuilderMode === 'report-custom' ? 'Customize Report Form' : 'Edit Inspection Form'}
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             The default Inspection Report and Biomed Notes stay fixed. Build the reusable middle custom grid here.
@@ -6911,28 +6908,28 @@ const Inspections = () => {
             </Box>
 
             <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #E5E7EB', boxShadow: 'none' }}>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Inspection Report</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Inspection Report</Typography>
               <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
                 Fixed default checklist: test rows, Pass / Fail / N/A radio buttons, Set / Read, Replaced On / Due.
               </Typography>
             </Card>
 
-            <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', boxShadow: 'none' }}>
+            <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', boxShadow: 'none' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Middle Custom Section</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Middle Custom Section</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography sx={{ fontSize: 12, color: '#64748B', fontWeight: 700 }}>Builder:</Typography>
-                  <Box sx={{ display: 'flex', borderRadius: '10px', border: '1px solid #DDD6FE', overflow: 'hidden' }}>
+                  <Box sx={{ display: 'flex', borderRadius: '10px', border: '1px solid #E4E0F5', overflow: 'hidden' }}>
                     {(['grid', 'canvas'] as const).map(eng => (
                       <Box
                         key={eng}
                         onClick={() => switchBuilderEngine(eng)}
                         sx={{
-                          px: 2, py: 0.5, cursor: 'pointer', fontSize: 12, fontWeight: 800,
-                          bgcolor: formBuilderEngine === eng ? '#7C3AED' : 'transparent',
-                          color: formBuilderEngine === eng ? '#fff' : '#5B21B6',
+                          px: 2, py: 0.5, cursor: 'pointer', fontSize: 12, fontWeight: 600,
+                          bgcolor: formBuilderEngine === eng ? '#6550BD' : 'transparent',
+                          color: formBuilderEngine === eng ? '#fff' : '#4E3D9E',
                           transition: 'all 0.15s',
-                          '&:hover': { bgcolor: formBuilderEngine === eng ? '#6D28D9' : '#F5F3FF' },
+                          '&:hover': { bgcolor: formBuilderEngine === eng ? '#4E3D9E' : '#F7F6FC' },
                           textTransform: 'capitalize',
                         }}
                       >
@@ -6968,17 +6965,17 @@ const Inspections = () => {
                 Create the table first, then click any cell to add input fields, radio groups, checkboxes, or text.
               </Typography>
               {!formBuilderSchema.custom_grid ? (
-                <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #DDD6FE', bgcolor: '#FBFAFF', boxShadow: 'none' }}>
+                <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #E4E0F5', bgcolor: '#F7F6FC', boxShadow: 'none' }}>
                   <Box sx={{ display: 'flex', gap: 2.5, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
                     <Box sx={{ textAlign: { xs: 'center', md: 'left' } }}>
-                      <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 18 }}>Insert table</Typography>
-                      <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 800 }}>
+                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 18 }}>Insert table</Typography>
+                      <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 600 }}>
                         Hover over the boxes and click the size you want.
                       </Typography>
                       <Chip
                         size="small"
                         label={tablePickerHover ? `${tablePickerHover.rows} x ${tablePickerHover.columns}` : 'Select table size'}
-                        sx={{ mt: 1, bgcolor: '#EDE9FE', color: '#5B21B6', fontWeight: 950 }}
+                        sx={{ mt: 1, bgcolor: '#F2F0FA', color: '#4E3D9E', fontWeight: 600 }}
                       />
                     </Box>
                     <Box
@@ -7023,8 +7020,8 @@ const Inspections = () => {
                               width: 22,
                               height: 22,
                               borderRadius: '5px',
-                              border: active ? '1px solid #7C3AED' : '1px solid #CBD5E1',
-                              bgcolor: active ? '#DDD6FE' : '#FFFFFF',
+                              border: active ? '1px solid #6550BD' : '1px solid #CBD5E1',
+                              bgcolor: active ? '#E4E0F5' : '#FFFFFF',
                               cursor: 'pointer',
                               transition: 'all 120ms ease',
                               '&:hover': { transform: 'scale(1.08)' },
@@ -7042,25 +7039,25 @@ const Inspections = () => {
                     value={formBuilderSchema.custom_grid?.title || 'Set Title'}
                     onChange={e => updateBuilderGridTitle(e.target.value)}
                   />
-                  <Card sx={{ p: 1.5, borderRadius: '14px', border: '1px solid #DDD6FE', bgcolor: '#FBFAFF', boxShadow: 'none' }}>
+                  <Card sx={{ p: 1.5, borderRadius: '14px', border: '1px solid #E4E0F5', bgcolor: '#F7F6FC', boxShadow: 'none' }}>
                     <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
                       <Chip
                         label={selectedBuilderCell ? `Selected: Cell ${selectedBuilderCell.row + 1}.${selectedBuilderCell.column + 1}` : 'Select a cell to edit'}
-                        sx={{ fontWeight: 900, bgcolor: '#EDE9FE', color: '#5B21B6' }}
+                        sx={{ fontWeight: 600, bgcolor: '#F2F0FA', color: '#4E3D9E' }}
                       />
                       <Divider orientation="vertical" flexItem />
-                      <Button size="small" startIcon={<AddIcon />} onClick={addBuilderRow} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Add Row</Button>
-                      <Button size="small" startIcon={<AddIcon />} onClick={addBuilderColumn} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Add Column</Button>
-                      <Button size="small" onClick={duplicateBuilderRow} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Duplicate Row</Button>
-                      <Button size="small" startIcon={<RemoveIcon />} onClick={deleteBuilderRow} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Delete Row</Button>
-                      <Button size="small" startIcon={<RemoveIcon />} onClick={deleteBuilderColumn} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Delete Column</Button>
+                      <Button size="small" startIcon={<AddIcon />} onClick={addBuilderRow} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Add Row</Button>
+                      <Button size="small" startIcon={<AddIcon />} onClick={addBuilderColumn} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Add Column</Button>
+                      <Button size="small" onClick={duplicateBuilderRow} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Duplicate Row</Button>
+                      <Button size="small" startIcon={<RemoveIcon />} onClick={deleteBuilderRow} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Delete Row</Button>
+                      <Button size="small" startIcon={<RemoveIcon />} onClick={deleteBuilderColumn} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Delete Column</Button>
                       <Divider orientation="vertical" flexItem />
-                      <Button size="small" onClick={() => mergeSelectedBuilderCell('right')} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Merge Right</Button>
-                      <Button size="small" onClick={() => mergeSelectedBuilderCell('down')} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Merge Down</Button>
-                      <Button size="small" onClick={splitSelectedBuilderCell} disabled={!selectedBuilderCell || !selectedGridCell || ((selectedGridCell.rowSpan || 1) === 1 && (selectedGridCell.colSpan || 1) === 1)} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Split</Button>
-                      <Button size="small" onClick={clearSelectedBuilderCell} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>Clear Cell</Button>
+                      <Button size="small" onClick={() => mergeSelectedBuilderCell('right')} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Merge Right</Button>
+                      <Button size="small" onClick={() => mergeSelectedBuilderCell('down')} disabled={!selectedBuilderCell} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Merge Down</Button>
+                      <Button size="small" onClick={splitSelectedBuilderCell} disabled={!selectedBuilderCell || !selectedGridCell || ((selectedGridCell.rowSpan || 1) === 1 && (selectedGridCell.colSpan || 1) === 1)} sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Split</Button>
+                      <Button size="small" onClick={clearSelectedBuilderCell} disabled={!selectedBuilderCell} color="error" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>Clear Cell</Button>
                     </Box>
-                    <Typography sx={{ mt: 1, color: '#64748B', fontSize: 12, fontWeight: 800 }}>
+                    <Typography sx={{ mt: 1, color: '#64748B', fontSize: 12, fontWeight: 600 }}>
                       Tip: drag the right edge of a cell to resize width, or the bottom edge to resize height.
                     </Typography>
                   </Card>
@@ -7069,10 +7066,10 @@ const Inspections = () => {
                     <Card sx={{ p: 1.5, borderRadius: '16px', border: '1px solid #C4B5FD', bgcolor: '#FFFFFF', boxShadow: 'none' }}>
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
                         <Box>
-                          <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 20 }}>
+                          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 20 }}>
                             Edit Cell {selectedBuilderCell.row + 1}.{selectedBuilderCell.column + 1}
                           </Typography>
-                          <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 800 }}>
+                          <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 600 }}>
                             Add what this table cell should contain. The table preview updates below.
                           </Typography>
                         </Box>
@@ -7088,15 +7085,15 @@ const Inspections = () => {
                         />
                         <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
                           {(['left', 'center', 'right'] as GridHorizontalAlign[]).map(align => (
-                            <Button key={align} size="small" variant={(selectedGridCell.align || 'center') === align ? 'contained' : 'outlined'} onClick={() => updateSelectedGridCell({ align })} sx={{ minWidth: 64, borderRadius: '10px', textTransform: 'capitalize', fontWeight: 900 }}>{align}</Button>
+                            <Button key={align} size="small" variant={(selectedGridCell.align || 'center') === align ? 'contained' : 'outlined'} onClick={() => updateSelectedGridCell({ align })} sx={{ minWidth: 64, borderRadius: '10px', textTransform: 'capitalize', fontWeight: 600 }}>{align}</Button>
                           ))}
                           {(['top', 'middle', 'bottom'] as GridVerticalAlign[]).map(verticalAlign => (
-                            <Button key={verticalAlign} size="small" variant={(selectedGridCell.verticalAlign || 'middle') === verticalAlign ? 'contained' : 'outlined'} onClick={() => updateSelectedGridCell({ verticalAlign })} sx={{ minWidth: 72, borderRadius: '10px', textTransform: 'capitalize', fontWeight: 900 }}>{verticalAlign}</Button>
+                            <Button key={verticalAlign} size="small" variant={(selectedGridCell.verticalAlign || 'middle') === verticalAlign ? 'contained' : 'outlined'} onClick={() => updateSelectedGridCell({ verticalAlign })} sx={{ minWidth: 72, borderRadius: '10px', textTransform: 'capitalize', fontWeight: 600 }}>{verticalAlign}</Button>
                           ))}
                         </Box>
                       </Box>
 
-                      <Typography sx={{ color: '#475569', fontSize: 12, fontWeight: 950, mb: 0.75 }}>Add to this cell</Typography>
+                      <Typography sx={{ color: '#475569', fontSize: 12, fontWeight: 600, mb: 0.75 }}>Add to this cell</Typography>
                       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(5, 1fr)' }, gap: 1, mb: 1.5 }}>
                         {[
                           { label: 'Input', helper: 'Single text box', type: 'input' as GridCellBlockType },
@@ -7112,24 +7109,24 @@ const Inspections = () => {
                             sx={{
                               p: 1.25,
                               borderRadius: '14px',
-                              border: '1px solid #DDD6FE',
+                              border: '1px solid #E4E0F5',
                               bgcolor: '#FFFFFF',
                               color: '#1E1B4B',
                               textTransform: 'none',
                               justifyContent: 'flex-start',
                               textAlign: 'left',
-                              '&:hover': { bgcolor: '#F5F3FF', borderColor: '#7C3AED' },
+                              '&:hover': { bgcolor: '#F7F6FC', borderColor: '#6550BD' },
                             }}
                           >
                             <Box>
-                              <Typography sx={{ fontWeight: 950, lineHeight: 1.1 }}>{action.label}</Typography>
-                              <Typography sx={{ fontSize: 11, fontWeight: 800, opacity: 0.78 }}>{action.helper}</Typography>
+                              <Typography sx={{ fontWeight: 600, lineHeight: 1.1 }}>{action.label}</Typography>
+                              <Typography sx={{ fontSize: 11, fontWeight: 600, opacity: 0.78 }}>{action.helper}</Typography>
                             </Box>
                           </Button>
                         ))}
                       </Box>
 
-                      <Typography sx={{ color: '#475569', fontSize: 12, fontWeight: 950, mb: 0.75 }}>Cell contents</Typography>
+                      <Typography sx={{ color: '#475569', fontSize: 12, fontWeight: 600, mb: 0.75 }}>Cell contents</Typography>
                       {selectedGridCell.blocks?.length ? (
                         <Box sx={{ display: 'grid', gap: 1 }}>
                           {selectedGridCell.blocks.map((block, blockIndex) => {
@@ -7165,7 +7162,7 @@ const Inspections = () => {
                                 sx={{ p: 1.25, borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: '#F8FAFC', display: 'grid', gap: 1, cursor: 'grab', '&:active': { cursor: 'grabbing' } }}
                               >
                                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'auto 1fr auto' }, gap: 1, alignItems: 'center' }}>
-                                  <Chip size="small" label={`Drag · ${blockName}`} sx={{ fontWeight: 950, bgcolor: '#EDE9FE', color: '#5B21B6' }} />
+                                  <Chip size="small" label={`Drag · ${blockName}`} sx={{ fontWeight: 600, bgcolor: '#F2F0FA', color: '#4E3D9E' }} />
                                   <TextField
                                     size="small"
                                     label={labelName}
@@ -7193,7 +7190,7 @@ const Inspections = () => {
                                 {(block.type === 'checkbox' || block.type === 'radio') && (
                                   <Box sx={{ display: 'grid', gap: 0.75, pl: { xs: 0, md: 8 } }}>
                                     <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
-                                      <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 950, mr: 0.5 }}>
+                                      <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 600, mr: 0.5 }}>
                                         Option layout
                                       </Typography>
                                       {([
@@ -7206,7 +7203,7 @@ const Inspections = () => {
                                           size="small"
                                           variant={normalizeGridOptionLayout(block.optionLayout) === layoutValue ? 'contained' : 'outlined'}
                                           onClick={() => updateGridCellBlock(selectedBuilderCell.row, selectedBuilderCell.column, blockIndex, { optionLayout: layoutValue })}
-                                          sx={{ borderRadius: '999px', textTransform: 'none', fontWeight: 900, minWidth: 90 }}
+                                          sx={{ borderRadius: '999px', textTransform: 'none', fontWeight: 600, minWidth: 90 }}
                                         >
                                           {layoutLabel}
                                         </Button>
@@ -7223,7 +7220,7 @@ const Inspections = () => {
                                             aria-label="Move option up"
                                             disabled={optionIndex === 0}
                                             onClick={() => nudgeGridCellBlockOption(selectedBuilderCell.row, selectedBuilderCell.column, blockIndex, optionIndex, -1)}
-                                            sx={{ width: 30, height: 30, color: '#6D28D9', border: '1px solid #EDE9FE' }}
+                                            sx={{ width: 30, height: 30, color: '#4E3D9E', border: '1px solid #F2F0FA' }}
                                           >
                                             <KeyboardArrowUpIcon fontSize="small" />
                                           </IconButton>
@@ -7232,7 +7229,7 @@ const Inspections = () => {
                                             aria-label="Move option down"
                                             disabled={optionIndex >= (block.options?.length ? block.options : ['Option']).length - 1}
                                             onClick={() => nudgeGridCellBlockOption(selectedBuilderCell.row, selectedBuilderCell.column, blockIndex, optionIndex, 1)}
-                                            sx={{ width: 30, height: 30, color: '#6D28D9', border: '1px solid #EDE9FE' }}
+                                            sx={{ width: 30, height: 30, color: '#4E3D9E', border: '1px solid #F2F0FA' }}
                                           >
                                             <KeyboardArrowDownIcon fontSize="small" />
                                           </IconButton>
@@ -7248,7 +7245,7 @@ const Inspections = () => {
                                         </IconButton>
                                       </Box>
                                     ))}
-                                    <Button size="small" startIcon={<AddIcon />} onClick={() => addGridCellBlockOption(selectedBuilderCell.row, selectedBuilderCell.column, blockIndex)} sx={{ justifySelf: 'start', borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}>
+                                    <Button size="small" startIcon={<AddIcon />} onClick={() => addGridCellBlockOption(selectedBuilderCell.row, selectedBuilderCell.column, blockIndex)} sx={{ justifySelf: 'start', borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>
                                       Add option
                                     </Button>
                                   </Box>
@@ -7259,7 +7256,7 @@ const Inspections = () => {
                         </Box>
                       ) : (
                         <Box sx={{ p: 2, borderRadius: '12px', border: '1px dashed #C4B5FD', bgcolor: '#FAF5FF' }}>
-                          <Typography sx={{ color: '#5B21B6', fontWeight: 900 }}>
+                          <Typography sx={{ color: '#4E3D9E', fontWeight: 600 }}>
                             Empty cell. Choose Input, Radio, Checkboxes, Text, or Comments above.
                           </Typography>
                         </Box>
@@ -7289,8 +7286,8 @@ const Inspections = () => {
                                     height: cell.height || 74,
                                     verticalAlign: cell.verticalAlign || 'middle',
                                     border: '1px solid #D8DEE9',
-                                    bgcolor: isSelected ? '#F5F3FF' : rowIndex % 2 ? '#FAFAFA' : '#FFFFFF',
-                                    outline: isSelected ? '2px solid #7C3AED' : 'none',
+                                    bgcolor: isSelected ? '#F7F6FC' : rowIndex % 2 ? '#FAFAFA' : '#FFFFFF',
+                                    outline: isSelected ? '2px solid #6550BD' : 'none',
                                     outlineOffset: '-2px',
                                     cursor: 'pointer',
                                     position: 'relative',
@@ -7309,18 +7306,18 @@ const Inspections = () => {
                                       textAlign: cell.align || 'center',
                                     }}
                                   >
-                                    <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 900 }}>
+                                    <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 600 }}>
                                       Cell {rowIndex + 1}.{columnIndex + 1}
                                       {(cell.rowSpan || 1) > 1 || (cell.colSpan || 1) > 1
                                         ? ` · ${cell.rowSpan || 1}x${cell.colSpan || 1}`
                                         : ''}
                                     </Typography>
                                     {shouldShowGridCellTitle(cell) ? (
-                                      <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
+                                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
                                         {cell.label}
                                       </Typography>
                                     ) : !cell.blocks?.length && cell.type === 'text' ? (
-                                      <Typography sx={{ color: '#94A3B8', fontSize: 12, fontWeight: 800 }}>
+                                      <Typography sx={{ color: '#94A3B8', fontSize: 12, fontWeight: 600 }}>
                                         Click to edit
                                       </Typography>
                                     ) : null}
@@ -7399,7 +7396,7 @@ const Inspections = () => {
                                 verticalAlign: 'middle',
                                 cursor: 'grab',
                                 '&:active': { cursor: 'grabbing' },
-                                '&:hover': { bgcolor: '#EDE9FE' },
+                                '&:hover': { bgcolor: '#F2F0FA' },
                               }}
                             >
                               <Tooltip title={`Drag to reorder row ${rowIndex + 1}`} placement="left">
@@ -7423,8 +7420,8 @@ const Inspections = () => {
                                     height: cell.height || 74,
                                     verticalAlign: cell.verticalAlign || 'middle',
                                     border: '1px solid #D8DEE9',
-                                    bgcolor: isSelected ? '#F5F3FF' : rowIndex % 2 ? '#FAFAFA' : '#FFFFFF',
-                                    outline: isSelected ? '2px solid #7C3AED' : 'none',
+                                    bgcolor: isSelected ? '#F7F6FC' : rowIndex % 2 ? '#FAFAFA' : '#FFFFFF',
+                                    outline: isSelected ? '2px solid #6550BD' : 'none',
                                     outlineOffset: '-2px',
                                     cursor: 'pointer',
                                     position: 'relative',
@@ -7443,18 +7440,18 @@ const Inspections = () => {
                                       textAlign: cell.align || 'center',
                                     }}
                                   >
-                                    <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 900 }}>
+                                    <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 600 }}>
                                       Cell {rowIndex + 1}.{columnIndex + 1}
                                       {(cell.rowSpan || 1) > 1 || (cell.colSpan || 1) > 1
                                         ? ` · ${cell.rowSpan || 1}x${cell.colSpan || 1}`
                                         : ''}
                                     </Typography>
                                     {shouldShowGridCellTitle(cell) ? (
-                                      <Typography sx={{ fontWeight: 900, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
+                                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', textAlign: cell.align || 'center' }}>
                                         {cell.label}
                                       </Typography>
                                     ) : !cell.blocks?.length && cell.type === 'text' ? (
-                                      <Typography sx={{ color: '#94A3B8', fontSize: 12, fontWeight: 800 }}>
+                                      <Typography sx={{ color: '#94A3B8', fontSize: 12, fontWeight: 600 }}>
                                         Click to edit
                                       </Typography>
                                     ) : null}
@@ -7516,7 +7513,7 @@ const Inspections = () => {
                                                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                                                     cursor: 'grab', color: '#94A3B8', borderRadius: '6px',
                                                     '&:active': { cursor: 'grabbing' },
-                                                    '&:hover': { bgcolor: '#EDE9FE', color: '#6D28D9' },
+                                                    '&:hover': { bgcolor: '#F2F0FA', color: '#4E3D9E' },
                                                   }}
                                                 >
                                                   <DragIndicatorIcon sx={{ fontSize: 16 }} />
@@ -7551,7 +7548,7 @@ const Inspections = () => {
                                             event.stopPropagation()
                                             addGridCellOption(rowIndex, columnIndex)
                                           }}
-                                          sx={{ justifySelf: 'center', borderRadius: '10px', textTransform: 'none', fontWeight: 900 }}
+                                          sx={{ justifySelf: 'center', borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}
                                         >
                                           Add option
                                         </Button>
@@ -7569,7 +7566,7 @@ const Inspections = () => {
                                       height: '100%',
                                       cursor: 'col-resize',
                                       zIndex: 2,
-                                      '&:hover': { bgcolor: 'rgba(124, 58, 237, 0.18)' },
+                                      '&:hover': { bgcolor: 'rgba(101,80,189, 0.18)' },
                                     }}
                                   />
                                   <Box
@@ -7583,7 +7580,7 @@ const Inspections = () => {
                                       height: 7,
                                       cursor: 'row-resize',
                                       zIndex: 2,
-                                      '&:hover': { bgcolor: 'rgba(124, 58, 237, 0.18)' },
+                                      '&:hover': { bgcolor: 'rgba(101,80,189, 0.18)' },
                                     }}
                                   />
                                 </TableCell>
@@ -7601,7 +7598,7 @@ const Inspections = () => {
             </Card>
 
             <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #E5E7EB', boxShadow: 'none' }}>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Biomed Notes</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Biomed Notes</Typography>
 
               <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
                 Fixed default notes: Reported Problem, Problem Found, Corrective action taken, and Summary.
@@ -7610,13 +7607,13 @@ const Inspections = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setFormBuilderOpen(false)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setFormBuilderOpen(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             startIcon={formBuilderMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <SaveIcon />}
             onClick={saveFormBuilder}
             disabled={!canEditInspections || formBuilderMut.isPending}
             variant="contained"
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             {formBuilderMode === 'report-custom' ? 'Apply Custom Form' : 'Save Form'}
           </Button>
@@ -7632,7 +7629,7 @@ const Inspections = () => {
         PaperProps={{ sx: { borderRadius: reportOnPhone ? 0 : '22px' } }}
       >
         <DialogTitle sx={{
-          fontWeight: 900, color: '#1E1B4B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap', px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, fontSize: { xs: '1.05rem', sm: undefined },
+          fontWeight: 600, color: '#1E1B4B', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap', px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, fontSize: { xs: '1.05rem', sm: undefined },
           [PHONE_ON_ITS_SIDE]: { py: '6px !important', px: '16px !important', fontSize: '0.95rem', flexWrap: 'nowrap', '& p': { fontSize: '12px' }, '& .MuiChip-root': { height: 26 } },
         }}>
           <Box>
@@ -7647,8 +7644,8 @@ const Inspections = () => {
         <DialogContent dividers sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
           {report && (
             <Box sx={{ display: 'grid', gap: 3 }}>
-              <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EDE9FE', bgcolor: '#FAF5FF' }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.5 }}>Report Activity Form</Typography>
+              <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #F2F0FA', bgcolor: '#FAF5FF' }}>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.5 }}>Report Activity Form</Typography>
                 <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700, mb: 1.5 }}>
                   Choose the form source for this inspection report. Custom forms can be saved for future assets.
                 </Typography>
@@ -7679,8 +7676,8 @@ const Inspections = () => {
                   />
                   <FormControlLabel value="custom" control={<Radio />} label="Customize Form" />
                 </RadioGroup>
-                <Box sx={{ mt: 1.5, p: 1.5, borderRadius: '14px', bgcolor: '#FFFFFF', border: reportFormSource === 'existing' ? '1px solid #7C3AED' : '1px solid #EDE9FE', maxWidth: 620 }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.75 }}>
+                <Box sx={{ mt: 1.5, p: 1.5, borderRadius: '14px', bgcolor: '#FFFFFF', border: reportFormSource === 'existing' ? '1px solid #6550BD' : '1px solid #F2F0FA', maxWidth: 620 }}>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.75 }}>
                     Use Existing Inspection Form
                   </Typography>
                   <SearchableSelect<number>
@@ -7723,7 +7720,7 @@ const Inspections = () => {
                         control={<Checkbox checked={saveCustomForm} onChange={e => setSaveCustomForm(e.target.checked)} />}
                         label="Save to Inspection Forms"
                       />
-                      <Button size="small" startIcon={<EditIcon />} variant="outlined" onClick={openReportCustomBuilder} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}>
+                      <Button size="small" startIcon={<EditIcon />} variant="outlined" onClick={openReportCustomBuilder} sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}>
                         Edit Fields
                       </Button>
                       <Button
@@ -7732,7 +7729,7 @@ const Inspections = () => {
                         variant="contained"
                         onClick={() => saveCustomTemplateMut.mutate()}
                         disabled={saveCustomTemplateMut.isPending || (!reportCustomSchema?.custom_grid && !reportCustomSchema?.formio_form?.components)}
-                        sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 900 }}
+                        sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600 }}
                       >
                         Save Form Only
                       </Button>
@@ -7752,10 +7749,10 @@ const Inspections = () => {
                 </>
               ) : renderDefaultReportCore()}
               <Divider />
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Operational Report Details</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Operational Report Details</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.2fr 1fr' }, gap: 2 }}>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Measurements</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Measurements</Typography>
                   {(report.measurements || []).map((item: any, index: number) => (
                     <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1.1fr 0.8fr 0.8fr 0.6fr 0.8fr' }, gap: 1, mb: 1, pb: { xs: 1, sm: 0 }, borderBottom: { xs: '1px dashed #E5E7EB', sm: 'none' }, '& > :first-of-type': { gridColumn: { xs: '1 / -1', sm: 'auto' } } }}>
                       <TextField size="small" label="Measurement" value={item.name} onChange={e => updateArrayReport('measurements', index, 'name', e.target.value)} />
@@ -7770,7 +7767,7 @@ const Inspections = () => {
                   ))}
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Photo Documentation</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Photo Documentation</Typography>
                   {(report.photo_documentation || []).map((item: any, index: number) => (
                     <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1.4fr' }, gap: 1, mb: 1, pb: { xs: 1, sm: 0 }, borderBottom: { xs: '1px dashed #E5E7EB', sm: 'none' } }}>
                       <TextField size="small" label="Label" value={item.label} onChange={e => updateArrayReport('photo_documentation', index, 'label', e.target.value)} />
@@ -7789,7 +7786,7 @@ const Inspections = () => {
                 <TextField label="Recommendations" value={report.compliance?.recommendations || ''} onChange={e => updateReport('compliance', 'recommendations', e.target.value)} />
               </Box>
               <Divider />
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Parts & Test Equipment</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Parts & Test Equipment</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
                   <Autocomplete
@@ -7810,11 +7807,11 @@ const Inspections = () => {
                     loading={reportPartsQ.isLoading}
                     renderOption={(props, option) => (
                       <Box component="li" {...props} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#EEF2FF', color: '#4F46E5', fontWeight: 900 }}>
+                        <Avatar variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#EEF2FF', color: '#4F46E5', fontWeight: 600 }}>
                           {(option.part_number || 'P').slice(0, 1).toUpperCase()}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 800 }}>{option.part_number}</Typography>
+                          <Typography sx={{ fontWeight: 600 }}>{option.part_number}</Typography>
                           <Typography variant="caption" sx={{ color: '#6B7280' }}>
                             {[option.description, option.make, option.model, option.serial_number].filter(Boolean).join(' / ') || 'No details'}
                           </Typography>
@@ -7851,11 +7848,11 @@ const Inspections = () => {
                     loading={testEquipmentQ.isLoading}
                     renderOption={(props, option) => (
                       <Box component="li" {...props} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        <Avatar src={resolveUploadUrl(option.image_url)} variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#F5F3FF', color: '#7C3AED' }}>
+                        <Avatar src={resolveUploadUrl(option.image_url)} variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#F7F6FC', color: '#6550BD' }}>
                           <AssessmentIcon fontSize="small" />
                         </Avatar>
                         <Box>
-                          <Typography sx={{ fontWeight: 800 }}>{option.tem}</Typography>
+                          <Typography sx={{ fontWeight: 600 }}>{option.tem}</Typography>
                           <Typography variant="caption" sx={{ color: '#6B7280' }}>
                             {[option.mrf, option.model, option.serial_number].filter(Boolean).join(' / ') || 'No details'}
                           </Typography>
@@ -7915,15 +7912,15 @@ const Inspections = () => {
           px: { xs: 2, sm: 3 }, py: 2, pb: { xs: 'calc(16px + env(safe-area-inset-bottom))', sm: 2 },
           [PHONE_ON_ITS_SIDE]: { py: '6px !important', px: '16px !important', '& .MuiButton-root': { minHeight: 36, py: 0.5 } },
         }}>
-          <Button onClick={() => setReportInspection(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button startIcon={reportMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <SaveIcon />} onClick={submitReport} disabled={!canEditInspections || reportMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>
+          <Button onClick={() => setReportInspection(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button startIcon={reportMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <SaveIcon />} onClick={submitReport} disabled={!canEditInspections || reportMut.isPending} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>
             {reportStatus === 'completed' ? 'Complete Report' : 'Save as In Progress'}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(rescheduleInspection)} onClose={() => !rescheduleMut.isPending && setRescheduleInspection(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {rescheduleInspection?.status === 'closed' ? 'Reschedule & Reopen Inspection' : 'Reschedule Inspection'}
           <Typography sx={{ mt: 0.5, color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {rescheduleInspection?.inspection_number}
@@ -7943,13 +7940,13 @@ const Inspections = () => {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRescheduleInspection(null)} disabled={rescheduleMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setRescheduleInspection(null)} disabled={rescheduleMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={submitReschedule}
             disabled={!rescheduleDate || rescheduleMut.isPending}
             startIcon={rescheduleMut.isPending ? <CircularProgress size={18} color="inherit" /> : <EventAvailableIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             {rescheduleInspection?.status === 'closed' ? 'Reopen with Schedule' : 'Save Schedule'}
           </Button>
@@ -7957,21 +7954,21 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(closeInspectionTarget)} onClose={() => !closeInspectionMut.isPending && setCloseInspectionTarget(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Close Inspection?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Close Inspection?</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.65 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.65 }}>
             {closeInspectionTarget?.inspection_number} will be removed from Upcoming without being completed or deleted. Its audit record will remain available.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setCloseInspectionTarget(null)} disabled={closeInspectionMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setCloseInspectionTarget(null)} disabled={closeInspectionMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             color="error"
             variant="contained"
             onClick={() => closeInspectionTarget && closeInspectionMut.mutate(closeInspectionTarget.id)}
             disabled={closeInspectionMut.isPending}
             startIcon={closeInspectionMut.isPending ? <CircularProgress size={18} color="inherit" /> : <CancelIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Close Inspection
           </Button>
@@ -7979,7 +7976,7 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={travelCostOpen} onClose={() => !travelCostMut.isPending && setTravelCostOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Travel Cost
           <Typography sx={{ mt: 0.5, color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {selectedBatch?.batch_number}{selectedBatch?.facility_name ? ` · ${selectedBatch.facility_name}` : ''}
@@ -8004,13 +8001,13 @@ const Inspections = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setTravelCostOpen(false)} disabled={travelCostMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setTravelCostOpen(false)} disabled={travelCostMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={() => selectedBatch && travelCostMut.mutate({ id: selectedBatch.id, amount: travelCostValue === '' ? null : Number(travelCostValue) })}
             disabled={!canEditInspections || travelCostMut.isPending || (travelCostValue !== '' && !(Number(travelCostValue) >= 0 && Number(travelCostValue) <= 1000000))}
             startIcon={travelCostMut.isPending ? <CircularProgress size={18} color="inherit" /> : <DirectionsCarIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Save
           </Button>
@@ -8018,7 +8015,7 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={chosenTechOpen} onClose={() => !chosenTechMut.isPending && setChosenTechOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Change Technician
           <Typography sx={{ mt: 0.5, color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {selectedBatch?.batch_number} · {chosenAssets.length} asset{chosenAssets.length === 1 ? '' : 's'}{allChosen ? ' (all)' : ''}
@@ -8042,7 +8039,7 @@ const Inspections = () => {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setChosenTechOpen(false)} disabled={chosenTechMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setChosenTechOpen(false)} disabled={chosenTechMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             data-chosen-tech-save
@@ -8053,7 +8050,7 @@ const Inspections = () => {
             })}
             disabled={!canEditInspections || chosenTechMut.isPending || !chosenAssets.length}
             startIcon={chosenTechMut.isPending ? <CircularProgress size={18} color="inherit" /> : <PersonIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Save
           </Button>
@@ -8061,11 +8058,11 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={chosenRemoveOpen} onClose={() => !chosenRemoveMut.isPending && setChosenRemoveOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Remove {chosenAssets.length} Asset{chosenAssets.length === 1 ? '' : 's'}?
         </DialogTitle>
         <DialogContent dividers>
-          <Typography data-chosen-remove-text sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.65 }}>
+          <Typography data-chosen-remove-text sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.65 }}>
             {chosenAssets.length} asset{chosenAssets.length === 1 ? '' : 's'} will be removed from {selectedBatch?.batch_number}. The assets stay in inventory.
             {inProgressChosen > 0 ? ` ${inProgressChosen} ${inProgressChosen === 1 ? 'is' : 'are'} in progress: what was entered on ${inProgressChosen === 1 ? 'it' : 'them'} is deleted.` : ''}
             {chosenAssets.length === (selectedBatch?.assets || []).length ? ` This removes every asset, so ${selectedBatch?.batch_number} is deleted.` : ''}
@@ -8073,7 +8070,7 @@ const Inspections = () => {
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setChosenRemoveOpen(false)} disabled={chosenRemoveMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setChosenRemoveOpen(false)} disabled={chosenRemoveMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             color="error"
             variant="contained"
@@ -8081,7 +8078,7 @@ const Inspections = () => {
             onClick={() => selectedBatch && chosenRemoveMut.mutate({ batchId: selectedBatch.id, ids: chosenAssets.map(asset => asset.id) })}
             disabled={!canDeleteInspections || chosenRemoveMut.isPending || !chosenAssets.length}
             startIcon={chosenRemoveMut.isPending ? <CircularProgress size={18} color="inherit" /> : <DeleteIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Remove
           </Button>
@@ -8089,25 +8086,25 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(deleteBatchTarget)} onClose={() => !deleteBatchMut.isPending && setDeleteBatchTarget(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Delete Batch?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Delete Batch?</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.65 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.65 }}>
             {deleteBatchTarget?.batch_number} and its {deleteBatchTarget?.asset_count || 0} asset inspection{deleteBatchTarget?.asset_count === 1 ? '' : 's'} will be deleted
             {deleteBatchTarget?.status === 'in_progress' ? ', including any report details entered on them' : ''}. The assets stay in inventory. This cannot be undone.
           </Typography>
-          <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 650, mt: 1.5 }}>
+          <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 600, mt: 1.5 }}>
             A batch with a completed asset or an invoice cannot be deleted.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setDeleteBatchTarget(null)} disabled={deleteBatchMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setDeleteBatchTarget(null)} disabled={deleteBatchMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             color="error"
             variant="contained"
             onClick={() => deleteBatchTarget && deleteBatchMut.mutate(deleteBatchTarget.id)}
             disabled={!canDeleteInspections || deleteBatchMut.isPending}
             startIcon={deleteBatchMut.isPending ? <CircularProgress size={18} color="inherit" /> : <DeleteIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Delete Batch
           </Button>
@@ -8115,7 +8112,7 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(rescheduleBatch)} onClose={() => !rescheduleBatchMut.isPending && setRescheduleBatch(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Reschedule Batch
           <Typography sx={{ mt: 0.5, color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {rescheduleBatch?.batch_number} · {rescheduleBatch?.asset_count || 0} asset{rescheduleBatch?.asset_count === 1 ? '' : 's'}
@@ -8133,13 +8130,13 @@ const Inspections = () => {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRescheduleBatch(null)} disabled={rescheduleBatchMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setRescheduleBatch(null)} disabled={rescheduleBatchMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={submitRescheduleBatch}
             disabled={!rescheduleBatchDate || rescheduleBatchMut.isPending}
             startIcon={rescheduleBatchMut.isPending ? <CircularProgress size={18} color="inherit" /> : <EventAvailableIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Save Schedule
           </Button>
@@ -8147,21 +8144,21 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(closeBatchTarget)} onClose={() => !closeBatchMut.isPending && setCloseBatchTarget(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Close Batch?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Close Batch?</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.65 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.65 }}>
             {closeBatchTarget?.batch_number} and its {closeBatchTarget?.asset_count || 0} asset{closeBatchTarget?.asset_count === 1 ? '' : 's'} will be removed from Upcoming without being completed or deleted. Each can be reopened from the Closed tab, and the audit record remains available.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setCloseBatchTarget(null)} disabled={closeBatchMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setCloseBatchTarget(null)} disabled={closeBatchMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             color="error"
             variant="contained"
             onClick={() => closeBatchTarget && closeBatchMut.mutate(closeBatchTarget.id)}
             disabled={closeBatchMut.isPending}
             startIcon={closeBatchMut.isPending ? <CircularProgress size={18} color="inherit" /> : <CancelIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Close Batch
           </Button>
@@ -8169,21 +8166,21 @@ const Inspections = () => {
       </Dialog>
 
       <Dialog open={Boolean(reopenInspectionTarget)} onClose={() => !reopenInspectionMut.isPending && setReopenInspectionTarget(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Reopen Inspection?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Reopen Inspection?</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.65 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.65 }}>
             {reopenInspectionTarget?.inspection_number} will return to Upcoming using its existing scheduled date of {formatDate(reopenInspectionTarget?.scheduled_date)}.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setReopenInspectionTarget(null)} disabled={reopenInspectionMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setReopenInspectionTarget(null)} disabled={reopenInspectionMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             color="success"
             variant="contained"
             onClick={() => reopenInspectionTarget && reopenInspectionMut.mutate(reopenInspectionTarget.id)}
             disabled={reopenInspectionMut.isPending}
             startIcon={reopenInspectionMut.isPending ? <CircularProgress size={18} color="inherit" /> : <EventAvailableIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Reopen Inspection
           </Button>
@@ -8194,7 +8191,7 @@ const Inspections = () => {
         <DialogTitle sx={{ color: '#1E1B4B' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
             <Box>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: '1.15rem' }}>Inspection Details</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1.15rem' }}>Inspection Details</Typography>
               <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
                 {infoEditing ? 'Edit upcoming inspection information' : 'Inspection information'}
               </Typography>
@@ -8203,7 +8200,7 @@ const Inspections = () => {
               <Tooltip title="Edit inspection details">
                 <IconButton
                   onClick={() => setInfoEditing(true)}
-                  sx={{ bgcolor: '#F3E8FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}
+                  sx={{ bgcolor: '#F3E8FF', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}
                 >
                   <EditIcon />
                 </IconButton>
@@ -8215,8 +8212,8 @@ const Inspections = () => {
           {infoInspection && (
             <Box sx={{ display: 'grid', gap: 2 }}>
               {infoEditing && infoDraft && (
-                <Card sx={{ p: 2.25, borderRadius: '16px', border: '1px solid #DDD6FE', bgcolor: '#FAFAFF' }}>
-                  <Typography sx={{ mb: 2, color: '#1E1B4B', fontWeight: 900 }}>Editable scheduling information</Typography>
+                <Card sx={{ p: 2.25, borderRadius: '16px', border: '1px solid #E4E0F5', bgcolor: '#FAFAFF' }}>
+                  <Typography sx={{ mb: 2, color: '#1E1B4B', fontWeight: 600 }}>Editable scheduling information</Typography>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
                     <TextField
                       type="datetime-local"
@@ -8291,26 +8288,26 @@ const Inspections = () => {
               )}
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Inspection #</Typography>
-                  <Typography sx={{ color: '#7161D8', fontWeight: 900, fontFamily: 'monospace' }}>{infoInspection.inspection_number}</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Inspection #</Typography>
+                  <Typography sx={{ color: '#6550BD', fontWeight: 600, fontFamily: 'monospace' }}>{infoInspection.inspection_number}</Typography>
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Status</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Status</Typography>
                   <Chip
                     size="small"
                     label={String(infoInspection.status).replace(/_/g, ' ')}
                     sx={{
                       mt: 1,
-                      fontWeight: 900,
-                      textTransform: 'uppercase',
+                      fontWeight: 600,
+                      textTransform: 'none',
                       bgcolor: statusChip(infoInspection.status).bg,
                       color: statusChip(infoInspection.status).color,
                     }}
                   />
                 </Card>
                 <Card sx={{ p: 2, borderRadius: '16px', border: '1px solid #EEF0F6' }}>
-                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Scheduled</Typography>
-                  <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>{formatDate(infoInspection.scheduled_date)}</Typography>
+                  <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Scheduled</Typography>
+                  <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>{formatDate(infoInspection.scheduled_date)}</Typography>
                 </Card>
               </Box>
 
@@ -8329,13 +8326,13 @@ const Inspections = () => {
                     ['Batch', infoInspection.batch_number || '-'],
                   ].map(([label, value]) => (
                     <Box key={label}>
-                      <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-                      <Typography sx={{ color: '#1E1B4B', fontWeight: 800 }}>{value}</Typography>
+                      <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+                      <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>{value}</Typography>
                     </Box>
                   ))}
                   <Box sx={{ gridColumn: '1 / -1' }}>
-                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>Requirement</Typography>
-                    <Typography sx={{ color: '#1E1B4B', fontWeight: 800, whiteSpace: 'pre-wrap' }}>{infoInspection.compliance_requirement || '-'}</Typography>
+                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>Requirement</Typography>
+                    <Typography sx={{ color: '#1E1B4B', fontWeight: 600, whiteSpace: 'pre-wrap' }}>{infoInspection.compliance_requirement || '-'}</Typography>
                   </Box>
                 </Box>
               </Card>
@@ -8345,13 +8342,13 @@ const Inspections = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           {infoEditing ? (
             <>
-              <Button onClick={cancelInspectionDetailsEdit} disabled={updateDetailsMut.isPending} sx={{ fontWeight: 900, textTransform: 'none' }}>Cancel</Button>
+              <Button onClick={cancelInspectionDetailsEdit} disabled={updateDetailsMut.isPending} sx={{ fontWeight: 600, textTransform: 'none' }}>Cancel</Button>
               <Button
                 onClick={submitInspectionDetails}
                 disabled={!infoDraft?.scheduledDate || !infoDraft?.formTemplateId || updateDetailsMut.isPending}
                 startIcon={updateDetailsMut.isPending ? <CircularProgress size={18} color="inherit" /> : <SaveIcon />}
                 variant="contained"
-                sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+                sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
               >
                 Save Changes
               </Button>
@@ -8368,7 +8365,7 @@ const Inspections = () => {
                     }}
                     variant="outlined"
                     startIcon={<EditIcon />}
-                    sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+                    sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
                   >
                     Reschedule & Reopen
                   </Button>
@@ -8381,26 +8378,26 @@ const Inspections = () => {
                     color="success"
                     variant="outlined"
                     startIcon={<EventAvailableIcon />}
-                    sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+                    sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
                   >
                     Reopen
                   </Button>
                 </>
               )}
-              <Button onClick={closeInspectionInfo} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Done</Button>
+              <Button onClick={closeInspectionInfo} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Done</Button>
             </>
           )}
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(viewReport)} onClose={() => setViewReport(null)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Inspection Report
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {viewReport?.inspection_number} - {viewReport?.asset_name}
           </Typography>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0, bgcolor: '#F5F3FF' }}>
+        <DialogContent dividers sx={{ p: 0, bgcolor: '#F7F6FC' }}>
           <Box
             component="iframe"
             title="Inspection report preview"
@@ -8415,13 +8412,13 @@ const Inspections = () => {
               onClick={() => viewReport && generateInvoiceMut.mutate(viewReport.id)}
               disabled={!canEditInspections || Boolean(viewReport.invoice) || generateInvoiceMut.isPending}
               variant="outlined"
-              sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', color: '#059669', borderColor: '#059669', '&:hover': { borderColor: '#047857', bgcolor: '#F0FDF4' } }}
+              sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', color: '#059669', borderColor: '#059669', '&:hover': { borderColor: '#047857', bgcolor: '#F0FDF4' } }}
             >
               {viewReport.invoice ? 'Invoice Generated' : 'Generate Invoice'}
             </Button>
           )}
-          <Button onClick={() => viewReport && printInspectionReport(viewReport)} variant="outlined" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Print Report</Button>
-          <Button onClick={() => setViewReport(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}>Close</Button>
+          <Button onClick={() => viewReport && printInspectionReport(viewReport)} variant="outlined" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Print Report</Button>
+          <Button onClick={() => setViewReport(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}>Close</Button>
         </DialogActions>
       </Dialog>
 

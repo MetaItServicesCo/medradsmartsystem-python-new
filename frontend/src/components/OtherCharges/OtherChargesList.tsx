@@ -15,7 +15,7 @@ export const OtherChargesList = ({ charges, rental = false, empty = '—' }: { c
     <Box sx={{ display: 'grid', gap: 0.35 }}>
       {shown.map((charge, index) => (
         <Typography key={charge.id || index} sx={{ fontSize: 12.5, color: '#334155', whiteSpace: 'nowrap' }}>
-          <Box component="span" sx={{ fontWeight: 800 }}>{charge.label}</Box> {money(charge.amount)}
+          <Box component="span" sx={{ fontWeight: 600 }}>{charge.label}</Box> {money(charge.amount)}
           <Box component="span" sx={{ ml: 0.5, fontSize: 11, color: '#64748B' }}>
             {[charge.taxable ? 'taxed' : 'not taxed', rental ? billOnLabel(charge) : ''].filter(Boolean).join(' · ')}
           </Box>

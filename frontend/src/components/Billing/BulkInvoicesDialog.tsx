@@ -45,7 +45,7 @@ import BulkInvoiceWorkspace from '@/components/Billing/BulkInvoiceWorkspace'
 import { buildBulkInvoiceHtml } from '@/utils/bulkInvoiceHtml'
 import { printHtmlDocument } from '@/utils/printHtmlDocument'
 
-const GRADIENT = 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)'
+const GRADIENT = '#6550BD'
 
 const money = (value: string | number | null | undefined) =>
   `$${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -78,8 +78,8 @@ const StatusChip = ({ status, attention }: { status: BulkInvoiceStatus; attentio
   const style = BULK_STATUS[status] || BULK_STATUS.draft
   return (
     <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
-      <Chip size="small" label={style.label} sx={{ fontWeight: 800, bgcolor: style.bg, color: style.color }} />
-      {attention && <Chip size="small" label="Needs attention" sx={{ fontWeight: 800, bgcolor: '#FEE2E2', color: '#B91C1C' }} />}
+      <Chip size="small" label={style.label} sx={{ fontWeight: 600, bgcolor: style.bg, color: style.color }} />
+      {attention && <Chip size="small" label="Needs attention" sx={{ fontWeight: 600, bgcolor: '#FEE2E2', color: '#B91C1C' }} />}
     </Box>
   )
 }
@@ -259,7 +259,7 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
           value={searchInput}
           onChange={event => setSearchInput(event.target.value)}
           placeholder="Search bulk invoice, facility or invoice number…"
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: '#7C3AED' }} /></InputAdornment> }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon sx={{ color: '#6550BD' }} /></InputAdornment> }}
           sx={{ minWidth: 300, flex: '1 1 300px', bgcolor: '#fff', '& fieldset': { borderRadius: '12px' } }}
         />
         {(['', 'draft', 'sent', 'partially_paid', 'paid', 'cancelled'] as const).map(value => (
@@ -267,22 +267,22 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
             key={value || 'all'}
             label={value ? BULK_STATUS[value].label : 'All'}
             onClick={() => setStatus(value)}
-            sx={{ fontWeight: 800, cursor: 'pointer', bgcolor: status === value ? '#7C3AED' : '#F3F4F6', color: status === value ? '#fff' : '#374151' }}
+            sx={{ fontWeight: 600, cursor: 'pointer', bgcolor: status === value ? '#6550BD' : '#F3F4F6', color: status === value ? '#fff' : '#374151' }}
           />
         ))}
         <Button
           variant="contained"
           startIcon={<AddRoundedIcon />}
           onClick={() => setWorkspace({ bulk: null })}
-          sx={{ ml: 'auto', borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: GRADIENT }}
+          sx={{ ml: 'auto', borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: GRADIENT }}
           data-new-bulk
         >
           New Bulk Invoice
         </Button>
       </Box>
       <Box sx={{ display: 'flex', gap: 1.5, mb: 2, flexWrap: 'wrap' }}>
-        <Chip label={`${counts.open} open`} sx={{ fontWeight: 800, bgcolor: '#EDE9FE', color: '#5B21B6' }} />
-        <Chip label={`${money(counts.balance)} outstanding`} sx={{ fontWeight: 800, bgcolor: '#FEE2E2', color: '#B91C1C' }} />
+        <Chip label={`${counts.open} open`} sx={{ fontWeight: 600, bgcolor: '#F2F0FA', color: '#4E3D9E' }} />
+        <Chip label={`${money(counts.balance)} outstanding`} sx={{ fontWeight: 600, bgcolor: '#FEE2E2', color: '#B91C1C' }} />
       </Box>
       <Card sx={{ flex: 1, minHeight: 0, borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none', display: 'flex', flexDirection: 'column' }}>
         <TableContainer sx={{ flex: 1, minHeight: 0 }}>
@@ -291,7 +291,7 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
               <TableRow>
                 {['Bulk Invoice', 'Bill To', 'Facilities', 'Invoices', 'Total', 'Paid', 'Balance', 'Status', 'Created'].map(head => (
                   <TableCell key={head} align={['Total', 'Paid', 'Balance', 'Invoices'].includes(head) ? 'right' : 'left'}
-                    sx={{ fontWeight: 900, color: '#475569', bgcolor: '#F9FAFB', whiteSpace: 'nowrap' }}>{head}</TableCell>
+                    sx={{ fontWeight: 600, color: '#475569', bgcolor: '#F9FAFB', whiteSpace: 'nowrap' }}>{head}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -299,20 +299,20 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
               {listQ.isLoading ? (
                 <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6 }}><CircularProgress /></TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6, color: '#64748B', fontWeight: 800 }}>
+                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 6, color: '#64748B', fontWeight: 600 }}>
                   {search || status ? 'No bulk invoices match.' : 'No bulk invoices yet. Create one to send several invoices as one.'}
                 </TableCell></TableRow>
               ) : rows.map((row: BulkInvoiceRow) => (
                 <TableRow key={row.id} hover onClick={() => setSelectedId(row.id)} sx={{ cursor: 'pointer' }} data-bulk-row={row.bulk_number}>
-                  <TableCell sx={{ fontFamily: 'monospace', fontWeight: 800, color: '#5B21B6', whiteSpace: 'nowrap' }}>{row.bulk_number}</TableCell>
-                  <TableCell sx={{ fontWeight: 800, color: '#1E1B4B' }}>{row.bill_to_name}</TableCell>
+                  <TableCell sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#4E3D9E', whiteSpace: 'nowrap' }}>{row.bulk_number}</TableCell>
+                  <TableCell sx={{ fontWeight: 600, color: '#1E1B4B' }}>{row.bill_to_name}</TableCell>
                   <TableCell sx={{ color: '#475569', maxWidth: 240 }}>
                     <Tooltip title={row.facilities.join(', ')}><Typography noWrap sx={{ fontSize: 13.5 }}>{row.facilities.join(', ') || '-'}</Typography></Tooltip>
                   </TableCell>
                   <TableCell align="right">{row.invoice_count}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{money(row.total_amount)}</TableCell>
-                  <TableCell align="right" sx={{ color: '#059669', fontWeight: 800, whiteSpace: 'nowrap' }}>{money(row.amount_paid)}</TableCell>
-                  <TableCell align="right" sx={{ color: Number(row.balance_due) > 0 ? '#DC2626' : '#059669', fontWeight: 800, whiteSpace: 'nowrap' }}>{money(row.balance_due)}</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{money(row.total_amount)}</TableCell>
+                  <TableCell align="right" sx={{ color: '#059669', fontWeight: 600, whiteSpace: 'nowrap' }}>{money(row.amount_paid)}</TableCell>
+                  <TableCell align="right" sx={{ color: Number(row.balance_due) > 0 ? '#DC2626' : '#059669', fontWeight: 600, whiteSpace: 'nowrap' }}>{money(row.balance_due)}</TableCell>
                   <TableCell><StatusChip status={row.status} attention={row.needs_attention} /></TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap', color: '#64748B' }}>{when(row.created_at)}</TableCell>
                 </TableRow>
@@ -331,7 +331,7 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
         <Card sx={{ p: 2, borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
             <Box>
-              <Typography sx={{ fontFamily: 'monospace', fontWeight: 900, color: '#5B21B6', fontSize: 18 }}>{bulk.bulk_number}</Typography>
+              <Typography sx={{ fontFamily: 'monospace', fontWeight: 600, color: '#4E3D9E', fontSize: 18 }}>{bulk.bulk_number}</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 12.5, fontWeight: 700 }}>Created {when(bulk.created_at)}{bulk.created_by ? ` by ${bulk.created_by}` : ''}</Typography>
             </Box>
             <StatusChip status={bulk.status} attention={bulk.needs_attention} />
@@ -340,8 +340,8 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, textAlign: 'center' }}>
             {[['Total', bulk.total_amount, '#1E1B4B'], ['Paid', bulk.amount_paid, '#059669'], ['Balance', bulk.balance_due, Number(bulk.balance_due) > 0 ? '#DC2626' : '#059669']].map(([label, value, color]) => (
               <Box key={label} sx={{ p: 1, borderRadius: '12px', bgcolor: '#F8FAFC' }}>
-                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 800, textTransform: 'uppercase' }}>{label}</Typography>
-                <Typography sx={{ fontWeight: 950, color, fontSize: 16 }} data-bulk-figure={label}>{money(value)}</Typography>
+                <Typography sx={{ color: '#64748B', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+                <Typography sx={{ fontWeight: 600, color, fontSize: 16 }} data-bulk-figure={label}>{money(value)}</Typography>
               </Box>
             ))}
           </Box>
@@ -353,14 +353,14 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
         {bulk.needs_attention && (
           <Alert severity="error" sx={{ borderRadius: '14px' }}
             action={bulk.can_settle ? (
-              <Button color="inherit" size="small" startIcon={<SyncRoundedIcon />} disabled={settleMut.isPending} onClick={() => settleMut.mutate()} sx={{ fontWeight: 900 }}>Settle</Button>
+              <Button color="inherit" size="small" startIcon={<SyncRoundedIcon />} disabled={settleMut.isPending} onClick={() => settleMut.mutate()} sx={{ fontWeight: 600 }}>Settle</Button>
             ) : undefined}>
             Paid in full, but its invoices could not be marked paid: {bulk.settlement_error}
           </Alert>
         )}
         {!bulk.needs_attention && bulk.can_settle && (
           <Alert severity="warning" sx={{ borderRadius: '14px' }}
-            action={<Button color="inherit" size="small" startIcon={<SyncRoundedIcon />} disabled={settleMut.isPending} onClick={() => settleMut.mutate()} sx={{ fontWeight: 900 }}>Settle</Button>}>
+            action={<Button color="inherit" size="small" startIcon={<SyncRoundedIcon />} disabled={settleMut.isPending} onClick={() => settleMut.mutate()} sx={{ fontWeight: 600 }}>Settle</Button>}>
             Nothing is left to pay; its invoices can now be marked paid.
           </Alert>
         )}
@@ -370,8 +370,8 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
         )}
 
         <Card sx={{ p: 2, borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.5 }}>Bill To</Typography>
-          <Typography sx={{ fontWeight: 800, color: '#334155' }}>{bulk.bill_to_name}</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.5 }}>Bill To</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#334155' }}>{bulk.bill_to_name}</Typography>
           {bulk.bill_to_email && <Typography sx={{ color: '#64748B', fontSize: 13 }}>{bulk.bill_to_email}</Typography>}
           {bulk.bill_to_address && <Typography sx={{ color: '#64748B', fontSize: 13, whiteSpace: 'pre-line' }}>{bulk.bill_to_address}</Typography>}
           {bulk.public_link_sent_at && (
@@ -382,14 +382,14 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
         </Card>
 
         <Card sx={{ p: 2, borderRadius: '18px', border: '1px solid #EEF0F6', boxShadow: 'none' }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Payments</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Payments</Typography>
           {bulk.payments.length === 0 ? (
             <Typography sx={{ color: '#64748B', fontSize: 13 }}>None yet.</Typography>
           ) : bulk.payments.map(payment => (
             <Box key={payment.id} sx={{ py: 0.75, borderTop: '1px dashed #EEF0F6' }} data-bulk-payment>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                <Typography sx={{ fontWeight: 800, color: '#334155', fontSize: 13.5 }}>{payment.method_label}{payment.card_last4 ? ` ····${payment.card_last4}` : ''}</Typography>
-                <Typography sx={{ fontWeight: 900, color: '#059669', fontSize: 13.5 }}>{money(payment.amount)}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#334155', fontSize: 13.5 }}>{payment.method_label}{payment.card_last4 ? ` ····${payment.card_last4}` : ''}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#059669', fontSize: 13.5 }}>{money(payment.amount)}</Typography>
               </Box>
               <Typography sx={{ color: '#64748B', fontSize: 12 }}>
                 {when(payment.paid_at)}{payment.reference_number ? ` · Ref ${payment.reference_number}` : ''}
@@ -418,29 +418,29 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
               <IconButton onClick={() => setSelectedId(null)} sx={{ color: '#fff' }} aria-label="Back to the list"><ArrowBackRoundedIcon /></IconButton>
             ) : <MoveToInboxRoundedIcon sx={{ fontSize: 32 }} />}
             <Box sx={{ flex: 1, minWidth: 200 }}>
-              <Typography sx={{ fontWeight: 950, fontSize: { xs: 18, md: 22 } }}>{bulk ? `Bulk Invoice ${bulk.bulk_number}` : 'Bulk Invoices'}</Typography>
+              <Typography sx={{ fontWeight: 600, fontSize: { xs: 18, md: 22 } }}>{bulk ? `Bulk Invoice ${bulk.bulk_number}` : 'Bulk Invoices'}</Typography>
               <Typography sx={{ opacity: 0.9, fontWeight: 700, fontSize: 13 }}>
                 {bulk ? 'One invoice for several: the customer sees a front page and every invoice, and pays it once.' : 'Several invoices, of one or more facilities, sent and paid as one.'}
               </Typography>
             </Box>
             {bulk && (
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button startIcon={<PrintRoundedIcon />} disabled={!html} onClick={() => printHtmlDocument(`Invoice ${bulk.bulk_number}`, html)} sx={{ color: '#fff', fontWeight: 800 }}>Print</Button>
+                <Button startIcon={<PrintRoundedIcon />} disabled={!html} onClick={() => printHtmlDocument(`Invoice ${bulk.bulk_number}`, html)} sx={{ color: '#fff', fontWeight: 600 }}>Print</Button>
                 {isOpenBulk && (
                   <>
-                    <Button startIcon={<LinkRoundedIcon />} disabled={!bulk.can_send || send.isPending} onClick={() => send.mutate('link')} sx={{ color: '#fff', fontWeight: 800 }}>Copy Link</Button>
-                    <Button startIcon={<EmailOutlinedIcon />} disabled={!bulk.can_send} onClick={() => { setSendEmail(bulk.public_link_email || bulk.bill_to_email || ''); setSendOpen(true) }} sx={{ color: '#fff', fontWeight: 800 }}>Send by Email</Button>
-                    <Button startIcon={<EditOutlinedIcon />} disabled={!bulk.can_edit} onClick={() => setWorkspace({ bulk })} sx={{ color: '#fff', fontWeight: 800 }}>Edit</Button>
+                    <Button startIcon={<LinkRoundedIcon />} disabled={!bulk.can_send || send.isPending} onClick={() => send.mutate('link')} sx={{ color: '#fff', fontWeight: 600 }}>Copy Link</Button>
+                    <Button startIcon={<EmailOutlinedIcon />} disabled={!bulk.can_send} onClick={() => { setSendEmail(bulk.public_link_email || bulk.bill_to_email || ''); setSendOpen(true) }} sx={{ color: '#fff', fontWeight: 600 }}>Send by Email</Button>
+                    <Button startIcon={<EditOutlinedIcon />} disabled={!bulk.can_edit} onClick={() => setWorkspace({ bulk })} sx={{ color: '#fff', fontWeight: 600 }}>Edit</Button>
                   </>
                 )}
                 {isSuperAdmin && bulk.can_record_payment && (
                   <>
-                    <Button variant="contained" startIcon={<PriceCheckRoundedIcon />} onClick={openRecord} sx={{ bgcolor: '#fff', color: '#5B21B6', fontWeight: 900, '&:hover': { bgcolor: '#F5F3FF' } }}>Record Payment</Button>
-                    <Button variant="contained" startIcon={<CreditCardRoundedIcon />} onClick={() => setCardOpen(true)} sx={{ bgcolor: '#fff', color: '#5B21B6', fontWeight: 900, '&:hover': { bgcolor: '#F5F3FF' } }}>Pay by Card</Button>
+                    <Button variant="contained" startIcon={<PriceCheckRoundedIcon />} onClick={openRecord} sx={{ bgcolor: '#fff', color: '#4E3D9E', fontWeight: 600, '&:hover': { bgcolor: '#F7F6FC' } }}>Record Payment</Button>
+                    <Button variant="contained" startIcon={<CreditCardRoundedIcon />} onClick={() => setCardOpen(true)} sx={{ bgcolor: '#fff', color: '#4E3D9E', fontWeight: 600, '&:hover': { bgcolor: '#F7F6FC' } }}>Pay by Card</Button>
                   </>
                 )}
                 {bulk.can_cancel && (
-                  <Button startIcon={<BlockRoundedIcon />} onClick={() => setCancelOpen(true)} sx={{ color: '#fff', fontWeight: 800 }}>Cancel</Button>
+                  <Button startIcon={<BlockRoundedIcon />} onClick={() => setCancelOpen(true)} sx={{ color: '#fff', fontWeight: 600 }}>Cancel</Button>
                 )}
               </Box>
             )}
@@ -469,9 +469,9 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
       />
 
       <Dialog open={sendOpen} onClose={() => !send.isPending && setSendOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900 }}>Send {bulk?.bulk_number}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Send {bulk?.bulk_number}</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 1.5 }}>
-          <Typography sx={{ color: '#475569', fontWeight: 650 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600 }}>
             The customer gets one email with a secure link to view every invoice and pay {money(bulk?.balance_due)} at once.
           </Typography>
           <TextField label="Email" value={sendEmail} onChange={event => setSendEmail(event.target.value)} autoFocus inputProps={{ maxLength: 320 }} />
@@ -480,17 +480,17 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
           <Button onClick={() => setSendOpen(false)} disabled={send.isPending}>Cancel</Button>
           <Button variant="contained" onClick={() => send.mutate('email')} disabled={!sendEmail.trim() || send.isPending}
             startIcon={send.isPending ? <CircularProgress size={18} color="inherit" /> : <EmailOutlinedIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, background: GRADIENT }}>Send</Button>
+            sx={{ borderRadius: '12px', fontWeight: 600, background: GRADIENT }}>Send</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={recordOpen} onClose={() => !recordMut.isPending && setRecordOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900 }}>
+        <DialogTitle sx={{ fontWeight: 600 }}>
           Record Payment
           <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 700 }}>{bulk?.bulk_number} · balance {money(bulk?.balance_due)}</Typography>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 1.75 }}>
-          <Typography sx={{ color: '#475569', fontWeight: 650, fontSize: 13.5, lineHeight: 1.5 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, fontSize: 13.5, lineHeight: 1.5 }}>
             Recorded on the bulk invoice. When it is paid in full, each of its invoices is marked paid.
           </Typography>
           <TextField label="Amount received ($)" type="number" value={record.amount} onChange={event => setRecord(current => ({ ...current, amount: event.target.value }))}
@@ -509,12 +509,12 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
           <Button onClick={() => setRecordOpen(false)} disabled={recordMut.isPending}>Cancel</Button>
           <Button variant="contained" onClick={() => recordMut.mutate()} disabled={Boolean(recordProblem) || recordMut.isPending}
             startIcon={recordMut.isPending ? <CircularProgress size={18} color="inherit" /> : <PriceCheckRoundedIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, bgcolor: '#047857', '&:hover': { bgcolor: '#065F46' } }}>Record {record.amount ? money(record.amount) : ''}</Button>
+            sx={{ borderRadius: '12px', fontWeight: 600, bgcolor: '#047857', '&:hover': { bgcolor: '#065F46' } }}>Record {record.amount ? money(record.amount) : ''}</Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={cardOpen} onClose={() => setCardOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900 }}>Pay {bulk?.bulk_number} by card</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Pay {bulk?.bulk_number} by card</DialogTitle>
         <DialogContent dividers>
           {bulk && cardOpen && (
             <CardPaymentPanel
@@ -532,9 +532,9 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
       </Dialog>
 
       <Dialog open={cancelOpen} onClose={() => !cancelMut.isPending && setCancelOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900 }}>Cancel {bulk?.bulk_number}?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Cancel {bulk?.bulk_number}?</DialogTitle>
         <DialogContent dividers>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.6 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.6 }}>
             Its {bulk?.invoice_count} invoice{bulk?.invoice_count === 1 ? '' : 's'} go back to being paid on their own, and its link stops working. The invoices themselves do not change.
           </Typography>
         </DialogContent>
@@ -542,7 +542,7 @@ const BulkInvoicesDialog = ({ open, onClose, startNew, openNumber, isSuperAdmin,
           <Button onClick={() => setCancelOpen(false)} disabled={cancelMut.isPending}>Keep it</Button>
           <Button variant="contained" color="error" onClick={() => cancelMut.mutate()} disabled={cancelMut.isPending}
             startIcon={cancelMut.isPending ? <CircularProgress size={18} color="inherit" /> : <BlockRoundedIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900 }}>Cancel Bulk Invoice</Button>
+            sx={{ borderRadius: '12px', fontWeight: 600 }}>Cancel Bulk Invoice</Button>
         </DialogActions>
       </Dialog>
     </>

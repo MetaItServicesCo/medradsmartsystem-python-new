@@ -170,9 +170,9 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth
-      PaperProps={{ sx: { borderRadius: '24px', overflow: 'hidden', boxShadow: '0 24px 80px rgba(124,58,237,0.18)', width: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 48px)' } } }}
+      PaperProps={{ sx: { borderRadius: '24px', overflow: 'hidden', boxShadow: '0 24px 80px rgba(16,24,40,0.08)', width: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 48px)' } } }}
     >
-      <Box sx={{ background: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 50%, #5B21B6 100%)', px: { xs: 2, sm: 3.5 }, py: { xs: 2, sm: 3 }, display: 'flex', alignItems: 'center', gap: 2, position: 'relative', overflow: 'hidden', flexWrap: 'wrap' }}>
+      <Box sx={{ background: '#6550BD', px: { xs: 2, sm: 3.5 }, py: { xs: 2, sm: 3 }, display: 'flex', alignItems: 'center', gap: 2, position: 'relative', overflow: 'hidden', flexWrap: 'wrap' }}>
         <Box sx={{ width: 48, height: 48, borderRadius: '14px', background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <WorkspacePremiumIcon sx={{ color: '#fff', fontSize: '1.5rem' }} />
         </Box>
@@ -196,13 +196,13 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
 
       <DialogContent sx={{ p: { xs: 2, sm: 3.5 }, pt: { xs: 2, sm: 3 } }}>
         <Collapse in={showForm}>
-          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F5F3FF', border: '1px solid rgba(124,58,237,0.12)' }}>
-            <Typography variant="overline" sx={{ color: '#7C3AED', fontWeight: 700, mb: 1.5, display: 'block' }}>Create New Tier</Typography>
+          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
+            <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700, mb: 1.5, display: 'block' }}>Create New Tier</Typography>
             <TierFormFields form={form} setForm={setForm} />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button size="small" onClick={() => setShowForm(false)} sx={{ color: '#6B7280' }}>Cancel</Button>
               <Button size="small" variant="contained" onClick={handleCreateSubmit} disabled={createMut.isPending}
-                 sx={{ backgroundColor: '#7C3AED' }}>
+                 sx={{ backgroundColor: '#6550BD' }}>
                 {createMut.isPending ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : 'Create Tier'}
               </Button>
             </Box>
@@ -210,15 +210,15 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
         </Collapse>
 
         {facility && facility.id !== 0 && selectedTierIds.length > 0 && (
-          <Alert severity="info" icon={<CheckCircleIcon />} sx={{ mb: 2.5, borderRadius: '12px', backgroundColor: '#F5F3FF', color: '#5B21B6', border: '1px solid rgba(124,58,237,0.12)', '& .MuiAlert-icon': { color: '#7C3AED' } }}>
+          <Alert severity="info" icon={<CheckCircleIcon />} sx={{ mb: 2.5, borderRadius: '12px', backgroundColor: '#F7F6FC', color: '#4E3D9E', border: '1px solid rgba(101,80,189,0.12)', '& .MuiAlert-icon': { color: '#6550BD' } }}>
             <Box sx={{ display: 'flex', gap: 0.5, minWidth: 0 }}>
               <Box component="span" sx={{ flexShrink: 0 }}>Currently assigned:</Box>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <ClippedTooltipText
                   value={selectedTierIds.map((id) => tiers.find((t) => t.id === id)?.name || `Tier #${id}`).join(', ')}
                   variant="body2"
-                  fontWeight={900}
-                  color="#5B21B6"
+                  fontWeight={600}
+                  color="#4E3D9E"
                 />
               </Box>
             </Box>
@@ -261,7 +261,7 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
                 <col style={{ width: 320 }} />
               </colgroup>
               <thead>
-                <tr style={{ borderBottom: '2px solid rgba(124,58,237,0.1)', color: '#7C3AED' }}>
+                <tr style={{ borderBottom: '2px solid rgba(101,80,189,0.1)', color: '#6550BD' }}>
                   <th style={{ padding: '12px 8px' }}>Code / Name</th>
                   <th style={{ padding: '12px 8px' }}>Labor Fee</th>
                   <th style={{ padding: '12px 8px' }}>Service Fee</th>
@@ -282,16 +282,16 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
                         component="tr"
                         sx={{
                           borderBottom: (isViewing || isEditing) ? 'none' : '1px solid #E5E7EB',
-                          backgroundColor: selected ? '#F5F3FF' : (isViewing || isEditing) ? '#FAFAFA' : 'transparent',
+                          backgroundColor: selected ? '#F7F6FC' : (isViewing || isEditing) ? '#FAFAFA' : 'transparent',
                           transition: 'background-color 0.18s ease, box-shadow 0.18s ease',
                           '&:hover': {
                             backgroundColor: selected ? '#EEE7FF' : '#FAF7FF',
-                            boxShadow: 'inset 3px 0 0 #7C3AED',
+                            boxShadow: 'inset 3px 0 0 #6550BD',
                           },
                         }}
                       >
                         <td style={{ padding: '12px 8px' }}>
-                          <ClippedTooltipText value={tier.name} variant="body2" fontWeight={800} />
+                          <ClippedTooltipText value={tier.name} variant="body2" fontWeight={600} />
                           <ClippedTooltipText value={`ID: ${tier.tier_code}`} variant="caption" fontWeight={600} color="#6B7280" />
                         </td>
                         <td style={{ padding: '12px 8px' }}><ClippedTooltipText value={`$${tier.labor_rate_per_hour}/hr`} fontWeight={700} /></td>
@@ -325,7 +325,7 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
                             </Tooltip>
                             {facility && facility.id !== 0 && (
                               <Button size="small" variant={selected ? 'contained' : 'outlined'} onClick={() => setSelectedTierIds((ids) => selected ? ids.filter((id) => id !== tier.id) : [...ids, tier.id])}
-                                sx={{ minWidth: '90px', borderColor: '#7C3AED', color: selected ? '#fff' : '#7C3AED', backgroundColor: selected ? '#7C3AED' : 'transparent', borderRadius: '10px', textTransform: 'none', fontWeight: 900, '&:hover': { backgroundColor: selected ? '#6D28D9' : 'rgba(124,58,237,0.08)' } }}>
+                                sx={{ minWidth: '90px', borderColor: '#6550BD', color: selected ? '#fff' : '#6550BD', backgroundColor: selected ? '#6550BD' : 'transparent', borderRadius: '10px', textTransform: 'none', fontWeight: 600, '&:hover': { backgroundColor: selected ? '#4E3D9E' : 'rgba(101,80,189,0.08)' } }}>
                                 {selected ? 'Assigned' : 'Add'}
                               </Button>
                             )}
@@ -335,8 +335,8 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
                       {isViewing && !isEditing && (
                         <tr style={{ backgroundColor: '#FAFAFA', borderBottom: '1px solid #E5E7EB' }}>
                           <td colSpan={7} style={{ padding: '0 8px 16px 8px' }}>
-                            <Box sx={{ p: 2, border: '1px solid rgba(124,58,237,0.1)', borderRadius: '12px', backgroundColor: '#fff' }}>
-                               <Typography variant="subtitle2" sx={{ color: '#7C3AED', mb: 1, fontWeight: 700 }}>Tier Details</Typography>
+                            <Box sx={{ p: 2, border: '1px solid rgba(101,80,189,0.1)', borderRadius: '12px', backgroundColor: '#fff' }}>
+                               <Typography variant="subtitle2" sx={{ color: '#6550BD', mb: 1, fontWeight: 700 }}>Tier Details</Typography>
                                <Typography variant="body2" sx={{ color: '#374151' }}><strong>Description:</strong> {tier.description || 'No description provided.'}</Typography>
                                <Typography variant="body2" sx={{ mt: 0.5, color: '#374151' }}><strong>Response SLA:</strong> {tier.response_time_hours} hours</Typography>
                                <Typography variant="body2" sx={{ mt: 0.5, color: '#374151' }}><strong>Created:</strong> {new Date(tier.created_at).toLocaleDateString()}</Typography>
@@ -401,7 +401,7 @@ const FacilityTierModal = ({ open, onClose, facility }: Props) => {
         <Button onClick={onClose} variant="outlined" sx={{ borderColor: '#E5E7EB', color: '#6B7280', flex: 1, borderRadius: '12px', py: 1.2 }}>Close</Button>
         {facility && facility.id !== 0 && (
           <Button onClick={handleSave} variant="contained" disabled={assignMutation.isPending || tiersLoading}
-            sx={{ flex: 2, backgroundColor: '#7C3AED', borderRadius: '12px', py: 1.2, boxShadow: '0 4px 16px rgba(124,58,237,0.3)', '&:hover': { backgroundColor: '#6D28D9' } }}>
+            sx={{ flex: 2, backgroundColor: '#6550BD', borderRadius: '12px', py: 1.2, boxShadow: '0 4px 16px rgba(16,24,40,0.08)', '&:hover': { backgroundColor: '#4E3D9E' } }}>
             {assignMutation.isPending ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : 'Save Facility Tiers'}
           </Button>
         )}

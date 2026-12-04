@@ -262,7 +262,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
     >
       <DialogTitle sx={{ p: { xs: 2, sm: 2.5 }, borderBottom: '1px solid #E5E7EB', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: { xs: 20, sm: 24 }, lineHeight: 1.2 }}>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: { xs: 20, sm: 24 }, lineHeight: 1.2 }}>
             Part Details
           </Typography>
           <Typography sx={{ mt: 0.4, color: '#64748B', fontSize: 13, fontWeight: 600 }}>
@@ -286,7 +286,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
                 ? 'Identified from the barcode — confirmed against the UDI database'
                 : 'Read off the label — please check these'}
               sx={{
-                mt: 0.9, fontWeight: 800, fontSize: 11.5, maxWidth: '100%',
+                mt: 0.9, fontWeight: 600, fontSize: 11.5, maxWidth: '100%',
                 bgcolor: identifiedFrom === 'udi' ? '#DCFCE7' : '#FEF3C7',
                 color: identifiedFrom === 'udi' ? '#15803D' : '#92400E',
               }}
@@ -304,7 +304,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.75 }}>
                 <Avatar sx={{ width: 34, height: 34, bgcolor: '#EEF2FF', color: '#4F46E5' }}><InventoryIcon fontSize="small" /></Avatar>
                 <Box>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Part Information</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Part Information</Typography>
                   <Typography sx={{ color: '#64748B', fontSize: 12 }}>Core product identity, classification, condition, and pricing.</Typography>
                 </Box>
               </Box>
@@ -331,7 +331,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
             </Box>
 
             <Box sx={{ p: { xs: 1.5, sm: 2 }, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF' }}>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.35 }}>Supplier &amp; Contact</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.35 }}>Supplier &amp; Contact</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 12, mb: 1.75 }}>Company and primary sales contact for this part.</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.25 }}>
               <TextField label="Company" placeholder="Company Name" value={form.supplier_name} onChange={(e) => set({ supplier_name: e.target.value })} />
@@ -343,7 +343,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
             </Box>
 
             <Box sx={{ p: { xs: 1.5, sm: 2 }, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF' }}>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.35 }}>Acquired From <Box component="span" sx={{ color: '#94A3B8', fontWeight: 700 }}>(Optional)</Box></Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.35 }}>Acquired From <Box component="span" sx={{ color: '#94A3B8', fontWeight: 700 }}>(Optional)</Box></Typography>
               <Typography sx={{ color: '#64748B', fontSize: 12, mb: 1.75 }}>Purchase source, shipment method, and receiving dates.</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.25 }}>
               <TextField label="Vendor Name" placeholder="Vendor Name" value={form.vendor_name} onChange={(e) => set({ vendor_name: e.target.value })} />
@@ -356,7 +356,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
           </Box>
 
           <Box sx={{ p: 1.5, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF', position: { lg: 'sticky' }, top: { lg: 0 } }}>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Part Image</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Part Image</Typography>
             <Box sx={{ height: { xs: 220, lg: 250 }, borderRadius: '12px', border: '1px dashed #C7D2FE', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {shownImage ? (
                 <Box component="img" src={shownImage} alt="Part preview" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -367,7 +367,7 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
                 </Box>
               )}
             </Box>
-            <Button fullWidth component="label" variant="outlined" startIcon={<ImageOutlinedIcon />} sx={{ mt: 1.25, minHeight: 42, borderRadius: '10px', textTransform: 'none', fontWeight: 800, color: '#4F46E5', borderColor: '#C7D2FE' }}>
+            <Button fullWidth component="label" variant="outlined" startIcon={<ImageOutlinedIcon />} sx={{ mt: 1.25, minHeight: 42, borderRadius: '10px', textTransform: 'none', fontWeight: 600, color: '#4F46E5', borderColor: '#C7D2FE' }}>
               {shownImage ? 'Replace Image' : 'Choose Image'}
               <input hidden type="file" accept="image/*" onChange={(e) => handleImage(e.target.files?.[0])} />
             </Button>
@@ -380,8 +380,8 @@ const PartDetailsDialog = ({ definition, onClose, onSave, saving }: Props) => {
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: { xs: 2, md: 3 }, py: 1.75, justifyContent: 'flex-end', gap: 1, borderTop: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
-        <Button onClick={onClose} sx={{ color: '#64748B', fontWeight: 800, borderRadius: '10px' }}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} disabled={saving} sx={{ minHeight: 42, background: 'linear-gradient(135deg, #4F46E5 0%, #9333EA 100%)', borderRadius: '10px', px: 3, fontWeight: 900 }}>
+        <Button onClick={onClose} sx={{ color: '#64748B', fontWeight: 600, borderRadius: '10px' }}>Cancel</Button>
+        <Button variant="contained" onClick={handleSave} disabled={saving} sx={{ minHeight: 42, background: '#6550BD', borderRadius: '10px', px: 3, fontWeight: 600 }}>
           {saving ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : `Save for ${forAll}`}
         </Button>
       </DialogActions>

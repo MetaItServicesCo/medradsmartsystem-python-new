@@ -4,7 +4,6 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import WorkingContextBar from '../WorkingContextBar'
-import ModuleBackground from '../ModuleBackground'
 import { PageTransition } from '../motion'
 import { ListContextProvider } from '@/contexts/ListContext'
 import { useIdleLogout } from '@/hooks/useIdleLogout'
@@ -64,7 +63,7 @@ const pageTitles: Record<string, string> = {
   '/leads': 'Leads',
   '/reports': 'Reports',
   '/billing': 'Billing & Payments',
-  '/attendance': 'Smart Attendance',
+  '/attendance': 'Attendance',
   '/profile': 'Profile Settings',
 }
 
@@ -87,7 +86,7 @@ const Layout = () => {
         height: '100dvh',
         minHeight: '100dvh',
         overflow: 'hidden',
-        background: 'linear-gradient(135deg, #E9EEFA 0%, #F4F7FC 52%, #E8EEFA 100%)',
+        background: '#E9EEFA',
         p: { xs: 0, md: 1.5 },
         gap: { xs: 0, md: 1.5 },
       }}>
@@ -108,7 +107,6 @@ const Layout = () => {
           }}
         >
           {/* Module-relevant background watermark, behind all content */}
-          <ModuleBackground pathname={location.pathname} />
 
           <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             <Header title={title} />

@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import InventoryHeaderIcon from '@mui/icons-material/Inventory2Outlined'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -72,7 +74,7 @@ const ACTION_MENU_ITEM = {
   px: 1.5,
   mx: 0.75,
   borderRadius: '10px',
-  fontWeight: 800,
+  fontWeight: 600,
 }
 
 const INVENTORY_TABLE_SX = {
@@ -93,7 +95,7 @@ const INVENTORY_PAGINATION_SX = {
   borderTop: '1px solid #EEF0F6',
   '& .MuiTablePagination-toolbar': { minHeight: 48, px: { xs: 0.5, sm: 1 } },
   '& .MuiTablePagination-selectLabel': { display: { xs: 'none', sm: 'block' } },
-  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 750, color: '#64748B' },
+  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 600, color: '#64748B' },
 }
 
 const INVENTORY_ACTION_BUTTON_SX = {
@@ -101,8 +103,8 @@ const INVENTORY_ACTION_BUTTON_SX = {
   height: 34,
   borderRadius: '10px',
   bgcolor: '#F1F5F9',
-  color: '#7C3AED',
-  '&:hover': { bgcolor: '#EDE9FE' },
+  color: '#6550BD',
+  '&:hover': { bgcolor: '#F2F0FA' },
 }
 
 const emptyPart: InventoryPartPayload = {
@@ -427,16 +429,15 @@ const Inventory = () => {
 
   return (
     <Box className="page-enter" sx={{ width: '100%', maxWidth: 'none', minWidth: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, mb: 2.5, gap: 1.5, flexDirection: { xs: 'column', sm: 'row' } }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
-            Register parts, track batches and serials, and record stock movement with full transaction history.
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <PageHeader
+        title="Parts Inventory"
+        subtitle="Register parts, track batches and serials, and record every stock movement"
+        icon={<InventoryHeaderIcon />}
+        actions={(
+        <>
           {isSuperAdmin && (
             <Button variant="outlined" startIcon={<DownloadOutlinedIcon />} onClick={handleDownloadInventory}
-              sx={{ minHeight: 40, borderRadius: '10px', px: 2, fontWeight: 850, whiteSpace: 'nowrap' }}>
+              sx={{ minHeight: 40, borderRadius: '10px', px: 2, fontWeight: 600, whiteSpace: 'nowrap' }}>
               Download Inventory
             </Button>
           )}
@@ -444,15 +445,16 @@ const Inventory = () => {
               remains exactly as it was for a single, fully described one. */}
           <Button variant="outlined" startIcon={<PhotoCameraIcon />}
             onClick={() => navigate('/inventory-capture')}
-            sx={{ minHeight: 40, borderRadius: '10px', px: 2, fontWeight: 850, whiteSpace: 'nowrap' }}>
+            sx={{ minHeight: 40, borderRadius: '10px', px: 2, fontWeight: 600, whiteSpace: 'nowrap' }}>
             Capture by Photo
           </Button>
           <Button variant="contained" startIcon={<AddIcon />} onClick={handleOpenNew}
-            sx={{ minHeight: 40, backgroundColor: '#7C3AED', borderRadius: '10px', px: 2.25, fontWeight: 850, whiteSpace: 'nowrap' }}>
+            sx={{ minHeight: 44, px: 2.5, whiteSpace: 'nowrap' }}>
             Register Part
           </Button>
-        </Box>
-      </Box>
+        </>
+        )}
+      />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 1.25, md: 1.75 }, mb: 2.5 }}>
         {[
@@ -480,21 +482,21 @@ const Inventory = () => {
               alignItems: 'center',
               gap: 1.1,
               borderRadius: '16px',
-              border: stockView === card.key ? '2px solid #7C3AED' : '1px solid #EEF0F6',
-              boxShadow: stockView === card.key ? '0 14px 34px rgba(124,58,237,0.16)' : 'none',
+              border: stockView === card.key ? '2px solid #6550BD' : '1px solid #EEF0F6',
+              boxShadow: stockView === card.key ? '0 14px 34px rgba(101,80,189,0.16)' : 'none',
               cursor: 'pointer',
               transform: stockView === card.key ? 'translateY(-2px)' : 'none',
               transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
-              '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 16px 38px rgba(124,58,237,0.14)' },
-              '&:focus-visible': { outline: '3px solid rgba(124,58,237,0.24)', outlineOffset: 2 },
+              '&:hover': { transform: 'translateY(-3px)', boxShadow: '0 16px 38px rgba(16,24,40,0.08)' },
+              '&:focus-visible': { outline: '3px solid rgba(101,80,189,0.24)', outlineOffset: 2 },
             }}
           >
-            <Box sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: '12px', backgroundColor: '#F5F3FF', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Box sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: '12px', backgroundColor: '#F7F6FC', color: '#6550BD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {card.icon}
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap title={card.label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>{card.label}</Typography>
-              <Typography noWrap title={String(card.value)} sx={{ fontSize: { xs: 20, lg: 22 }, lineHeight: 1.2, fontWeight: 900, color: '#1E1B4B' }}>{card.value}</Typography>
+              <Typography noWrap title={card.label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>{card.label}</Typography>
+              <Typography noWrap title={String(card.value)} sx={{ fontSize: { xs: 20, lg: 22 }, lineHeight: 1.2, fontWeight: 600, color: '#1E1B4B' }}>{card.value}</Typography>
             </Box>
           </Card>
         ))}
@@ -502,7 +504,7 @@ const Inventory = () => {
 
       <Card sx={{ overflow: 'hidden', borderRadius: '22px', border: '1px solid #EEF0F6', boxShadow: '0 18px 45px rgba(59,130,246,0.08)' }}>
         <Box sx={{ p: { xs: 2, md: 2.5 }, borderBottom: '1px solid #E5E7EB' }}>
-          <Typography variant="h6" sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, color: '#1E1B4B' }}>
             Parts And Consumables
           </Typography>
           <Typography variant="body2" sx={{ color: '#6B7280' }}>
@@ -521,7 +523,7 @@ const Inventory = () => {
             InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: '#9CA3AF' }} /></InputAdornment> }}
           />
           {isFetching && !isLoading && (
-            <CircularProgress size={18} thickness={5} sx={{ color: '#7C3AED' }} />
+            <CircularProgress size={18} thickness={5} sx={{ color: '#6550BD' }} />
           )}
         </Box>
 
@@ -562,14 +564,14 @@ const Inventory = () => {
                         <Avatar
                           src={resolveUploadUrl(part.default_picture_url)}
                           variant="rounded"
-                          sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: '#F5F3FF', color: '#7C3AED', borderRadius: '11px' }}
+                          sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: '#F7F6FC', color: '#6550BD', borderRadius: '11px' }}
                         >
                           <InventoryIcon fontSize="small" />
                         </Avatar>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6, minWidth: 0 }}>
-                            <ClippedTooltipText value={part.part_number} fontWeight={850} />
-                            {part.is_critical && <Chip label="Critical" size="small" sx={{ height: 22, flexShrink: 0, borderRadius: '7px', backgroundColor: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 850, '& .MuiChip-label': { px: 0.8 } }} />}
+                            <ClippedTooltipText value={part.part_number} fontWeight={600} />
+                            {part.is_critical && <Chip label="Critical" size="small" sx={{ height: 22, flexShrink: 0, borderRadius: '7px', backgroundColor: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 600, '& .MuiChip-label': { px: 0.8 } }} />}
                           </Box>
                           <ClippedTooltipText value={`${part.part_type} - ${part.description}`} variant="caption" color="#6B7280" fontWeight={550} />
                         </Box>
@@ -588,7 +590,7 @@ const Inventory = () => {
                       <ClippedTooltipText value={part.supplier_phone ? formatUSPhone(part.supplier_phone) : part.supplier_email || ''} variant="caption" color="#6B7280" fontWeight={500} />
                     </TableCell>
                     <TableCell>
-                      <Chip label={`${part.quantity_on_hand} on hand`} size="small" title={`${part.quantity_on_hand} on hand`} sx={{ height: 26, maxWidth: 120, borderRadius: '8px', backgroundColor: low ? '#FEF2F2' : '#ECFDF5', color: low ? '#DC2626' : '#059669', fontSize: 11, fontWeight: 900, '& .MuiChip-label': { px: 1, overflow: 'hidden', textOverflow: 'ellipsis' } }} />
+                      <Chip label={`${part.quantity_on_hand} on hand`} size="small" title={`${part.quantity_on_hand} on hand`} sx={{ height: 26, maxWidth: 120, borderRadius: '8px', backgroundColor: low ? '#FEF2F2' : '#ECFDF5', color: low ? '#DC2626' : '#059669', fontSize: 11, fontWeight: 600, '& .MuiChip-label': { px: 1, overflow: 'hidden', textOverflow: 'ellipsis' } }} />
                       <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: '#6B7280' }}>Reorder: {part.reorder_level}</Typography>
                     </TableCell>
                     <TableCell>{part.expiry_date || '-'}</TableCell>
@@ -667,7 +669,7 @@ const Inventory = () => {
       >
         <DialogTitle sx={{ p: { xs: 2, sm: 2.5 }, borderBottom: '1px solid #E5E7EB', bgcolor: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: { xs: 20, sm: 24 }, lineHeight: 1.2 }}>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: { xs: 20, sm: 24 }, lineHeight: 1.2 }}>
               {editingPart ? 'Edit Part' : 'Add New Part'}
             </Typography>
             <Typography sx={{ mt: 0.4, color: '#64748B', fontSize: 13, fontWeight: 600 }}>
@@ -685,7 +687,7 @@ const Inventory = () => {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.75 }}>
                   <Avatar sx={{ width: 34, height: 34, bgcolor: '#EEF2FF', color: '#4F46E5' }}><InventoryIcon fontSize="small" /></Avatar>
                   <Box>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Part Information</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Part Information</Typography>
                     <Typography sx={{ color: '#64748B', fontSize: 12 }}>Core product identity, classification, condition, and pricing.</Typography>
                   </Box>
                 </Box>
@@ -711,7 +713,7 @@ const Inventory = () => {
               </Box>
 
               <Box sx={{ p: { xs: 1.5, sm: 2 }, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF' }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.35 }}>Supplier &amp; Contact</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.35 }}>Supplier &amp; Contact</Typography>
                 <Typography sx={{ color: '#64748B', fontSize: 12, mb: 1.75 }}>Company and primary sales contact for this part.</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.25 }}>
                 <TextField label="Company" placeholder="Company Name" value={partForm.supplier_name} onChange={(e) => setPartForm({ ...partForm, supplier_name: e.target.value })} />
@@ -723,7 +725,7 @@ const Inventory = () => {
               </Box>
 
               <Box sx={{ p: { xs: 1.5, sm: 2 }, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF' }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 0.35 }}>Acquired From <Box component="span" sx={{ color: '#94A3B8', fontWeight: 700 }}>(Optional)</Box></Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.35 }}>Acquired From <Box component="span" sx={{ color: '#94A3B8', fontWeight: 700 }}>(Optional)</Box></Typography>
                 <Typography sx={{ color: '#64748B', fontSize: 12, mb: 1.75 }}>Purchase source, shipment method, and receiving dates.</Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.25 }}>
                 <TextField label="Vendor Name" placeholder="Vendor Name" value={partForm.vendor_name || ''} onChange={(e) => setPartForm({ ...partForm, vendor_name: e.target.value })} />
@@ -736,7 +738,7 @@ const Inventory = () => {
             </Box>
 
             <Box sx={{ p: 1.5, border: '1px solid #E5E7EB', borderRadius: '16px', bgcolor: '#FFFFFF', position: { lg: 'sticky' }, top: { lg: 0 } }}>
-              <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Part Image</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Part Image</Typography>
               <Box sx={{ height: { xs: 220, lg: 250 }, borderRadius: '12px', border: '1px dashed #C7D2FE', backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {partForm.default_picture_url ? (
                   <Box component="img" src={partForm.default_picture_url} alt="Part preview" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -747,7 +749,7 @@ const Inventory = () => {
                   </Box>
                 )}
               </Box>
-              <Button fullWidth component="label" variant="outlined" startIcon={<ImageOutlinedIcon />} sx={{ mt: 1.25, minHeight: 42, borderRadius: '10px', textTransform: 'none', fontWeight: 800, color: '#4F46E5', borderColor: '#C7D2FE' }}>
+              <Button fullWidth component="label" variant="outlined" startIcon={<ImageOutlinedIcon />} sx={{ mt: 1.25, minHeight: 42, borderRadius: '10px', textTransform: 'none', fontWeight: 600, color: '#4F46E5', borderColor: '#C7D2FE' }}>
                 {partForm.default_picture_url ? 'Replace Image' : 'Choose Image'}
                 <input hidden type="file" accept="image/*" onChange={(e) => handlePartImage(e.target.files?.[0])} />
               </Button>
@@ -756,15 +758,15 @@ const Inventory = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: { xs: 2, md: 3 }, py: 1.75, justifyContent: 'flex-end', gap: 1, borderTop: '1px solid #E5E7EB', bgcolor: '#FFFFFF' }}>
-          <Button onClick={() => setPartDialogOpen(false)} sx={{ color: '#64748B', fontWeight: 800, borderRadius: '10px' }}>Cancel</Button>
-          <Button variant="contained" onClick={handleSavePart} disabled={createMut.isPending || updateMut.isPending} sx={{ minHeight: 42, background: 'linear-gradient(135deg, #4F46E5 0%, #9333EA 100%)', borderRadius: '10px', px: 3, fontWeight: 900 }}>
+          <Button onClick={() => setPartDialogOpen(false)} sx={{ color: '#64748B', fontWeight: 600, borderRadius: '10px' }}>Cancel</Button>
+          <Button variant="contained" onClick={handleSavePart} disabled={createMut.isPending || updateMut.isPending} sx={{ minHeight: 42, background: '#6550BD', borderRadius: '10px', px: 3, fontWeight: 600 }}>
             {(createMut.isPending || updateMut.isPending) ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : (editingPart ? 'Update Part' : 'Add Part')}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={!!transactionPart} onClose={() => setTransactionPart(null)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Stock Operation</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Stock Operation</DialogTitle>
         <DialogContent sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, pt: 2 }}>
           <Alert severity="info" sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
             {transactionPart?.part_number}: current balance {transactionPart?.quantity_on_hand}
@@ -799,7 +801,7 @@ const Inventory = () => {
       </Dialog>
 
       <Dialog open={!!historyPart} onClose={() => setHistoryPart(null)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 800 }}>Transaction History</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Transaction History</DialogTitle>
         <DialogContent>
           {historyLoading ? <Skeleton height={120} /> : (
             <Table size="small" sx={{ ...INVENTORY_TABLE_SX, minWidth: 720 }}>

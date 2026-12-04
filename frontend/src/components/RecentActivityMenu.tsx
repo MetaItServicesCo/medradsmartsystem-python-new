@@ -55,9 +55,9 @@ const RecentActivityMenu = () => {
             badgeContent={recentActivities.length}
             color="secondary"
             invisible={recentActivities.length === 0}
-            sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', fontWeight: 800 } }}
+            sx={{ '& .MuiBadge-badge': { fontSize: '0.65rem', fontWeight: 600 } }}
           >
-            <HistoryIcon sx={{ fontSize: '1.35rem', color: '#7C3AED' }} />
+            <HistoryIcon sx={{ fontSize: '1.35rem', color: '#6550BD' }} />
           </Badge>
         </IconButton>
       </Tooltip>
@@ -84,7 +84,7 @@ const RecentActivityMenu = () => {
       >
         <Box sx={{ px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
           <Box>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Recent activity</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Recent activity</Typography>
             <Typography variant="caption" sx={{ color: '#6B7280' }}>
               Successful updates from this session
             </Typography>
@@ -96,7 +96,7 @@ const RecentActivityMenu = () => {
               clearRecentActivities()
               closeMenu()
             }}
-            sx={{ color: '#7C3AED', fontWeight: 800, textTransform: 'none' }}
+            sx={{ color: '#6550BD', fontWeight: 600, textTransform: 'none' }}
           >
             Clear all
           </Button>
@@ -106,7 +106,7 @@ const RecentActivityMenu = () => {
         {recentActivities.length === 0 ? (
           <Box sx={{ px: 2.5, py: 4, textAlign: 'center' }}>
             <HistoryIcon sx={{ color: '#CBD5E1', fontSize: 32, mb: 0.5 }} />
-            <Typography sx={{ fontWeight: 800, color: '#374151' }}>No recent updates</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#374151' }}>No recent updates</Typography>
             <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
               Completed actions will appear here.
             </Typography>
@@ -131,14 +131,14 @@ const RecentActivityMenu = () => {
                     display: 'grid',
                     placeItems: 'center',
                     bgcolor: '#F3F0FF',
-                    color: '#7C3AED',
+                    color: '#6550BD',
                     flexShrink: 0,
                   }}
                 >
                   <MyLocationIcon sx={{ fontSize: 18 }} />
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ color: '#1E1B4B', fontSize: 13.5, fontWeight: 900 }}>
+                  <Typography noWrap sx={{ color: '#1E1B4B', fontSize: 13.5, fontWeight: 600 }}>
                     {activity.label}
                   </Typography>
                   <Typography sx={{ color: '#64748B', fontSize: 12, lineHeight: 1.35 }}>

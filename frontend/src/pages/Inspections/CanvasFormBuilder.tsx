@@ -1174,9 +1174,9 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
                     gridRow: `${r + 1} / span ${span.rows}`,
                     borderRight: c + span.cols < cols ? '1px solid #CBD5E1' : 'none',
                     borderBottom: r + span.rows < cells.length ? '1px solid #CBD5E1' : 'none',
-                    bgcolor: (isCellSel || inRange) ? '#EDE9FE' : (cell.bgColor === 'grey' || isHeader) ? '#E5E7EB' : '#ffffff',
-                    boxShadow: isCellSel ? 'inset 0 0 0 2px #7C3AED'
-                      : inRange ? 'inset 0 0 0 1px #A78BFA' : 'none',
+                    bgcolor: (isCellSel || inRange) ? '#F2F0FA' : (cell.bgColor === 'grey' || isHeader) ? '#E5E7EB' : '#ffffff',
+                    boxShadow: isCellSel ? 'inset 0 0 0 2px #6550BD'
+                      : inRange ? 'inset 0 0 0 1px #8B7AD6' : 'none',
                     p: 0.5,
                     overflow: 'hidden',
                     cursor: 'pointer',
@@ -1261,13 +1261,13 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           boxSizing: 'border-box',
           p: 1,
           bgcolor: el.bgColor === 'grey' ? '#E5E7EB' : '#ffffff',
-          border: isSelected ? '2px solid #7C3AED' : '1px solid transparent',
+          border: isSelected ? '2px solid #6550BD' : '1px solid transparent',
           borderRadius: '8px',
-          outline: isSelected ? '3px solid rgba(124,58,237,0.12)' : 'none',
+          outline: isSelected ? '3px solid rgba(101,80,189,0.12)' : 'none',
           outlineOffset: 1,
           transition: 'border-color 0.1s',
           '&:hover': {
-            border: isSelected ? '2px solid #7C3AED' : '1px solid #C4B5FD',
+            border: isSelected ? '2px solid #6550BD' : '1px solid #C4B5FD',
           },
           overflow: 'hidden',
         }}
@@ -1280,7 +1280,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
                 position: 'absolute',
                 width: 10,
                 height: 10,
-                bgcolor: '#7C3AED',
+                bgcolor: '#6550BD',
                 border: '2px solid #fff',
                 borderRadius: '2px',
                 cursor: HANDLE_CURSORS[h],
@@ -1326,7 +1326,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           <Chip
             size="small"
             label={selected.type}
-            sx={{ textTransform: 'capitalize', bgcolor: '#EDE9FE', color: '#5B21B6', fontWeight: 800 }}
+            sx={{ textTransform: 'capitalize', bgcolor: '#F2F0FA', color: '#4E3D9E', fontWeight: 600 }}
           />
           <Tooltip title="Delete element (Del)">
             <IconButton size="small" color="error" onClick={deleteSelected}>
@@ -1383,8 +1383,8 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
                       borderRadius: '6px',
                       bgcolor: sw.color,
                       cursor: 'pointer',
-                      border: isActive ? '2px solid #7C3AED' : '1px solid #CBD5E1',
-                      outline: isActive ? '2px solid rgba(124,58,237,0.15)' : 'none',
+                      border: isActive ? '2px solid #6550BD' : '1px solid #CBD5E1',
+                      outline: isActive ? '2px solid rgba(101,80,189,0.15)' : 'none',
                       outlineOffset: 1,
                     }}
                   />
@@ -1503,7 +1503,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
         <Divider />
 
         {/* Position & size */}
-        <Typography sx={{ fontSize: 11, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.5px' }}>
           Position & Size
         </Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
@@ -1622,7 +1622,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           disabled={!canMerge}
           onClick={mergeSelection}
           startIcon={<CallMergeIcon />}
-          sx={{ textTransform: 'none', fontWeight: 800, borderRadius: '8px' }}
+          sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
         >
           Merge
         </Button>
@@ -1633,7 +1633,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           disabled={!canUnmerge}
           onClick={unmergeSelection}
           startIcon={<CallSplitIcon />}
-          sx={{ textTransform: 'none', fontWeight: 800, borderRadius: '8px' }}
+          sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
         >
           Unmerge
         </Button>
@@ -1655,14 +1655,14 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, p: 1, bgcolor: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
-          <Typography sx={{ fontSize: 11, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.5px' }}>
             Table
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Typography sx={{ fontSize: 12, color: '#374151', fontWeight: 700 }}>Rows: {rows}</Typography>
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <IconButton size="small" onClick={removeTableRow} disabled={rows <= 1} sx={{ border: '1px solid #E2E8F0', borderRadius: '6px' }}>
-                <Typography sx={{ fontSize: 16, fontWeight: 900, lineHeight: 1 }}>−</Typography>
+                <Typography sx={{ fontSize: 16, fontWeight: 600, lineHeight: 1 }}>−</Typography>
               </IconButton>
               <IconButton size="small" onClick={addTableRow} sx={{ border: '1px solid #E2E8F0', borderRadius: '6px' }}>
                 <AddIcon sx={{ fontSize: 16 }} />
@@ -1673,7 +1673,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
             <Typography sx={{ fontSize: 12, color: '#374151', fontWeight: 700 }}>Columns: {cols}</Typography>
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <IconButton size="small" onClick={removeTableCol} disabled={cols <= 1} sx={{ border: '1px solid #E2E8F0', borderRadius: '6px' }}>
-                <Typography sx={{ fontSize: 16, fontWeight: 900, lineHeight: 1 }}>−</Typography>
+                <Typography sx={{ fontSize: 16, fontWeight: 600, lineHeight: 1 }}>−</Typography>
               </IconButton>
               <IconButton size="small" onClick={addTableCol} sx={{ border: '1px solid #E2E8F0', borderRadius: '6px' }}>
                 <AddIcon sx={{ fontSize: 16 }} />
@@ -1685,7 +1685,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
             label={<Typography sx={{ fontSize: 12, fontWeight: 700 }}>Shaded header row</Typography>}
           />
           <Divider sx={{ my: 1 }} />
-          <Typography sx={{ fontSize: 10, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.6px', mb: 0.75 }}>
+          <Typography sx={{ fontSize: 10, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.6px', mb: 0.75 }}>
             Cells
           </Typography>
           {renderMergeControls()}
@@ -1699,7 +1699,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           </Typography>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <Typography sx={{ fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.5px' }}>
               Selected cell
             </Typography>
             <TextField
@@ -1838,8 +1838,8 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
                           borderRadius: '6px',
                           bgcolor: sw.color,
                           cursor: 'pointer',
-                          border: isActive ? '2px solid #7C3AED' : '1px solid #CBD5E1',
-                          outline: isActive ? '2px solid rgba(124,58,237,0.15)' : 'none',
+                          border: isActive ? '2px solid #6550BD' : '1px solid #CBD5E1',
+                          outline: isActive ? '2px solid rgba(101,80,189,0.15)' : 'none',
                           outlineOffset: 1,
                         }}
                       />
@@ -1867,7 +1867,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
         gap: 0.25,
         overflowY: 'auto',
       }}>
-        <Typography sx={{ fontSize: 10, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.6px', mb: 0.75 }}>
+        <Typography sx={{ fontSize: 10, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.6px', mb: 0.75 }}>
           Elements
         </Typography>
         {PALETTE.map(item => (
@@ -1891,7 +1891,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
               fontSize: 13,
               fontWeight: 700,
               '&:active': { cursor: 'grabbing' },
-              '&:hover': { bgcolor: '#F5F3FF', color: '#7C3AED' },
+              '&:hover': { bgcolor: '#F7F6FC', color: '#6550BD' },
               '& .MuiSvgIcon-root': { fontSize: 17 },
             }}
           >
@@ -1917,8 +1917,8 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
           flex: 'none',
         }}>
           <Typography sx={{
-            fontSize: 10, fontWeight: 900, color: '#64748B',
-            textTransform: 'uppercase', letterSpacing: '0.6px', mr: 0.5,
+            fontSize: 10, fontWeight: 600, color: '#64748B',
+            textTransform: 'none', letterSpacing: '0.6px', mr: 0.5,
           }}>
             Section size
           </Typography>
@@ -1950,7 +1950,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
               variant="outlined"
               startIcon={<CropFreeIcon />}
               onClick={fitToContent}
-              sx={{ textTransform: 'none', fontWeight: 800, borderRadius: '8px' }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
             >
               Fit to content
             </Button>
@@ -1961,7 +1961,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
               variant="outlined"
               startIcon={<DescriptionOutlinedIcon />}
               onClick={fitPageWidth}
-              sx={{ textTransform: 'none', fontWeight: 800, borderRadius: '8px' }}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
             >
               Fit page width
             </Button>
@@ -1978,7 +1978,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
                 color="error"
                 startIcon={<DeleteIcon />}
                 onClick={onRemoveForm}
-                sx={{ textTransform: 'none', fontWeight: 800, borderRadius: '8px' }}
+                sx={{ textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
               >
                 Delete form
               </Button>
@@ -2027,7 +2027,7 @@ export function CanvasFormBuilder({ schema, onChange, onRemoveForm }: BuilderPro
         flexDirection: 'column',
         gap: 1.5,
       }}>
-        <Typography sx={{ fontSize: 10, fontWeight: 900, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+        <Typography sx={{ fontSize: 10, fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: '0.6px' }}>
           Properties
         </Typography>
         {renderProperties()}

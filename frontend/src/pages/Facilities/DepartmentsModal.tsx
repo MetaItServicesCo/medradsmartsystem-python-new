@@ -86,7 +86,7 @@ const DepartmentsModal = ({ open, onClose }: Props) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '24px', overflow: 'hidden' } }}>
       <Box sx={{
-        background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+        background: '#6550BD',
         px: 3.5, py: 3, display: 'flex', alignItems: 'center', gap: 2,
       }}>
         <Box sx={{ width: 48, height: 48, borderRadius: '14px', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,8 +108,8 @@ const DepartmentsModal = ({ open, onClose }: Props) => {
       <DialogContent sx={{ p: { xs: 2, sm: 3.5 } }}>
         {/* Form */}
         {showForm && (
-          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F5F3FF', border: '1px solid rgba(124,58,237,0.12)' }}>
-            <Typography variant="overline" sx={{ color: '#7C3AED', fontWeight: 700, mb: 1.5, display: 'block' }}>
+          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
+            <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700, mb: 1.5, display: 'block' }}>
               {editingId ? 'Edit Department' : 'New Department'}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2, mb: 2 }}>
@@ -130,7 +130,7 @@ const DepartmentsModal = ({ open, onClose }: Props) => {
               <Button size="small" onClick={resetForm} sx={{ color: '#6B7280' }}>Cancel</Button>
               <Button size="small" variant="contained" onClick={handleSubmit}
                 disabled={createMut.isPending || updateMut.isPending}
-                sx={{ backgroundColor: '#7C3AED', '&:hover': { backgroundColor: '#6D28D9' } }}>
+                sx={{ backgroundColor: '#6550BD', '&:hover': { backgroundColor: '#4E3D9E' } }}>
                 {(createMut.isPending || updateMut.isPending) ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : editingId ? 'Save' : 'Create'}
               </Button>
             </Box>
@@ -178,7 +178,7 @@ const DepartmentsModal = ({ open, onClose }: Props) => {
                   </TableCell>
                   <TableCell>
                     <Chip label={getFacilityName(dept.facility_id)} size="small"
-                      sx={{ backgroundColor: '#F5F3FF', color: '#7C3AED', fontWeight: 600, fontSize: '0.7rem' }} />
+                      sx={{ backgroundColor: '#F7F6FC', color: '#6550BD', fontWeight: 600, fontSize: '0.7rem' }} />
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2" sx={{ color: '#6B7280', fontSize: '0.8rem' }}>
@@ -195,7 +195,7 @@ const DepartmentsModal = ({ open, onClose }: Props) => {
                       </Tooltip>
                       <Tooltip title="Edit">
                         <IconButton size="small" onClick={() => handleEdit(dept)}
-                          sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', borderRadius: '8px', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+                          sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', borderRadius: '8px', '&:hover': { backgroundColor: '#F2F0FA' } }}>
                           <EditOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>

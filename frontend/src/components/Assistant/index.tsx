@@ -258,17 +258,17 @@ const AssistantWidget = () => {
             right: { xs: 14, sm: 26 },
             zIndex: 1250,
             color: '#fff', boxShadow: '0 16px 36px rgba(109,64,200,0.42)',
-            background: 'linear-gradient(135deg, #7C3AED, #9A55B0)',
+            background: '#6550BD',
             transition: 'transform 0.25s ease',
             '&:hover': {
-              background: 'linear-gradient(135deg, #6D28D9, #8A46C2)',
+              background: '#4E3D9E',
               transform: 'scale(1.06) rotate(-6deg)',
             },
             // A ring pulses out of the button while a run is in flight, so the
             // user can tell it is still working with the panel closed.
             '&::after': busy ? {
               content: '""', position: 'absolute', inset: -4, borderRadius: '50%',
-              border: '2px solid rgba(124,58,237,0.55)',
+              border: '2px solid rgba(101,80,189,0.55)',
               animation: `${ripple} 1.6s ease-out infinite`,
             } : {},
           }}
@@ -288,11 +288,11 @@ const AssistantWidget = () => {
       >
         <Box sx={{
           p: 2, color: '#fff', display: 'flex', alignItems: 'center', gap: 1.4,
-          background: 'linear-gradient(135deg, #7C3AED 0%, #8A46C2 54%, #9A55B0 100%)',
+          background: '#6550BD',
         }}>
           <Avatar sx={{ bgcolor: 'rgba(255,255,255,0.18)' }}><AutoAwesomeIcon /></Avatar>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 900, fontSize: 16 }}>Ask {AGENT_NAME}</Typography>
+            <Typography sx={{ fontWeight: 600, fontSize: 16 }}>Ask {AGENT_NAME}</Typography>
             <Typography sx={{ fontSize: 11.5, fontWeight: 700, opacity: 0.82 }}>
               Read-only · answers cite live data and documentation
             </Typography>
@@ -338,7 +338,7 @@ const AssistantWidget = () => {
         <Box ref={scrollRef} sx={{ flex: 1, overflowY: 'auto', p: 2, bgcolor: '#F8FAFC' }}>
           {turns.length === 0 && (
             <Box>
-              <Typography sx={{ color: '#1E1B4B', fontSize: 15, fontWeight: 900, mb: 0.4 }}>
+              <Typography sx={{ color: '#1E1B4B', fontSize: 15, fontWeight: 600, mb: 0.4 }}>
                 Hi, I'm {AGENT_NAME}.
               </Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 700, mb: 1.4 }}>
@@ -352,7 +352,7 @@ const AssistantWidget = () => {
                     sx={{
                       p: 1.3, borderRadius: '14px', bgcolor: '#fff', cursor: 'pointer',
                       border: '1px solid #E9EDF5', color: '#475569', fontSize: 13, fontWeight: 700,
-                      '&:hover': { borderColor: '#C4B5FD', bgcolor: '#FBFAFF' },
+                      '&:hover': { borderColor: '#C4B5FD', bgcolor: '#F7F6FC' },
                     }}
                   >
                     {suggestion}
@@ -396,7 +396,7 @@ const AssistantWidget = () => {
                         label={citation.label?.slice(0, 44)}
                         onClick={citation.route ? () => { navigate(citation.route!); setOpen(false) } : undefined}
                         sx={{
-                          maxWidth: '100%', fontWeight: 800, fontSize: 11,
+                          maxWidth: '100%', fontWeight: 600, fontSize: 11,
                           bgcolor: citation.type === 'knowledge' ? '#F1F5F9' : '#F0EDFF',
                           color: citation.type === 'knowledge' ? '#475569' : '#5B42C5',
                           cursor: citation.route ? 'pointer' : 'default',
@@ -424,7 +424,7 @@ const AssistantWidget = () => {
               </Typography>
               <Box component="span" sx={{
                 display: 'inline-block', width: 7, height: 15, ml: '2px',
-                verticalAlign: 'text-bottom', borderRadius: '2px', bgcolor: '#7C3AED',
+                verticalAlign: 'text-bottom', borderRadius: '2px', bgcolor: '#6550BD',
                 animation: `${blink} 1s steps(1) infinite`,
               }} />
             </Box>
@@ -435,15 +435,15 @@ const AssistantWidget = () => {
               <Stack direction="row" spacing={0.5}>
                 {[0, 1, 2].map((dot) => (
                   <Box key={dot} sx={{
-                    width: 7, height: 7, borderRadius: '50%', bgcolor: '#7C3AED',
+                    width: 7, height: 7, borderRadius: '50%', bgcolor: '#6550BD',
                     animation: `${bob} 1s ease-in-out ${dot * 0.15}s infinite`,
                   }} />
                 ))}
               </Stack>
               <Typography sx={{
-                fontSize: 12, fontWeight: 800,
+                fontSize: 12, fontWeight: 600,
                 // Shimmer sweeps across the label so a slow step still looks alive.
-                background: 'linear-gradient(90deg,#A78BFA 25%,#4C1D95 50%,#A78BFA 75%)',
+                background: '#6550BD',
                 backgroundSize: '200% 100%',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text',
                 color: 'transparent',
@@ -495,12 +495,12 @@ const AssistantWidget = () => {
                   sx={{
                     width: 62, height: 62, color: '#fff',
                     background: (voice.conversing || pipeline.live)
-                      ? 'linear-gradient(135deg,#DC2626,#F87171)'
-                      : 'linear-gradient(135deg,#7C3AED,#9A55B0)',
+                      ? '#DC2626'
+                      : '#6550BD',
                     animation: (voice.listening || pipeline.listening)
                       ? `${listenPulse} 1.4s ease-in-out infinite` : 'none',
                     '&:hover': {
-                      background: (voice.conversing || pipeline.live) ? '#B91C1C' : '#6D28D9',
+                      background: (voice.conversing || pipeline.live) ? '#B91C1C' : '#4E3D9E',
                     },
                   }}
                 >
@@ -517,13 +517,13 @@ const AssistantWidget = () => {
                 size="small"
                 startIcon={<StopCircleIcon />}
                 onClick={stop}
-                sx={{ fontSize: 12, fontWeight: 800, color: '#DC2626', textTransform: 'none' }}
+                sx={{ fontSize: 12, fontWeight: 600, color: '#DC2626', textTransform: 'none' }}
               >
                 {voice.speaking ? 'Stop talking' : 'Stop'}
               </Button>
             )}
 
-            <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: (voice.error || pipeline.error) ? '#DC2626' : '#64748B', textAlign: 'center' }}>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: (voice.error || pipeline.error) ? '#DC2626' : '#64748B', textAlign: 'center' }}>
               {pipeline.error
                 || (pipeline.connecting ? 'Connecting…'
                   : pipeline.live
@@ -561,7 +561,7 @@ const AssistantWidget = () => {
                 size="small"
                 onClick={() => (voice.listening ? voice.stopListening() : void voice.startListening())}
                 disabled={busy || voice.transcribing}
-                sx={{ fontSize: 11.5, fontWeight: 800, color: '#64748B', textTransform: 'none' }}
+                sx={{ fontSize: 11.5, fontWeight: 600, color: '#64748B', textTransform: 'none' }}
               >
                 {voice.listening ? 'Finish' : 'Or hold one question at a time'}
               </Button>
@@ -592,7 +592,7 @@ const AssistantWidget = () => {
             <IconButton
               onClick={() => submit(question)}
               disabled={!question.trim()}
-              sx={{ color: '#7C3AED' }}
+              sx={{ color: '#6550BD' }}
             >
               <SendIcon />
             </IconButton>

@@ -38,7 +38,7 @@ const CAT_COLORS: Record<string, { bg: string; color: string }> = {
   imaging: { bg: '#EFF6FF', color: '#3B82F6' },
   patient_monitoring: { bg: '#F0FDF4', color: '#10B981' },
   laboratory: { bg: '#FFF7ED', color: '#F59E0B' },
-  treatment: { bg: '#FDF2F8', color: '#EC4899' },
+  treatment: { bg: '#FDF2F8', color: '#6550BD' },
 }
 
 interface Props {
@@ -155,14 +155,14 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
         <Box sx={{
           display: 'flex', alignItems: 'center', gap: 1.5,
           p: 1.5, pl: 1.5 + depth * 3, borderRadius: '12px',
-          backgroundColor: viewMod?.id === mod.id ? '#F5F3FF' : '#FAFAFA',
+          backgroundColor: viewMod?.id === mod.id ? '#F7F6FC' : '#FAFAFA',
           mb: 0.75, transition: 'all 0.15s',
-          '&:hover': { backgroundColor: '#F5F3FF' },
+          '&:hover': { backgroundColor: '#F7F6FC' },
         }}>
           {depth > 0 && <SubdirectoryArrowRightIcon sx={{ fontSize: '1rem', color: '#C4B5FD', ml: -1 }} />}
           {hasChildren && (
             <IconButton size="small" onClick={() => setExpandedId(isExpanded ? null : mod.id)}
-              sx={{ width: 24, height: 24, color: '#7C3AED' }}>
+              sx={{ width: 24, height: 24, color: '#6550BD' }}>
               {isExpanded ? <ExpandLessIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
             </IconButton>
           )}
@@ -192,8 +192,8 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
                 size="small"
                 sx={{
                   maxWidth: 220, fontWeight: 700, fontSize: '0.65rem',
-                  backgroundColor: mod.inspection_form_hidden ? '#FFF7ED' : '#F5F3FF',
-                  color: mod.inspection_form_hidden ? '#C2410C' : '#6D28D9',
+                  backgroundColor: mod.inspection_form_hidden ? '#FFF7ED' : '#F7F6FC',
+                  color: mod.inspection_form_hidden ? '#C2410C' : '#4E3D9E',
                   '& .MuiChip-icon': { color: 'inherit' },
                 }}
               />
@@ -206,7 +206,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           )}
 
           <IconButton size="small" onClick={(e) => openMenu(e, mod)}
-            sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', borderRadius: '8px', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+            sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', borderRadius: '8px', '&:hover': { backgroundColor: '#F2F0FA' } }}>
             <MoreVertIcon fontSize="small" />
           </IconButton>
         </Box>
@@ -223,7 +223,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '24px', overflow: 'hidden' } }}>
       <Box sx={{
-        background: 'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)',
+        background: '#6550BD',
         px: 3.5, py: 3, display: 'flex', alignItems: 'center', gap: 2,
       }}>
         <Box sx={{ width: 48, height: 48, borderRadius: '14px', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -245,7 +245,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
       </Box>
 
       {listInPlace && (
-        <Tabs value={tab} onChange={(_, value) => { setTab(value); resetForm(); setViewMod(null) }} sx={{ px: { xs: 2, sm: 3.5 }, borderBottom: '1px solid #EDE9FE', flexShrink: 0 }}>
+        <Tabs value={tab} onChange={(_, value) => { setTab(value); resetForm(); setViewMod(null) }} sx={{ px: { xs: 2, sm: 3.5 }, borderBottom: '1px solid #F2F0FA', flexShrink: 0 }}>
           <Tab value="current" label="Modalities" sx={{ textTransform: 'none', fontWeight: 700 }} />
           <Tab value="old" label="Old list" sx={{ textTransform: 'none', fontWeight: 700 }} />
         </Tabs>
@@ -259,8 +259,8 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
         )}
         {/* Form */}
         {showForm && !viewingOld && (
-          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F5F3FF', border: '1px solid rgba(124,58,237,0.12)' }}>
-            <Typography variant="overline" sx={{ color: '#7C3AED', fontWeight: 700, mb: 1.5, display: 'block' }}>
+          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
+            <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700, mb: 1.5, display: 'block' }}>
               {editingId ? 'Edit Modality' : form.parent_id ? 'Add Sub-Modality' : 'New Modality'}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2, mb: 2 }}>
@@ -292,7 +292,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
               <Button size="small" onClick={resetForm} sx={{ color: '#6B7280' }}>Cancel</Button>
               <Button size="small" variant="contained" onClick={handleSubmit}
                 disabled={createMut.isPending || updateMut.isPending}
-                sx={{ backgroundColor: '#7C3AED', '&:hover': { backgroundColor: '#6D28D9' } }}>
+                sx={{ backgroundColor: '#6550BD', '&:hover': { backgroundColor: '#4E3D9E' } }}>
                 {(createMut.isPending || updateMut.isPending) ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : editingId ? 'Save' : 'Create'}
               </Button>
             </Box>
@@ -325,7 +325,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
               ),
               endAdornment: isFetching && !isLoading ? (
                 <InputAdornment position="end">
-                  <CircularProgress size={16} sx={{ color: '#7C3AED' }} />
+                  <CircularProgress size={16} sx={{ color: '#6550BD' }} />
                 </InputAdornment>
               ) : undefined,
             }}
@@ -355,14 +355,14 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
 
       {/* Actions Menu */}
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={closeMenu}
-        PaperProps={{ sx: { borderRadius: '14px', boxShadow: '0 4px 24px rgba(124,58,237,0.15)', minWidth: 200 } }}>
+        PaperProps={{ sx: { borderRadius: '14px', boxShadow: '0 4px 24px rgba(16,24,40,0.08)', minWidth: 200 } }}>
         <MenuItem onClick={() => { setViewMod(menuMod); closeMenu() }} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px' }}>
-          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#7C3AED', fontSize: '1.1rem' }} /></ListItemIcon>
+          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#6550BD', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="View" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
         </MenuItem>
         {!viewingOld && [
         <MenuItem key="edit" onClick={() => menuMod && handleEdit(menuMod)} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px' }}>
-          <ListItemIcon><EditOutlinedIcon sx={{ color: '#6D28D9', fontSize: '1.1rem' }} /></ListItemIcon>
+          <ListItemIcon><EditOutlinedIcon sx={{ color: '#4E3D9E', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="Edit Modality" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
         </MenuItem>,
         <MenuItem key="sub" onClick={() => { menuMod && handleAddSub(menuMod.id) }} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px' }}>
@@ -373,7 +373,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           <ListItemIcon><ContentCopyIcon sx={{ color: '#10B981', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="Duplicate" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
         </MenuItem>,
-        <Divider key="divider" sx={{ mx: 2, borderColor: 'rgba(124,58,237,0.08)' }} />,
+        <Divider key="divider" sx={{ mx: 2, borderColor: 'rgba(101,80,189,0.08)' }} />,
         <MenuItem key="delete" onClick={() => { menuMod && delMut.mutate(menuMod.id); closeMenu() }} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px', '&:hover': { backgroundColor: '#FEF2F2' } }}>
           <ListItemIcon><DeleteOutlineIcon sx={{ color: '#EF4444', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="Delete" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600, color: '#EF4444' }} />

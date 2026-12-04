@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui'
 import { useState } from 'react'
 import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -40,7 +41,7 @@ const ACTION_MENU_PAPER = {
   sx: {
     minWidth: 210,
     borderRadius: '18px',
-    border: '1px solid rgba(124,58,237,0.14)',
+    border: '1px solid rgba(101,80,189,0.14)',
     boxShadow: '0 24px 60px rgba(30,27,75,0.18)',
     overflow: 'hidden',
   },
@@ -50,7 +51,7 @@ const ACTION_MENU_ITEM = {
   gap: 1,
   px: 2,
   py: 1.2,
-  fontWeight: 800,
+  fontWeight: 600,
   color: '#1E1B4B',
   '& .MuiListItemIcon-root': { minWidth: 30, color: 'inherit' },
 }
@@ -163,25 +164,18 @@ export default function MyTimesheets() {
   const draftCnt    = allItems.filter((i: any) => i.status === 'draft').length
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1100, mx: 'auto', minWidth: 0 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <Box sx={{ width: 48, height: 48, borderRadius: 2, background: 'linear-gradient(135deg,#7161D8,#F05D92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <TimerIcon sx={{ color: '#fff', fontSize: 28 }} />
-        </Box>
-        <Box>
-          <Typography variant="h5" fontWeight={800}>My Timesheets</Typography>
-          <Typography variant="body2" color="text.secondary">Log your daily work — HR reviews and approves each submission</Typography>
-        </Box>
-        <Button startIcon={<AddIcon />} variant="contained" sx={{ ml: 'auto' }} onClick={openAdd}>
-          Log Time
-        </Button>
-      </Box>
+    <Box sx={{ minWidth: 0 }}>
+      <PageHeader
+        title="My Timesheets"
+        subtitle="Log your daily work; HR reviews and approves each submission"
+        icon={<TimerIcon />}
+        actions={<Button startIcon={<AddIcon />} variant="contained" onClick={openAdd} sx={{ minHeight: 44, px: 2.5 }}>Log Time</Button>}
+      />
 
       {/* KPI cards — always from full dataset */}
       <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
         {[
-          { label: 'Total Hours',    value: `${totalHours.toFixed(1)}h`, color: '#7161D8' },
+          { label: 'Total Hours',    value: `${totalHours.toFixed(1)}h`, color: '#6550BD' },
           { label: 'Drafts',         value: draftCnt,    color: '#6b7280' },
           { label: 'Pending Review', value: pendingCnt,  color: '#f59e0b' },
           { label: 'Approved',       value: approvedCnt, color: '#22c55e' },
@@ -189,7 +183,7 @@ export default function MyTimesheets() {
           <Card key={k.label} sx={{ flex: 1, minWidth: 130 }}>
             <CardContent sx={{ py: '12px !important' }}>
               <Typography variant="caption" color="text.secondary">{k.label}</Typography>
-              <Typography variant="h5" fontWeight={800} sx={{ color: k.color }}>{k.value}</Typography>
+              <Typography variant="h5" fontWeight={600} sx={{ color: k.color }}>{k.value}</Typography>
             </CardContent>
           </Card>
         ))}
@@ -220,7 +214,7 @@ export default function MyTimesheets() {
             <TableHead>
               <TableRow>
                 {['Date', 'Task', 'Project', 'Hours', 'Status', 'HR Notes', 'Actions'].map(h => (
-                  <TableCell key={h} sx={{ bgcolor: 'primary.main', color: '#fff', fontWeight: 700, fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  <TableCell key={h} sx={{ bgcolor: 'primary.main', color: '#fff', fontWeight: 700, fontSize: '0.72rem', textTransform: 'none', letterSpacing: 0 }}>
                     {h}
                   </TableCell>
                 ))}
@@ -274,7 +268,7 @@ export default function MyTimesheets() {
                     <TableCell>
                       {isDraft || isRejected ? (
                         <Tooltip title="Actions">
-                          <IconButton size="small" onClick={(event) => openActions(event, item)} sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                          <IconButton size="small" onClick={(event) => openActions(event, item)} sx={{ bgcolor: '#F7F6FC', color: '#6550BD', '&:hover': { bgcolor: '#F2F0FA' } }}>
                             <MoreVertIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>

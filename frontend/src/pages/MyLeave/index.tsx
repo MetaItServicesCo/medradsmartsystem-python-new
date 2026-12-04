@@ -2,10 +2,10 @@ import { useState, useMemo } from 'react'
 import { localIsoDate } from '@/utils/localDate'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions,
+  Alert, Box, Button, Chip, Dialog, DialogActions,
   DialogContent, DialogTitle, FormControl, IconButton, InputLabel,
-  ListItemIcon, Menu, MenuItem, Paper, Select, Tab, Table, TableBody, TableCell,
-  TableContainer, TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
+  ListItemIcon, Menu, MenuItem, Paper, Select, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
@@ -21,6 +21,26 @@ import { toast } from 'react-toastify'
 import { fetchLeaveRequests, createLeaveRequest, deleteLeaveRequest, fetchLeaveTypes } from '@/api/hr'
 import ContextTableRow from '@/components/ContextTableRow'
 import SearchableSelect from '@/components/SearchableSelect'
+import {
+  ListCard, PageHeader, StatTiles, StatusChip, cardSx, enterSx, hideBelow, listHeadCellSx, listTableSx, primaryActionSx, rowIconButtonSx,
+} from '@/components/ui'
+
+const STATUS_LOOK: Record<string, { dot: string; bg: string; ink: string }> = {
+  pending:   { dot: '#F79009', bg: '#FFFAEB', ink: '#B54708' },
+  approved:  { dot: '#12B76A', bg: '#ECFDF3', ink: '#067647' },
+  rejected:  { dot: '#F04438', bg: '#FEF3F2', ink: '#B42318' },
+  cancelled: { dot: '#98A2B3', bg: '#F2F4F7', ink: '#475467' },
+}
+const STATUS_VALUES = ['', 'pending', 'approved', 'rejected', 'cancelled'] as const
+
+/** "Dec 3 – Dec 4, 2026", or one date when it is one day. */
+const fmtRange = (start?: string | null, end?: string | null) => {
+  if (!start) return '—'
+  const a = new Date(start + 'T00:00:00'), b = new Date((end || start) + 'T00:00:00')
+  const short = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  if (!end || start === end) return fmt(start)
+  return a.getFullYear() === b.getFullYear() ? `${short(a)} – ${short(b)}, ${b.getFullYear()}` : `${fmt(start)} – ${fmt(end)}`
+}
 
 const STATUS_META: Record<string, { label: string; color: 'default' | 'warning' | 'success' | 'error' | 'info'; icon: React.ReactNode }> = {
   pending:   { label: 'Pending',   color: 'warning', icon: <HourglassEmptyIcon fontSize="small" /> },
@@ -38,7 +58,7 @@ const ACTION_MENU_PAPER = {
   sx: {
     minWidth: 190,
     borderRadius: '18px',
-    border: '1px solid rgba(124,58,237,0.14)',
+    border: '1px solid rgba(101,80,189,0.14)',
     boxShadow: '0 24px 60px rgba(30,27,75,0.18)',
     overflow: 'hidden',
   },
@@ -48,23 +68,9 @@ const ACTION_MENU_ITEM = {
   gap: 1,
   px: 2,
   py: 1.2,
-  fontWeight: 800,
+  fontWeight: 600,
   color: '#1E1B4B',
   '& .MuiListItemIcon-root': { minWidth: 30, color: 'inherit' },
-}
-
-function KpiCard({ label, value, icon, gradient }: { label: string; value: number; icon: React.ReactNode; gradient: string }) {
-  return (
-    <Card sx={{ flex: 1, minWidth: 130, background: gradient, color: '#fff', borderRadius: 3 }}>
-      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: '12px !important' }}>
-        <Box sx={{ opacity: 0.85, fontSize: 28 }}>{icon}</Box>
-        <Box>
-          <Typography variant="h5" fontWeight={800} lineHeight={1}>{value}</Typography>
-          <Typography variant="caption" sx={{ opacity: 0.9 }}>{label}</Typography>
-        </Box>
-      </CardContent>
-    </Card>
-  )
 }
 
 function LeaveCalendar({ approvedLeaves }: { approvedLeaves: any[] }) {
@@ -95,7 +101,7 @@ function LeaveCalendar({ approvedLeaves }: { approvedLeaves: any[] }) {
   const next = () => { if (month === 11) { setMonth(0); setYear(y => y + 1) } else setMonth(m => m + 1) }
 
   return (
-    <Paper sx={{ p: 2, borderRadius: 3 }}>
+    <Paper sx={{ ...cardSx, p: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 1.5 }}>
         <IconButton size="small" onClick={prev}><ChevronLeftIcon /></IconButton>
         <Typography variant="subtitle1" fontWeight={700} sx={{ flex: 1, textAlign: 'center' }}>{monthName}</Typography>
@@ -142,7 +148,7 @@ export default function MyLeave() {
   const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null)
   const [actionItem, setActionItem] = useState<any | null>(null)
 
-  const statusFilter = (['', 'pending', 'approved', 'rejected', 'cancelled'] as const)[tab] || undefined
+  const statusFilter = STATUS_VALUES[tab] || undefined
 
   // Unfiltered — for KPI counts only
   const { data: allRaw } = useQuery({
@@ -179,6 +185,7 @@ export default function MyLeave() {
     pending:  allItems.filter((r: any) => r.status === 'pending').length,
     approved: allItems.filter((r: any) => r.status === 'approved').length,
     rejected: allItems.filter((r: any) => r.status === 'rejected').length,
+    cancelled: allItems.filter((r: any) => r.status === 'cancelled').length,
   }), [allItems])
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['my-leave-requests'] })
@@ -245,29 +252,33 @@ export default function MyLeave() {
     : 0
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1200, mx: 'auto', minWidth: 0 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <BeachAccessIcon sx={{ color: 'primary.main', fontSize: 28 }} />
-          <Typography variant="h5" fontWeight={800}>My Leave</Typography>
-        </Box>
-        <Button startIcon={<AddIcon />} variant="contained" onClick={() => setDlg(true)}>Apply for Leave</Button>
-      </Box>
+    <Box sx={{ minWidth: 0 }}>
+      <PageHeader
+        title="My Leave"
+        subtitle="Ask for time off and follow what HR decided"
+        icon={<BeachAccessIcon />}
+        actions={<Button startIcon={<AddIcon />} variant="contained" onClick={() => setDlg(true)} sx={primaryActionSx}>Apply for Leave</Button>}
+      />
 
-      {/* KPI Cards — always from unfiltered dataset */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
-        <KpiCard label="Total Requests" value={counts.total}    icon={<BeachAccessIcon />}      gradient="linear-gradient(135deg,#7161D8,#9B8EE8)" />
-        <KpiCard label="Pending"        value={counts.pending}  icon={<HourglassEmptyIcon />}   gradient="linear-gradient(135deg,#f57c00,#ffa726)" />
-        <KpiCard label="Approved"       value={counts.approved} icon={<CheckCircleIcon />}       gradient="linear-gradient(135deg,#2e7d32,#43a047)" />
-        <KpiCard label="Rejected"       value={counts.rejected} icon={<CancelIcon />}            gradient="linear-gradient(135deg,#c62828,#e53935)" />
-      </Box>
+      {/* Always counted from every request, whichever is shown. */}
+      <StatTiles
+        ariaLabel="Leave requests by status"
+        selected={STATUS_VALUES[tab]}
+        onSelect={value => setTab(Math.max(0, STATUS_VALUES.indexOf(value as typeof STATUS_VALUES[number])))}
+        tiles={[
+          { value: '', label: 'All requests', count: counts.total, color: '#98A2B3' },
+          { value: 'pending', label: 'Pending', count: counts.pending, color: STATUS_LOOK.pending.dot },
+          { value: 'approved', label: 'Approved', count: counts.approved, color: STATUS_LOOK.approved.dot },
+          { value: 'rejected', label: 'Rejected', count: counts.rejected, color: STATUS_LOOK.rejected.dot },
+          { value: 'cancelled', label: 'Cancelled', count: counts.cancelled, color: STATUS_LOOK.cancelled.dot },
+        ]}
+      />
 
       {/* Available leave types banner */}
       {activeTypes.length > 0 && (
-        <Paper sx={{ p: 2, mb: 3, borderRadius: 2, bgcolor: 'grey.50' }}>
-          <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Leave Types Offered by HR
+        <Paper component="section" aria-label="Leave types offered by HR" sx={{ ...cardSx, p: { xs: 1.5, md: 2 }, mb: 2, ...enterSx }}>
+          <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14, mb: 1 }}>
+            Leave types offered by HR
           </Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {activeTypes.map((t: any) => (
@@ -275,37 +286,31 @@ export default function MyLeave() {
                 key={t.id}
                 size="small"
                 label={`${t.name}${t.max_days_per_year > 0 ? ` · ${t.max_days_per_year}d/yr` : ''}${t.is_paid ? ' · Paid' : ' · Unpaid'}`}
-                sx={{ bgcolor: t.color ? `${t.color}22` : 'primary.50', color: t.color ?? 'primary.main', border: `1px solid ${t.color ?? '#7161D8'}44`, fontWeight: 600 }}
+                sx={{ bgcolor: t.color ? `${t.color}22` : 'primary.50', color: t.color ?? 'primary.main', border: `1px solid ${t.color ?? '#6550BD'}44`, fontWeight: 600 }}
               />
             ))}
           </Box>
         </Paper>
       )}
 
-      <Box sx={{ display: 'flex', gap: 3, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        {/* Table side */}
-        <Box sx={{ flex: 1, minWidth: { xs: 0, sm: 480 }, width: { xs: '100%', sm: 'auto' } }}>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons={false} sx={{ mb: 2 }}>
-            <Tab label="All" />
-            <Tab label={`Pending${counts.pending > 0 ? ` (${counts.pending})` : ''}`} />
-            <Tab label="Approved" />
-            <Tab label="Rejected" />
-            <Tab label="Cancelled" />
-          </Tabs>
-
-          <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
-            <Table size="small">
+      <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 300px' } }}>
+        <ListCard ariaLabel="Your leave requests" title="Requests" count={items.length}>
+          <TableContainer className="list-scroll-panel">
+            <Table size="small" stickyHeader sx={listTableSx}>
               <TableHead>
                 <TableRow>
-                  {['Type', 'From', 'To', 'Days', 'Status', 'Your Reason', 'HR Note', ''].map(h => (
-                    <TableCell key={h} sx={{ fontWeight: 700, bgcolor: 'grey.50', fontSize: 12 }}>{h}</TableCell>
-                  ))}
+                  <TableCell sx={{ ...listHeadCellSx, width: { xs: '32%', sm: '18%' } }}>Type</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, width: { xs: '34%', sm: '22%' } }}>Dates</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, width: { xs: 124, sm: '15%' } }}>Status</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, ...hideBelow('sm') }}>Your Reason</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, ...hideBelow('md'), width: '18%' }}>HR Note</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, width: { xs: 48, sm: 56 }, px: { xs: '4px !important' } }} aria-label="Actions" />
                 </TableRow>
               </TableHead>
               <TableBody>
                 {items.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 5, color: 'text.secondary' }}>
+                    <TableCell colSpan={6} align="center" sx={{ py: 5, color: 'text.secondary' }}>
                       No leave requests yet. Click "Apply for Leave" to get started.
                     </TableCell>
                   </TableRow>
@@ -324,34 +329,37 @@ export default function MyLeave() {
                       hover
                     >
                       <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: r.leave_type?.color ?? (isCustomLeave ? '#6b7280' : '#7161D8'), flexShrink: 0 }} />
-                          <Typography variant="body2" fontWeight={500} sx={{ color: isCustomLeave ? 'text.secondary' : 'text.primary', fontStyle: isCustomLeave ? 'italic' : 'normal' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+                          <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: r.leave_type?.color ?? (isCustomLeave ? '#6b7280' : '#6550BD'), flexShrink: 0 }} />
+                          <Typography variant="body2" fontWeight={600} sx={{ color: '#1E1B4B' }}>
                             {displayName}
                           </Typography>
                           {isCustomLeave && <Chip size="small" label="Custom" sx={{ fontSize: 10, height: 16, ml: 0.5 }} />}
                         </Box>
+                        {/* The reason column is hidden on a phone; the reason sits here instead. */}
+                        {ownReason && <Typography variant="caption" noWrap title={ownReason} sx={{ display: { xs: 'block', sm: 'none' }, color: 'text.secondary' }}>{ownReason}</Typography>}
                       </TableCell>
-                      <TableCell><Typography variant="body2">{fmt(r.start_date)}</Typography></TableCell>
-                      <TableCell><Typography variant="body2">{fmt(r.end_date)}</Typography></TableCell>
-                      <TableCell><Typography variant="body2" fontWeight={600}>{r.total_days}</Typography></TableCell>
                       <TableCell>
-                        <Chip size="small" label={meta.label} color={meta.color} icon={meta.icon as any} sx={{ fontWeight: 600 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 700, color: '#344054' }}>{fmtRange(r.start_date, r.end_date)}</Typography>
+                        <Typography variant="caption" color="text.secondary">{r.total_days} {Number(r.total_days) === 1 ? 'day' : 'days'}</Typography>
                       </TableCell>
-                      <TableCell data-leave-reason>
+                      <TableCell>
+                        {(() => { const look = STATUS_LOOK[r.status] ?? STATUS_LOOK.pending; return <StatusChip label={meta.label} dot={look.dot} bg={look.bg} ink={look.ink} /> })()}
+                      </TableCell>
+                      <TableCell data-leave-reason sx={hideBelow('sm')}>
                         {ownReason
-                          ? <Tooltip title={ownReason}><Typography variant="caption" sx={{ maxWidth: 180, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownReason}</Typography></Tooltip>
+                          ? <Tooltip title={ownReason}><Typography variant="body2" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ownReason}</Typography></Tooltip>
                           : <Typography variant="caption" color="text.disabled">—</Typography>}
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={hideBelow('md')}>
                         {r.comments
-                          ? <Tooltip title={r.comments}><Typography variant="caption" color="text.secondary" sx={{ maxWidth: 140, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.comments}</Typography></Tooltip>
+                          ? <Tooltip title={r.comments}><Typography variant="body2" color="text.secondary" sx={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.comments}</Typography></Tooltip>
                           : <Typography variant="caption" color="text.disabled">—</Typography>}
                       </TableCell>
                       <TableCell>
                         {r.status === 'pending' && (
                           <Tooltip title="Actions">
-                            <IconButton size="small" onClick={(event) => openActions(event, r)} sx={{ bgcolor: '#F4F1FF', color: '#7C3AED', '&:hover': { bgcolor: '#EDE9FE' } }}>
+                            <IconButton aria-label="Actions for this request" onClick={(event) => openActions(event, r)} sx={rowIconButtonSx}>
                               <MoreVertIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
@@ -363,11 +371,10 @@ export default function MyLeave() {
               </TableBody>
             </Table>
           </TableContainer>
-        </Box>
+        </ListCard>
 
-        {/* Calendar side */}
-        <Box sx={{ width: 280, flexShrink: 0 }}>
-          <Typography variant="subtitle2" fontWeight={700} gutterBottom>Approved Leave Calendar</Typography>
+        <Box component="section" aria-label="Approved leave calendar" sx={{ minWidth: 0, maxWidth: { xs: 360, lg: 'none' }, ...enterSx }}>
+          <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14.5, mb: 1 }}>Approved Leave Calendar</Typography>
           <LeaveCalendar approvedLeaves={approved} />
         </Box>
       </Box>

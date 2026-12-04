@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -167,7 +168,7 @@ const STATUS_CHIP: Record<string, { bg: string; color: string }> = {
 }
 
 const SOURCE_COLOR: Record<BillingSource, string> = {
-  service: '#7C3AED',
+  service: '#6550BD',
   inspection: '#2563EB',
   sales: '#059669',
   rental: '#D97706',
@@ -259,8 +260,8 @@ const ValueBox = ({
           cursor: clickable ? 'pointer' : undefined,
           transition: clickable ? 'all 0.15s ease' : undefined,
           '&:hover': clickable ? {
-            borderColor: '#A78BFA',
-            bgcolor: '#F5F3FF',
+            borderColor: '#8B7AD6',
+            bgcolor: '#F7F6FC',
             transform: 'translateY(-1px)',
           } : undefined,
         }}
@@ -344,8 +345,8 @@ const EntityValueBox = ({
           cursor: clickable ? 'pointer' : undefined,
           transition: clickable ? 'all 0.15s ease' : undefined,
           '&:hover': clickable ? {
-            borderColor: '#A78BFA',
-            bgcolor: '#F5F3FF',
+            borderColor: '#8B7AD6',
+            bgcolor: '#F7F6FC',
             transform: 'translateY(-1px)',
           } : undefined,
         }}
@@ -450,7 +451,7 @@ const ACTION_MENU_ITEM = {
   px: 1.5,
   mx: 0.75,
   borderRadius: '10px',
-  fontWeight: 800,
+  fontWeight: 600,
 }
 
 const Billing = () => {
@@ -1461,32 +1462,21 @@ const Billing = () => {
 
   return (
     <Box className="page-enter" sx={{ maxWidth: 1500, mx: 'auto' }}>
-      <Card sx={{ mb: 3, p: 3, borderRadius: '28px', border: '1px solid #E9E5FF', background: 'linear-gradient(135deg, #F8FAFF 0%, #F5F3FF 100%)', boxShadow: '0 18px 45px rgba(49,46,129,0.08)', position: 'relative', overflow: 'hidden' }}>
-        <Box sx={{ position: 'absolute', right: -18, top: -20, color: '#7C3AED', opacity: 0.08 }}>
-          <ReceiptLongIcon sx={{ fontSize: 160 }} />
-        </Box>
-        <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
-              <Avatar sx={{ width: 52, height: 52, borderRadius: '18px', background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}>
-                <PaymentIcon />
-              </Avatar>
-              <Box>
-                <Typography variant="h5" sx={{ fontWeight: 900, color: '#1E1B4B' }}>Billing & Payments</Typography>
-                <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>Unified payment workflow for service, inspection, sales, and rental billing.</Typography>
-              </Box>
-            </Box>
-          </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 150px)' }, gap: 1.5 }}>
+      <PageHeader
+        title="Billing & Payments"
+        subtitle="One payment workflow for service, inspection, sales and rental billing"
+        icon={<PaymentIcon />}
+      />
+      <Box sx={{ mb: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1 }}>
             <Kpi label="Outstanding" value={money(totals.outstanding)} color="#DC2626" />
             <Kpi label="Paid" value={money(totals.paid)} color="#059669" />
-            <Kpi label="Total" value={money(totals.total)} color="#7C3AED" />
-            <Kpi label="Records" value={String(totals.count)} color="#2563EB" />
+            <Kpi label="Total" value={money(totals.total)} color="#6550BD" />
+            <Kpi label="Records" value={String(totals.count)} color="#344054" />
           </Box>
-        </Box>
-      </Card>
+      </Box>
 
-      <Card sx={{ mb: 3, p: 2, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', borderRadius: '24px', border: '1px solid #EEF0F6', boxShadow: '0 14px 34px rgba(49,46,129,0.07)' }}>
+      <Card sx={{ mb: 3, p: 2, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', borderRadius: '24px', border: '1px solid #EEF0F6', boxShadow: '0 14px 34px rgba(16,24,40,0.07)' }}>
         <FilterListIcon sx={{ color: '#6B7280' }} />
         <SearchFieldSelect
           value={searchField}
@@ -1505,7 +1495,7 @@ const Billing = () => {
           sx={{ minWidth: 260 }}
         />
         {anyBillingSourceFetching && !isInitialLoading && (
-          <CircularProgress size={18} thickness={5} sx={{ color: '#7C3AED' }} />
+          <CircularProgress size={18} thickness={5} sx={{ color: '#6550BD' }} />
         )}
         <Typography sx={{ fontWeight: 700, color: '#374151', fontSize: '0.9rem' }}>Source:</Typography>
         {(['all', 'service', 'inspection', 'sales', 'rental'] as const).map(source => (
@@ -1513,7 +1503,7 @@ const Billing = () => {
             key={source}
             label={source === 'all' ? 'All' : SOURCE_LABEL[source]}
             onClick={() => setSourceFilter(source)}
-            sx={{ fontWeight: 700, cursor: 'pointer', bgcolor: sourceFilter === source ? '#7C3AED' : '#F3F4F6', color: sourceFilter === source ? '#fff' : '#374151' }}
+            sx={{ fontWeight: 700, cursor: 'pointer', bgcolor: sourceFilter === source ? '#6550BD' : '#F3F4F6', color: sourceFilter === source ? '#fff' : '#374151' }}
           />
         ))}
         <Divider flexItem orientation="vertical" sx={{ mx: 1 }} />
@@ -1531,7 +1521,7 @@ const Billing = () => {
             key={status}
             label={status === 'all' ? 'All' : status === 'billing_pending' ? 'Pending Approval' : methodLabel(status)}
             onClick={() => setStatusFilter(status)}
-            sx={{ fontWeight: 700, cursor: 'pointer', bgcolor: statusFilter === status ? '#EC4899' : '#F3F4F6', color: statusFilter === status ? '#fff' : '#374151' }}
+            sx={{ fontWeight: 700, cursor: 'pointer', bgcolor: statusFilter === status ? '#6550BD' : '#F3F4F6', color: statusFilter === status ? '#fff' : '#374151' }}
           />
         ))}
         {canApproveBilling && (
@@ -1539,7 +1529,7 @@ const Billing = () => {
             icon={<AttachFileIcon />}
             label="Review payment proofs"
             onClick={() => setProofQueueOpen(true)}
-            sx={{ ml: 'auto', fontWeight: 900, cursor: 'pointer', bgcolor: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}
+            sx={{ ml: 'auto', fontWeight: 600, cursor: 'pointer', bgcolor: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA' }}
           />
         )}
         {canApproveBilling && (
@@ -1548,13 +1538,13 @@ const Billing = () => {
             label="Bulk invoices"
             onClick={() => setBulkDialog({})}
             data-bulk-invoices
-            sx={{ fontWeight: 900, cursor: 'pointer', color: '#fff', background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)', '&:hover': { opacity: 0.92 } }}
+            sx={{ fontWeight: 600, cursor: 'pointer', color: '#fff', background: '#6550BD', '&:hover': { opacity: 0.92 } }}
           />
         )}
       </Card>
 
-      <Card sx={{ borderRadius: '24px', border: '1px solid #EEF0F6', overflow: 'hidden', boxShadow: '0 18px 45px rgba(49,46,129,0.08)' }}>
-        <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ px: 2, borderBottom: '1px solid #EEF0F6', '& .Mui-selected': { color: '#7C3AED !important', fontWeight: 700 } }}>
+      <Card sx={{ borderRadius: '24px', border: '1px solid #EEF0F6', overflow: 'hidden', boxShadow: '0 18px 45px rgba(16,24,40,0.08)' }}>
+        <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ px: 2, borderBottom: '1px solid #EEF0F6', '& .Mui-selected': { color: '#6550BD !important', fontWeight: 700 } }}>
           <Tab label="All Billing" />
           <Tab label="Outstanding" />
           <Tab label="Paid" />
@@ -1579,7 +1569,7 @@ const Billing = () => {
                   {clientQuotationsQ.isLoading ? Array.from({ length: 5 }).map((_, index) => (
                     <TableRow key={index}>{Array.from({ length: 7 }).map((__, cell) => <TableCell key={cell}><Skeleton /></TableCell>)}</TableRow>
                   )) : (clientQuotationsQ.data?.items || []).length === 0 ? (
-                    <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6, color: '#6B7280', fontWeight: 800 }}>No quotations have been sent to you.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={7} align="center" sx={{ py: 6, color: '#6B7280', fontWeight: 600 }}>No quotations have been sent to you.</TableCell></TableRow>
                   ) : (clientQuotationsQ.data?.items || []).map(item => {
                     const quote = item.quotation
                     const chip = STATUS_CHIP[quote.status] || STATUS_CHIP.pending
@@ -1588,19 +1578,19 @@ const Billing = () => {
                         <TableCell>
                           <Button
                             onClick={() => navigate(`/quotation/account/${quote.id}`)}
-                            sx={{ p: 0, minWidth: 0, fontWeight: 900, textTransform: 'none', fontFamily: 'monospace' }}
+                            sx={{ p: 0, minWidth: 0, fontWeight: 600, textTransform: 'none', fontFamily: 'monospace' }}
                           >
                             {quote.quotation_number}
                           </Button>
                         </TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>{quote.facility_name || quote.customer_name}</TableCell>
                         <TableCell sx={{ textTransform: 'capitalize' }}>{quote.quotation_type.replace(/_/g, ' ')}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 900 }}>{money(quote.total_amount)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>{money(quote.total_amount)}</TableCell>
                         <TableCell>
                           <Chip
                             size="small"
                             label={methodLabel(quote.status)}
-                            sx={{ bgcolor: chip.bg, color: chip.color, fontWeight: 800 }}
+                            sx={{ bgcolor: chip.bg, color: chip.color, fontWeight: 600 }}
                           />
                         </TableCell>
                         <TableCell>{formatDate(quote.sent_at)}</TableCell>
@@ -1609,7 +1599,7 @@ const Billing = () => {
                             startIcon={<VisibilityOutlinedIcon />}
                             variant="outlined"
                             onClick={() => navigate(`/quotation/account/${quote.id}`)}
-                            sx={{ borderRadius: '10px', fontWeight: 800, textTransform: 'none' }}
+                            sx={{ borderRadius: '10px', fontWeight: 600, textTransform: 'none' }}
                           >
                             View & Respond
                           </Button>
@@ -1676,7 +1666,7 @@ const Billing = () => {
                   </TableCell>
                 </TableRow>
               ) : filteredItems.length === 0 ? (
-                <TableRow><TableCell colSpan={10} align="center" sx={{ py: 6, color: '#6B7280', fontWeight: 800 }}>No billing records found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} align="center" sx={{ py: 6, color: '#6B7280', fontWeight: 600 }}>No billing records found.</TableCell></TableRow>
               ) : pagedItems.map(item => {
                 const expanded = expandedKey === item.key
                 const chip = STATUS_CHIP[item.status] || STATUS_CHIP.pending
@@ -1708,7 +1698,7 @@ const Billing = () => {
                         </Tooltip>
                       </TableCell>
                       <TableCell>
-                        <ValueBox value={item.number} maxWidth={116} color="#5B21B6" fontWeight={700} fontFamily="monospace" bgcolor="#F7F0FF" borderColor="#E9D5FF" onClick={() => viewBillingItem(item)} />
+                        <ValueBox value={item.number} maxWidth={116} color="#4E3D9E" fontWeight={700} fontFamily="monospace" bgcolor="#F7F0FF" borderColor="#E4E0F5" onClick={() => viewBillingItem(item)} />
                         {bulkOf(item) && (
                           <Tooltip
                             arrow
@@ -1723,9 +1713,9 @@ const Billing = () => {
                               onClick={canApproveBilling ? () => setBulkDialog({ openNumber: bulkOf(item)!.bulk_number }) : undefined}
                               data-bulk-chip={bulkOf(item)!.bulk_number}
                               sx={{
-                                mt: 0.5, height: 20, maxWidth: 124, fontSize: 10.5, fontWeight: 800,
-                                bgcolor: bulkOf(item)!.locked ? '#EDE9FE' : '#ECFDF5',
-                                color: bulkOf(item)!.locked ? '#5B21B6' : '#047857',
+                                mt: 0.5, height: 20, maxWidth: 124, fontSize: 10.5, fontWeight: 600,
+                                bgcolor: bulkOf(item)!.locked ? '#F2F0FA' : '#ECFDF5',
+                                color: bulkOf(item)!.locked ? '#4E3D9E' : '#047857',
                                 cursor: canApproveBilling ? 'pointer' : 'default',
                                 '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis', px: 0.75 },
                               }}
@@ -1776,7 +1766,7 @@ const Billing = () => {
                                 color: item.billingApprovalStatus === 'approved' ? '#047857' : '#B45309',
                                 fontSize: 10.5,
                                 lineHeight: 1.1,
-                                fontWeight: 800,
+                                fontWeight: 600,
                                 whiteSpace: 'nowrap',
                               }}
                             >
@@ -1800,10 +1790,10 @@ const Billing = () => {
                             onClick={(event) => openActions(event, item)}
                             sx={{
                               borderRadius: '12px',
-                              border: '1px solid #E9D5FF',
-                              color: '#7C3AED',
+                              border: '1px solid #E4E0F5',
+                              color: '#6550BD',
                               bgcolor: '#F7F0FF',
-                              '&:hover': { bgcolor: '#EDE9FE' },
+                              '&:hover': { bgcolor: '#F2F0FA' },
                             }}
                           >
                             <MoreVertIcon fontSize="small" />
@@ -1886,7 +1876,7 @@ const Billing = () => {
               closeActions()
             }}
           >
-            <ListItemIcon><PaymentIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><PaymentIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             {inBulk(actionItem)
               ? `Pay (through ${bulkOf(actionItem)!.bulk_number})`
               : paymentInReview(actionItem) ? 'Pay (a payment is waiting for approval)' : 'Pay'}
@@ -1918,13 +1908,13 @@ const Billing = () => {
             closeActions()
             void hydrateInspectionBillingItem(item).then(setEditItem)
           }}>
-            <ListItemIcon><EditOutlinedIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><EditOutlinedIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             Edit Invoice
           </MenuItem>
         )}
         {actionItem && canApproveBilling && bulkOf(actionItem) && (
           <MenuItem sx={ACTION_MENU_ITEM} onClick={() => { setBulkDialog({ openNumber: bulkOf(actionItem)!.bulk_number }); closeActions() }}>
-            <ListItemIcon><MoveToInboxRoundedIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+            <ListItemIcon><MoveToInboxRoundedIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             Open Bulk Invoice {bulkOf(actionItem)!.bulk_number}
           </MenuItem>
         )}
@@ -1986,14 +1976,14 @@ const Billing = () => {
       </Menu>
 
       <Dialog open={Boolean(markPaidItem)} onClose={() => !markPaidMut.isPending && setMarkPaidItem(null)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Mark as Paid
           <Typography sx={{ mt: 0.5, color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             {markPaidItem?.number}{markPaidItem?.facility ? ` · ${markPaidItem.facility}` : ''}
           </Typography>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
-          <Typography sx={{ color: '#475569', fontWeight: 650, lineHeight: 1.6 }}>
+          <Typography sx={{ color: '#475569', fontWeight: 600, lineHeight: 1.6 }}>
             The balance of <strong>{money(markPaidItem?.balance)}</strong> will be recorded as paid, and the invoice and its linked records updated.
           </Typography>
           {markPaidItem && requiresBillingApproval(markPaidItem) && markPaidItem.billingApprovalStatus !== 'approved' && (
@@ -2013,13 +2003,13 @@ const Billing = () => {
             multiline minRows={2} inputProps={{ maxLength: 1000 }} />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setMarkPaidItem(null)} disabled={markPaidMut.isPending} sx={{ fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={() => setMarkPaidItem(null)} disabled={markPaidMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={() => markPaidItem && markPaidMut.mutate({ item: markPaidItem })}
             disabled={!canMarkPaid || markPaidMut.isPending}
             startIcon={markPaidMut.isPending ? <CircularProgress size={18} color="inherit" /> : <PriceCheckIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', bgcolor: '#047857', '&:hover': { bgcolor: '#065F46' } }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', bgcolor: '#047857', '&:hover': { bgcolor: '#065F46' } }}
           >
             Mark as Paid
           </Button>
@@ -2055,7 +2045,7 @@ const Billing = () => {
         paidQuotations={printablePaidQuotations(viewItem)}
         moduleLabel={viewItem ? SOURCE_LABEL[viewItem.source] : 'Billing'}
         primaryDocumentLabel={viewItem?.source === 'service' && viewItem.billingKind !== 'service_invoice' ? 'Quotation' : 'Invoice'}
-        accent={viewItem ? SOURCE_COLOR[viewItem.source] : '#7C3AED'}
+        accent={viewItem ? SOURCE_COLOR[viewItem.source] : '#6550BD'}
         quantityLabel={viewItem?.source === 'service' && viewItem.billingKind === 'service_invoice' ? 'Hours' : 'Qty'}
         mode="view"
         paymentEvidence={(viewPaymentEvidenceQ.data?.items || []) as InvoicePaymentEvidenceItem[]}
@@ -2077,7 +2067,7 @@ const Billing = () => {
         paidQuotations={printablePaidQuotations(printItem)}
         moduleLabel={printItem ? SOURCE_LABEL[printItem.source] : 'Billing'}
         primaryDocumentLabel={printItem?.source === 'service' && printItem.billingKind !== 'service_invoice' ? 'Quotation' : 'Invoice'}
-        accent={printItem ? SOURCE_COLOR[printItem.source] : '#7C3AED'}
+        accent={printItem ? SOURCE_COLOR[printItem.source] : '#6550BD'}
         quantityLabel={printItem?.source === 'service' && printItem.billingKind === 'service_invoice' ? 'Hours' : 'Qty'}
         appendHtml={printDocumentType !== 'ledger' && printSrData && !printDocument.html ? buildServiceReportSheet(printSrData) : undefined}
         documentHtml={printDocument.html}
@@ -2100,7 +2090,7 @@ const Billing = () => {
         paidQuotations={printablePaidQuotations(editItem)}
         moduleLabel={editItem ? SOURCE_LABEL[editItem.source] : 'Billing'}
         primaryDocumentLabel="Invoice"
-        accent={editItem ? SOURCE_COLOR[editItem.source] : '#7C3AED'}
+        accent={editItem ? SOURCE_COLOR[editItem.source] : '#6550BD'}
         quantityLabel={editItem?.source === 'service' && editItem.billingKind === 'service_invoice' ? 'Hours' : 'Qty'}
         mode="edit"
         onSave={payload => {
@@ -2115,14 +2105,14 @@ const Billing = () => {
       />
 
       <Dialog open={Boolean(authorizationItem)} onClose={closeAuthorizationDialog} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {authorizationChannel === 'phone' ? 'Record Phone Authorization' : 'Review Quotation Authorization'}
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
-          <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE' }}>
-            <Typography sx={{ fontWeight: 900 }}>{authorizationItem?.number}</Typography>
+          <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: '#F7F6FC', border: '1px solid #E4E0F5' }}>
+            <Typography sx={{ fontWeight: 600 }}>{authorizationItem?.number}</Typography>
             <Typography sx={{ color: '#64748B', fontSize: 13 }}>{authorizationItem?.description}</Typography>
-            <Typography sx={{ color: '#047857', fontWeight: 950 }}>{money(authorizationItem?.amount)}</Typography>
+            <Typography sx={{ color: '#047857', fontWeight: 600 }}>{money(authorizationItem?.amount)}</Typography>
           </Box>
           <FormControl fullWidth>
             <InputLabel>Decision</InputLabel>
@@ -2159,12 +2149,12 @@ const Billing = () => {
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2.5 }}>
-          <Button onClick={closeAuthorizationDialog} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={closeAuthorizationDialog} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={() => authorizationItem && decideAuthorizationMut.mutate({ item: authorizationItem })}
             disabled={decideAuthorizationMut.isPending || (authorizationChannel === 'phone' && !phoneAuthorizerId)}
-            sx={{ borderRadius: '12px', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, background: '#6550BD' }}
           >
             {decideAuthorizationMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Save Decision'}
           </Button>
@@ -2172,7 +2162,7 @@ const Billing = () => {
       </Dialog>
 
       <Dialog open={proofQueueOpen} onClose={() => setProofQueueOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Payment Proof Review
           <Typography sx={{ mt: 0.5, color: '#64748B', fontSize: 13, fontWeight: 700 }}>
             OCR findings are review aids only. Approving is the only action that updates paid balances and downstream ledgers.
@@ -2191,9 +2181,9 @@ const Billing = () => {
                 onClick={() => setProofQueueStatus(value)}
                 sx={{
                   cursor: 'pointer',
-                  fontWeight: 900,
-                  bgcolor: proofQueueStatus === value ? '#7C3AED' : '#EDE9FE',
-                  color: proofQueueStatus === value ? '#fff' : '#5B21B6',
+                  fontWeight: 600,
+                  bgcolor: proofQueueStatus === value ? '#6550BD' : '#F2F0FA',
+                  color: proofQueueStatus === value ? '#fff' : '#4E3D9E',
                 }}
               />
             ))}
@@ -2224,10 +2214,10 @@ const Billing = () => {
                   <Card key={proof.id} variant="outlined" sx={{ p: 2, borderRadius: '16px', borderColor: proof.mismatch_flags.length ? '#F59E0B88' : '#CBD5E1' }}>
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
                       <Box>
-                        <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                        <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                           {proof.target_number || `Payment proof #${proof.id}`}
                           {proof.target_type === 'bulk_invoice' && (
-                            <Chip size="small" label="Bulk invoice" sx={{ ml: 1, height: 20, fontSize: 11, fontWeight: 800, bgcolor: '#EDE9FE', color: '#5B21B6' }} />
+                            <Chip size="small" label="Bulk invoice" sx={{ ml: 1, height: 20, fontSize: 11, fontWeight: 600, bgcolor: '#F2F0FA', color: '#4E3D9E' }} />
                           )}
                         </Typography>
                         <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 700 }}>
@@ -2250,7 +2240,7 @@ const Billing = () => {
                       <Chip
                         label={methodLabel(proof.status)}
                         sx={{
-                          fontWeight: 800,
+                          fontWeight: 600,
                           bgcolor: proof.status === 'approved' ? '#D1FAE5' : proof.status === 'rejected' ? '#FEE2E2' : '#FEF3C7',
                           color: proof.status === 'approved' ? '#047857' : proof.status === 'rejected' ? '#B91C1C' : '#B45309',
                         }}
@@ -2258,19 +2248,19 @@ const Billing = () => {
                     </Box>
                     {referenceOnly ? (
                       <Box sx={{ mt: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#FFFBEB', border: '1px solid #F59E0B55', display: 'grid', gap: 0.5 }} data-reference-only>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#334155' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
                           Reported through the invoice link with its {proof.payment_method === 'cheque' ? 'cheque' : 'reference'} number only: {proof.payer_reference || '-'}. No document was attached.
                         </Typography>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#B45309' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#B45309' }}>
                           No money has been recorded. Approve only after finding this payment in the bank account or holding the cheque.
                         </Typography>
                       </Box>
                     ) : cardClaim ? (
                       <Box sx={{ mt: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#FFFBEB', border: '1px solid #F59E0B55', display: 'grid', gap: 0.5 }}>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#334155' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
                           Card reported: {proof.card_last4 ? `${proof.card_brand || 'Card'} ending ${proof.card_last4}` : 'no card details given'}
                         </Typography>
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#B45309' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#B45309' }}>
                           No money has been recorded. Approve only after finding this charge in Square or on the card terminal.
                         </Typography>
                       </Box>
@@ -2279,20 +2269,20 @@ const Billing = () => {
                       {!extractionReady && (
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                           <CircularProgress size={16} />
-                          <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#475569' }}>
+                          <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#475569' }}>
                             OCR processing {proof.extraction_status === 'retry' ? 'will retry automatically' : 'in the background'}
                           </Typography>
                         </Box>
                       )}
                       {proof.extraction_status === 'failed' && (
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#B45309', mb: 0.5 }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#B45309', mb: 0.5 }}>
                           OCR could not read this document after {proof.extraction_attempt_count} attempts. Review the original proof manually.
                         </Typography>
                       )}
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#334155' }}>
+                      <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
                         OCR amounts: {extractedAmounts.length ? extractedAmounts.map((value: string) => money(value)).join(', ') : 'Not detected'}
                       </Typography>
-                      <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#334155' }}>
+                      <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
                         OCR reference: {proof.extracted_data?.reference || 'Not detected'} · Extraction confidence {Math.round(Number(proof.extraction_confidence || 0) * 100)}%
                         {proof.extracted_data?.confidence_is_estimate ? ' (estimate)' : ''}
                       </Typography>
@@ -2307,10 +2297,10 @@ const Billing = () => {
                         >
                           {chequeDetails.map(([label, value]) => (
                             <Box key={`${proof.id}-${label}`} sx={{ minWidth: 0, p: 1, bgcolor: '#fff', border: '1px solid #E2E8F0', borderRadius: '10px' }}>
-                              <Typography sx={{ color: '#64748B', fontSize: 10.5, fontWeight: 900, textTransform: 'uppercase', letterSpacing: 0.35 }}>
+                              <Typography sx={{ color: '#64748B', fontSize: 10.5, fontWeight: 600, textTransform: 'none', letterSpacing: 0 }}>
                                 {label}
                               </Typography>
-                              <Typography sx={{ color: '#1E293B', fontSize: 12.5, fontWeight: 750, overflowWrap: 'anywhere' }}>
+                              <Typography sx={{ color: '#1E293B', fontSize: 12.5, fontWeight: 600, overflowWrap: 'anywhere' }}>
                                 {value}
                               </Typography>
                             </Box>
@@ -2318,7 +2308,7 @@ const Billing = () => {
                         </Box>
                       )}
                       {proof.mismatch_flags.length > 0 && (
-                        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: '#B45309' }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#B45309' }}>
                           Review flags: {proof.mismatch_flags.map(flag => methodLabel(flag)).join(', ')}
                         </Typography>
                       )}
@@ -2328,7 +2318,7 @@ const Billing = () => {
                             size="small"
                             endIcon={expandedProofOcr[proof.id] ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                             onClick={() => setExpandedProofOcr(current => ({ ...current, [proof.id]: !current[proof.id] }))}
-                            sx={{ px: 0, minWidth: 0, fontSize: 11.5, fontWeight: 900, textTransform: 'none' }}
+                            sx={{ px: 0, minWidth: 0, fontSize: 11.5, fontWeight: 600, textTransform: 'none' }}
                           >
                             {expandedProofOcr[proof.id] ? 'Hide extracted text' : 'View all extracted text'}
                           </Button>
@@ -2378,7 +2368,7 @@ const Billing = () => {
                           variant="outlined"
                           startIcon={<VisibilityOutlinedIcon />}
                           onClick={() => openPaymentProofFile(proof.id, proof.original_filename || 'payment-proof').catch(() => toast.error('Could not open payment proof'))}
-                          sx={{ fontWeight: 900 }}
+                          sx={{ fontWeight: 600 }}
                         >
                           View proof
                         </Button>
@@ -2391,7 +2381,7 @@ const Billing = () => {
                               startIcon={<RestartAltIcon />}
                               disabled={retryProofOcrMut.isPending || !extractionReady}
                               onClick={() => retryProofOcrMut.mutate(proof.id)}
-                              sx={{ fontWeight: 900 }}
+                              sx={{ fontWeight: 600 }}
                             >
                               Retry OCR
                             </Button>
@@ -2401,7 +2391,7 @@ const Billing = () => {
                             variant="outlined"
                             disabled={reviewProofMut.isPending}
                             onClick={() => reviewProofMut.mutate({ proof, decision: 'reject', notes: proofReviewNotes[proof.id] })}
-                            sx={{ fontWeight: 900 }}
+                            sx={{ fontWeight: 600 }}
                           >
                             Reject
                           </Button>
@@ -2409,7 +2399,7 @@ const Billing = () => {
                             variant="contained"
                             disabled={reviewProofMut.isPending || !extractionReady}
                             onClick={() => reviewProofMut.mutate({ proof, decision: 'approve', notes: proofReviewNotes[proof.id] })}
-                            sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #059669 0%, #10B981 100%)' }}
+                            sx={{ fontWeight: 600, background: '#059669' }}
                           >
                             Approve payment
                           </Button>
@@ -2422,13 +2412,13 @@ const Billing = () => {
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}><Button onClick={() => setProofQueueOpen(false)} sx={{ fontWeight: 900 }}>Close</Button></DialogActions>
+        <DialogActions sx={{ p: 2 }}><Button onClick={() => setProofQueueOpen(false)} sx={{ fontWeight: 600 }}>Close</Button></DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(payOpen)} onClose={closePayDialog} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <PaymentIcon sx={{ color: '#7C3AED' }} />
+            <PaymentIcon sx={{ color: '#6550BD' }} />
             Record Payment
           </Box>
           {payOpen && (
@@ -2439,7 +2429,7 @@ const Billing = () => {
         </DialogTitle>
         <DialogContent dividers>
           <FormControl sx={{ mt: 1, mb: 2 }}>
-            <FormLabel sx={{ fontWeight: 800, mb: 1 }}>Payment Method</FormLabel>
+            <FormLabel sx={{ fontWeight: 600, mb: 1 }}>Payment Method</FormLabel>
             <RadioGroup row value={payMethod} onChange={e => { setPayMethod(e.target.value as PayMethod); setAchChoice('ach') }}>
               <FormControlLabel value="credit_card" control={<Radio />} label={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><CreditCardIcon fontSize="small" /> Credit Card</Box>} />
               <FormControlLabel value="ach" control={<Radio />} label={<Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><AccountBalanceIcon fontSize="small" /> ACH</Box>} />
@@ -2448,8 +2438,8 @@ const Billing = () => {
           </FormControl>
 
           {payMethod === 'ach' && (
-            <Box sx={{ mb: 2, p: 2, bgcolor: '#F5F3FF', borderRadius: '14px' }}>
-              <FormLabel sx={{ fontWeight: 800, fontSize: 14 }}>ACH Option</FormLabel>
+            <Box sx={{ mb: 2, p: 2, bgcolor: '#F7F6FC', borderRadius: '14px' }}>
+              <FormLabel sx={{ fontWeight: 600, fontSize: 14 }}>ACH Option</FormLabel>
               <RadioGroup value={achChoice} onChange={e => setAchChoice(e.target.value as AchChoice)}>
                 <FormControlLabel value="ach" control={<Radio size="small" />} label="Pay through ACH" />
                 <FormControlLabel value="mbmts_ach" control={<Radio size="small" />} label="Pay through MBMTS ACH" />
@@ -2469,7 +2459,7 @@ const Billing = () => {
               <Alert severity="warning" sx={{ mb: 1.5, bgcolor: 'transparent', p: 0 }}>
                 OCR will extract review details, but this payment remains unpaid until an Admin or Super Admin approves the proof.
               </Alert>
-              <Button component="label" variant="outlined" startIcon={<AttachFileIcon />} sx={{ fontWeight: 900, borderRadius: '12px' }}>
+              <Button component="label" variant="outlined" startIcon={<AttachFileIcon />} sx={{ fontWeight: 600, borderRadius: '12px' }}>
                 {payProofFile ? 'Replace proof' : 'Upload payment proof'}
                 <input
                   hidden
@@ -2498,7 +2488,7 @@ const Billing = () => {
 
           {payMethod === 'ach' && achChoice === 'ach' && (
             <Box sx={{ display: 'grid', gap: 1.5, p: 2, bgcolor: '#F0FDF4', borderRadius: '14px' }}>
-              <Typography sx={{ fontWeight: 900, color: '#047857' }}>ACH Details</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#047857' }}>ACH Details</Typography>
               <TextField size="small" label="Bank Name" value={payBankName} onChange={e => setPayBankName(e.target.value)} />
               <Box sx={{ display: 'flex', gap: 1.5 }}>
                 <TextField size="small" label="Account Last 4" value={payAcctLast4} onChange={e => setPayAcctLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} sx={{ flex: 1 }} />
@@ -2510,9 +2500,9 @@ const Billing = () => {
           {payMethod === 'ach' && achChoice === 'mbmts_ach' && <MbmtsAchForm />}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={closePayDialog} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={closePayDialog} sx={{ fontWeight: 600 }}>Cancel</Button>
           {payMethod !== 'credit_card' && (
-            <Button onClick={handlePay} variant="contained" disabled={paying || !payAmount} sx={{ borderRadius: '12px', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}>
+            <Button onClick={handlePay} variant="contained" disabled={paying || !payAmount} sx={{ borderRadius: '12px', fontWeight: 600, background: '#6550BD' }}>
               {paying ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Submit Proof for Review'}
             </Button>
           )}
@@ -2522,10 +2512,11 @@ const Billing = () => {
   )
 }
 
+// The same tile as the shared summary tiles: a label, its figure, colour only where the money means something.
 const Kpi = ({ label, value, color }: { label: string; value: string; color: string }) => (
-  <Box sx={{ p: 2, bgcolor: '#fff', borderRadius: '18px', border: '1px solid #ECEBFF' }}>
-    <Typography sx={{ fontSize: 11, fontWeight: 900, color: '#6B7280', textTransform: 'uppercase' }}>{label}</Typography>
-    <Typography sx={{ fontWeight: 900, fontSize: 22, color }}>{value}</Typography>
+  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 52, px: 2, bgcolor: '#fff', borderRadius: '12px', border: '1px solid #EAECF0', minWidth: 0 }}>
+    <Typography sx={{ fontSize: 14, fontWeight: 500, color: '#1E1B4B' }}>{label}</Typography>
+    <Typography sx={{ fontWeight: 600, fontSize: 16, color, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{value}</Typography>
   </Box>
 )
 
@@ -2637,11 +2628,11 @@ const BillingDetailsV2 = memo(({
         <Card sx={{ p: { xs: 2, md: 3 }, borderRadius: '18px', border: '1px solid #E5E7EB', boxShadow: '0 18px 40px rgba(15,23,42,0.08)' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', mb: 2.5 }}>
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              <Avatar sx={{ bgcolor: '#047857', width: 56, height: 56, fontWeight: 950 }}>
+              <Avatar sx={{ bgcolor: '#047857', width: 56, height: 56, fontWeight: 600 }}>
                 {item.customer.slice(0, 2).toUpperCase()}
               </Avatar>
               <Box>
-                <Typography sx={{ color: '#111827', fontWeight: 950, fontSize: 24, lineHeight: 1.15 }}>
+                <Typography sx={{ color: '#111827', fontWeight: 600, fontSize: 24, lineHeight: 1.15 }}>
                   Invoice for {item.customer}
                 </Typography>
                 <Chip
@@ -2651,12 +2642,12 @@ const BillingDetailsV2 = memo(({
                     mt: 0.75,
                     bgcolor: item.balance <= 0 ? '#D1FAE5' : '#FEF3C7',
                     color: item.balance <= 0 ? '#047857' : '#B45309',
-                    fontWeight: 900,
+                    fontWeight: 600,
                   }}
                 />
               </Box>
             </Box>
-            <Button size="small" variant="contained" startIcon={<PrintIcon />} onClick={() => onPrintLedger(item)} sx={{ bgcolor: '#111827', fontWeight: 900 }}>
+            <Button size="small" variant="contained" startIcon={<PrintIcon />} onClick={() => onPrintLedger(item)} sx={{ bgcolor: '#111827', fontWeight: 600 }}>
               Print Ledger
             </Button>
           </Box>
@@ -2665,8 +2656,8 @@ const BillingDetailsV2 = memo(({
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', mb: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Typography sx={{ fontWeight: 950, color: '#111827' }}>Balance</Typography>
-              <Typography sx={{ fontWeight: 950, color: item.balance > 0 ? '#DC2626' : '#047857' }}>{money(item.balance)}</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#111827' }}>Balance</Typography>
+              <Typography sx={{ fontWeight: 600, color: item.balance > 0 ? '#DC2626' : '#047857' }}>{money(item.balance)}</Typography>
             </Box>
             <Box sx={{ textAlign: { xs: 'left', md: 'right' }, color: '#6B7280', fontWeight: 700, fontSize: 13 }}>
               <div>Created on {formatDate(item.date)}</div>
@@ -2678,14 +2669,14 @@ const BillingDetailsV2 = memo(({
           <Box sx={{ p: 2.5, borderRadius: '16px', border: '1px solid #E5E7EB', bgcolor: '#fff' }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 180px' }, gap: 3, mb: 3 }}>
               <Box>
-                <Typography sx={{ fontWeight: 950, color: '#111827', mb: 0.5 }}>From</Typography>
-                <Typography sx={{ fontWeight: 800 }}>Mr. BioMed Tech Services</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#111827', mb: 0.5 }}>From</Typography>
+                <Typography sx={{ fontWeight: 600 }}>Mr. BioMed Tech Services</Typography>
                 <Typography sx={{ color: '#4B5563', fontSize: 13 }}>555 N. 5th Street Suite 109</Typography>
                 <Typography sx={{ color: '#4B5563', fontSize: 13 }}>Garland, TX 75040</Typography>
               </Box>
               <Box>
-                <Typography sx={{ fontWeight: 950, color: '#111827', mb: 0.5 }}>To</Typography>
-                <Typography sx={{ fontWeight: 800 }}>{item.customer}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#111827', mb: 0.5 }}>To</Typography>
+                <Typography sx={{ fontWeight: 600 }}>{item.customer}</Typography>
                 <Typography sx={{ color: '#4B5563', fontSize: 13 }}>{item.facility}</Typography>
                 <Typography sx={{ color: '#4B5563', fontSize: 13 }}>{item.customerEmail || '-'}</Typography>
               </Box>
@@ -2699,43 +2690,43 @@ const BillingDetailsV2 = memo(({
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ fontWeight: 950 }}>Item</TableCell>
-                  <TableCell sx={{ fontWeight: 950 }} align="right">{serviceInvoice ? 'Qty' : 'Quantity'}</TableCell>
-                  <TableCell sx={{ fontWeight: 950 }} align="right">Price</TableCell>
-                  <TableCell sx={{ fontWeight: 950 }} align="right">Total</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Item</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">{serviceInvoice ? 'Qty' : 'Quantity'}</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Price</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Total</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {lineRows.map((line, index) => (
                   <TableRow key={`${line.label}-${index}`}>
                     <TableCell>
-                      <Typography sx={{ fontWeight: 900, color: '#111827' }}>{line.label}</Typography>
+                      <Typography sx={{ fontWeight: 600, color: '#111827' }}>{line.label}</Typography>
                       <Typography sx={{ color: '#6B7280', fontSize: 12 }}>{line.meta}</Typography>
                     </TableCell>
                     <TableCell align="right">{line.quantity}</TableCell>
                     <TableCell align="right">{money(line.price)}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 950 }}>{money(line.total)}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>{money(line.total)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
-                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 900 }}>Subtotal</TableCell>
+                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>Subtotal</TableCell>
                   <TableCell align="right">{money(rawSubtotal)}</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 900 }}>Tax</TableCell>
+                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>Tax</TableCell>
                   <TableCell align="right">{money(rawTax)}</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 900 }}>Discount</TableCell>
+                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>Discount</TableCell>
                   <TableCell align="right">{money(rawDiscount)}</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 950, fontSize: 16 }}>Total</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 950, fontSize: 16 }}>{money(item.amount)}</TableCell>
+                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 600, fontSize: 16 }}>Total</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, fontSize: 16 }}>{money(item.amount)}</TableCell>
                 </TableRow>
                 <TableRow>
-                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 950 }}>Balance Due</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 950, color: item.balance > 0 ? '#DC2626' : '#047857' }}>{money(item.balance)}</TableCell>
+                  <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>Balance Due</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, color: item.balance > 0 ? '#DC2626' : '#047857' }}>{money(item.balance)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -2753,9 +2744,9 @@ const BillingDetailsV2 = memo(({
 
         <Box sx={{ display: 'grid', gap: 2 }}>
           <Card sx={{ p: 2.4, borderRadius: '18px', border: '1px solid #E5E7EB' }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', mb: 1 }}>Account Summary</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Account Summary</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1 }}>
-              <Kpi label="Account Total" value={money(accountTotal)} color="#7C3AED" />
+              <Kpi label="Account Total" value={money(accountTotal)} color="#6550BD" />
               <Kpi label="Collected" value={money(accountPaid)} color="#059669" />
               <Kpi label="Balance" value={money(accountBalance)} color={accountBalance > 0 ? '#DC2626' : '#059669'} />
               <Kpi label="Records" value={String(accountItems.length)} color="#2563EB" />
@@ -2763,15 +2754,15 @@ const BillingDetailsV2 = memo(({
           </Card>
 
           <Card sx={{ p: 2.4, borderRadius: '18px', border: '1px solid #E5E7EB' }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', mb: 1 }}>Account Transaction Ledger</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Account Transaction Ledger</Typography>
             <Box sx={{ maxHeight: 360, overflow: 'auto', display: 'grid', gap: 1 }}>
               {accountTransactions.length === 0 ? (
                 <Typography sx={{ color: '#9CA3AF', fontWeight: 700 }}>No account transactions found.</Typography>
               ) : accountTransactions.map((transaction, index) => (
                 <Box key={`${transaction.invoiceNumber}-${transaction.reference_number || index}`} sx={{ p: 1.4, borderRadius: '12px', bgcolor: '#F8FAFC', border: '1px solid #EEF2F7' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
-                    <Typography sx={{ fontWeight: 950, color: '#111827', fontSize: 13 }}>{methodLabel(transaction.transaction_type)}</Typography>
-                    <Typography sx={{ fontWeight: 950, color: transaction.transaction_type === 'refund' ? '#DC2626' : '#047857', fontSize: 13 }}>{money(transaction.amount)}</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#111827', fontSize: 13 }}>{methodLabel(transaction.transaction_type)}</Typography>
+                    <Typography sx={{ fontWeight: 600, color: transaction.transaction_type === 'refund' ? '#DC2626' : '#047857', fontSize: 13 }}>{money(transaction.amount)}</Typography>
                   </Box>
                   <Typography sx={{ color: '#6B7280', fontSize: 12 }}>{transaction.description || transaction.invoiceNumber}</Typography>
                   <Typography sx={{ color: '#94A3B8', fontSize: 11 }}>
@@ -2796,18 +2787,18 @@ const BillingDetails = ({ item }: { item: BillingItem }) => {
     <Box sx={{ p: 2.5, bgcolor: '#FBFCFF' }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3 }}>
         <Box>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Billing Details</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Billing Details</Typography>
           <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>{item.description}</Typography>
           <Typography sx={{ color: '#8B95A7', fontSize: 13 }}>Issued: {formatDate(item.date)} · Due: {formatDate(item.dueDate || item.date)}</Typography>
           <Typography sx={{ color: '#8B95A7', fontSize: 13 }}>Payment method: {methodLabel(item.paymentMethod)}</Typography>
         </Box>
         <Box>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Payment History</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Payment History</Typography>
           {service?.payments?.length ? service.payments.map(payment => (
             <Box key={payment.id} sx={{ display: 'flex', gap: 1, alignItems: 'center', p: 1.5, mb: 1, borderRadius: '12px', bgcolor: '#F0FDF4' }}>
               <CheckCircleIcon sx={{ color: '#10B981', fontSize: 18 }} />
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#047857', fontSize: 13 }}>{money(payment.amount)} · {methodLabel(payment.payment_method)}</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#047857', fontSize: 13 }}>{money(payment.amount)} · {methodLabel(payment.payment_method)}</Typography>
                 <Typography sx={{ color: '#8B95A7', fontSize: 12 }}>Ref: {payment.reference_number || '-'} · {formatDate(payment.paid_at)}</Typography>
               </Box>
             </Box>

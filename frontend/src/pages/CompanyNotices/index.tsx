@@ -12,6 +12,8 @@
  * Reads /hr/company/notices and /hr/company/policies, which are gated on the
  * company-policies module rather than on hr.
  */
+import { PageHeader } from '@/components/ui'
+import PoliciesHeaderIcon from '@mui/icons-material/PolicyOutlined'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -129,10 +131,11 @@ const CompanyNotices = () => {
 
   return (
     <Box>
-      <Typography variant="h5" fontWeight={800} gutterBottom>Policies &amp; Notices</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Everything HR has published: notices, company policies, your attendance rules, leave allowances and holidays.
-      </Typography>
+      <PageHeader
+        title="Policies & Notices"
+        subtitle="Everything HR has published: notices, company policies, your attendance rules, leave allowances and holidays"
+        icon={<PoliciesHeaderIcon />}
+      />
 
       <Tabs value={section} onChange={(_, v) => setSection(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2 }} aria-label="Policies and notices">
         {SECTIONS.map((label, index) => (
@@ -160,7 +163,7 @@ const CompanyNotices = () => {
                 <Paper key={notice.id} variant="outlined" sx={{ p: 2.5, borderLeft: '4px solid', borderLeftColor: notice.is_pinned ? '#6366F1' : 'divider' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
                     {notice.is_pinned && <PushPinIcon sx={{ fontSize: 16, color: '#6366F1' }} />}
-                    <Typography variant="h6" fontWeight={800} sx={{ flexGrow: 1 }}>{notice.title}</Typography>
+                    <Typography variant="h6" fontWeight={600} sx={{ flexGrow: 1 }}>{notice.title}</Typography>
                     <Chip label={priority.label} size="small" color={priority.color} variant="outlined" />
                   </Box>
                   <Typography variant="caption" color="text.secondary">
@@ -190,7 +193,7 @@ const CompanyNotices = () => {
             {policies.documents.map(doc => (
               <Paper key={doc.id} variant="outlined" sx={{ p: 2.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography variant="h6" fontWeight={800} sx={{ flexGrow: 1 }}>{doc.title}</Typography>
+                  <Typography variant="h6" fontWeight={600} sx={{ flexGrow: 1 }}>{doc.title}</Typography>
                   {doc.category && <Chip size="small" label={doc.category} variant="outlined" />}
                   {doc.version && <Chip size="small" label={`Version ${doc.version}`} variant="outlined" />}
                 </Box>
@@ -229,7 +232,7 @@ const CompanyNotices = () => {
             {mine && (
               <Paper variant="outlined" sx={{ p: 2.5, borderColor: 'primary.main' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-                  <Typography variant="h6" fontWeight={800} sx={{ flexGrow: 1 }}>{mine.name}</Typography>
+                  <Typography variant="h6" fontWeight={600} sx={{ flexGrow: 1 }}>{mine.name}</Typography>
                   <Chip size="small" color="primary" label="Applies to you" />
                 </Box>
                 {mine.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{mine.description}</Typography>}
@@ -239,7 +242,7 @@ const CompanyNotices = () => {
             {others.map(policy => (
               <Paper key={policy.id} variant="outlined" sx={{ p: 2.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-                  <Typography variant="h6" fontWeight={800} sx={{ flexGrow: 1 }}>{policy.name}</Typography>
+                  <Typography variant="h6" fontWeight={600} sx={{ flexGrow: 1 }}>{policy.name}</Typography>
                   {policy.is_default && <Chip size="small" variant="outlined" label="Company default" />}
                 </Box>
                 {policy.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{policy.description}</Typography>}
@@ -257,11 +260,11 @@ const CompanyNotices = () => {
               <Box key={type.id} sx={{ p: 2, borderTop: index ? '1px solid' : 'none', borderColor: 'divider', display: 'flex', gap: 2, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: type.color || 'primary.main', mt: 0.8, flexShrink: 0 }} />
                 <Box sx={{ flex: '1 1 220px', minWidth: 0 }}>
-                  <Typography fontWeight={800}>{type.name}</Typography>
+                  <Typography fontWeight={600}>{type.name}</Typography>
                   {type.description && <Typography variant="body2" color="text.secondary">{type.description}</Typography>}
                 </Box>
                 <Box sx={{ textAlign: { xs: 'left', sm: 'right' }, flex: '0 0 auto' }}>
-                  <Typography fontWeight={800}>{type.max_days_per_year > 0 ? `${type.max_days_per_year} days a year` : 'No yearly limit'}</Typography>
+                  <Typography fontWeight={600}>{type.max_days_per_year > 0 ? `${type.max_days_per_year} days a year` : 'No yearly limit'}</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {type.is_paid ? 'Paid' : 'Unpaid'}
                     {type.carry_forward_days > 0 ? ` · up to ${type.carry_forward_days} days carry into next year` : ''}
@@ -278,7 +281,7 @@ const CompanyNotices = () => {
           <Paper variant="outlined">
             {policies.holidays.map((holiday, index) => (
               <Box key={holiday.id} sx={{ p: 2, borderTop: index ? '1px solid' : 'none', borderColor: 'divider', display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', opacity: holiday.date < today ? 0.55 : 1 }}>
-                <Typography sx={{ fontWeight: 800, minWidth: 150 }}>{calendarDay(holiday.date, true)}</Typography>
+                <Typography sx={{ fontWeight: 600, minWidth: 150 }}>{calendarDay(holiday.date, true)}</Typography>
                 <Typography sx={{ flex: '1 1 160px' }}>{holiday.name}</Typography>
                 {holiday.type && <Chip size="small" variant="outlined" label={holiday.type === 'optional' ? 'Optional' : holiday.type === 'company' ? 'Company' : 'Public'} />}
               </Box>

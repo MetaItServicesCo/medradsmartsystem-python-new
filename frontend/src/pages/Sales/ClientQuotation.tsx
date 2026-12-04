@@ -268,11 +268,11 @@ const ClientQuotation = () => {
   }
 
   if (quoteQ.isLoading) {
-    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: '#F5F3FF' }}><CircularProgress /></Box>
+    return <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', bgcolor: '#F7F6FC' }}><CircularProgress /></Box>
   }
   if (quoteQ.isError || !data || !quotation) {
     return (
-      <Box sx={{ minHeight: '100dvh', p: { xs: 2, sm: 4 }, bgcolor: '#F5F3FF' }}>
+      <Box sx={{ minHeight: '100dvh', p: { xs: 2, sm: 4 }, bgcolor: '#F7F6FC' }}>
         <Alert severity="error" sx={{ maxWidth: 760, mx: 'auto' }}>
           {(quoteQ.error as any)?.response?.data?.detail || 'This sales document is unavailable or its link has expired.'}
         </Alert>
@@ -332,7 +332,7 @@ const ClientQuotation = () => {
                   borderRadius: '20px',
                   color: '#064E3B',
                   border: '1px solid #A7F3D0',
-                  background: 'linear-gradient(135deg, #ECFDF5 0%, #F0FDFA 55%, #FFFFFF 100%)',
+                  background: '#ECFDF5',
                   boxShadow: '0 16px 38px rgba(5,150,105,0.10)',
                   scrollMarginTop: 24,
                   animation: `${cardPopIn} 0.55s cubic-bezier(0.22, 1, 0.36, 1) both`,
@@ -358,8 +358,8 @@ const ClientQuotation = () => {
                     <CheckCircleOutlineIcon sx={{ fontSize: 32 }} />
                   </Box>
                   <Box sx={{ minWidth: 0, animation: `${riseFade} 0.5s ease-out 0.28s both` }}>
-                    <Typography variant="h5" sx={{ fontWeight: 950, color: '#064E3B' }}>
-                      Thank you for your payment 🎉
+                    <Typography variant="h5" sx={{ fontWeight: 600, color: '#064E3B' }}>
+                      Thank you for your payment
                     </Typography>
                     <Typography sx={{ mt: 0.7, color: '#047857', lineHeight: 1.6 }}>
                       Your payment has been received successfully. Invoice {data.invoice.invoice_number} is fully paid,
@@ -392,10 +392,10 @@ const ClientQuotation = () => {
                         '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
                       }}
                     >
-                      <Typography sx={{ color: '#6B7280', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>
+                      <Typography sx={{ color: '#6B7280', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>
                         {label}
                       </Typography>
-                      <Typography sx={{ mt: 0.35, color: '#064E3B', fontWeight: 950, overflowWrap: 'anywhere' }}>
+                      <Typography sx={{ mt: 0.35, color: '#064E3B', fontWeight: 600, overflowWrap: 'anywhere' }}>
                         {value}
                       </Typography>
                     </Box>
@@ -430,12 +430,12 @@ const ClientQuotation = () => {
               >
                 <Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                    <Typography sx={{ color: '#1E1B4B', fontWeight: 950 }}>Secure card payment</Typography>
+                    <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>Secure card payment</Typography>
                     {data.square_payment.environment === 'sandbox' && (
                       <Chip
                         size="small"
                         label="Square Sandbox"
-                        sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 900 }}
+                        sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 600 }}
                       />
                     )}
                   </Box>
@@ -448,7 +448,7 @@ const ClientQuotation = () => {
                   startIcon={<PaymentIcon />}
                   disabled={!data.can_square_pay}
                   onClick={() => setSquarePayOpen(true)}
-                  sx={{ fontWeight: 950, minWidth: 180, whiteSpace: 'nowrap' }}
+                  sx={{ fontWeight: 600, minWidth: 180, whiteSpace: 'nowrap' }}
                 >
                   Pay {money(data.invoice.balance_due)}
                 </Button>
@@ -456,7 +456,7 @@ const ClientQuotation = () => {
             )}
             {data.test_payment_enabled && !data.square_payment.enabled && data.invoice && data.invoice.status !== 'paid' && (
               <Box sx={{ mt: 2, p: 2.2, borderRadius: '16px', border: '1px dashed #F59E0B', bgcolor: '#FFFBEB' }}>
-                <Typography sx={{ color: '#92400E', fontWeight: 950 }}>Simulated workflow fallback</Typography>
+                <Typography sx={{ color: '#92400E', fontWeight: 600 }}>Simulated workflow fallback</Typography>
                 <Typography sx={{ color: '#92400E', fontSize: 13, mb: 1.5 }}>
                   Pay the balance of {money(data.invoice.balance_due)} here for workflow testing.
                   No card, bank account, or real funds will be used.
@@ -467,7 +467,7 @@ const ClientQuotation = () => {
                   startIcon={<PaymentIcon />}
                   disabled={!data.can_test_pay}
                   onClick={() => setTestPayOpen(true)}
-                  sx={{ fontWeight: 950 }}
+                  sx={{ fontWeight: 600 }}
                 >
                   Pay {money(data.invoice.balance_due)} (Test)
                 </Button>
@@ -478,15 +478,15 @@ const ClientQuotation = () => {
           <Box
             ref={responseRef}
             sx={{
-              border: '1px solid #DDD6FE',
+              border: '1px solid #E4E0F5',
               borderRadius: '18px',
-              bgcolor: '#FAF8FF',
+              bgcolor: '#F7F6FC',
               p: { xs: 2, md: 3 },
               scrollMarginTop: 24,
               '@media print': { display: 'none' },
             }}
           >
-            <Typography variant="h6" sx={{ color: '#1E1B4B', fontWeight: 900, mb: 0.5 }}>
+            <Typography variant="h6" sx={{ color: '#1E1B4B', fontWeight: 600, mb: 0.5 }}>
               Sign and approve this {isDirectInvoice ? 'invoice' : 'quotation'}
             </Typography>
             <Typography sx={{ color: '#6B7280', mb: 2 }}>
@@ -513,7 +513,7 @@ const ClientQuotation = () => {
                 startIcon={acceptMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CheckCircleOutlineIcon />}
                 disabled={acceptMut.isPending}
                 onClick={validateAndAccept}
-                sx={{ fontWeight: 900 }}
+                sx={{ fontWeight: 600 }}
               >
                 Sign & Approve
               </Button>
@@ -525,7 +525,7 @@ const ClientQuotation = () => {
           data.customer_response ? (
             // What they asked for, in their words, and what happens next.
             <Alert severity={data.customer_response.action === 'declined' ? 'warning' : 'info'} sx={{ '& .MuiAlert-message': { width: '100%', minWidth: 0 } }}>
-              <Typography sx={{ fontWeight: 900 }}>
+              <Typography sx={{ fontWeight: 600 }}>
                 {data.customer_response.action === 'declined'
                   ? `You declined this ${isDirectInvoice ? 'invoice' : 'quotation'}.`
                   : 'You asked for changes. We will send you a revised quotation.'}
@@ -556,7 +556,7 @@ const ClientQuotation = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '20px' } }}
       >
-        <DialogTitle sx={{ color: '#1E1B4B', fontWeight: 950 }}>
+        <DialogTitle sx={{ color: '#1E1B4B', fontWeight: 600 }}>
           Pay Invoice Securely
         </DialogTitle>
         <DialogContent dividers>
@@ -565,7 +565,7 @@ const ClientQuotation = () => {
               Square Sandbox is active. Use a Square sandbox test card; no real funds will be charged.
             </Alert>
           )}
-          <Typography sx={{ mb: 2, color: '#475569', fontWeight: 800 }}>
+          <Typography sx={{ mb: 2, color: '#475569', fontWeight: 600 }}>
             Invoice {data.invoice?.invoice_number} · {money(data.invoice?.balance_due)}
           </Typography>
           <CardChargeBreakdown charge={data.invoice?.card_charge} />
@@ -598,12 +598,12 @@ const ClientQuotation = () => {
       </Dialog>
 
       <Dialog open={testPayOpen} onClose={() => !testPaymentMut.isPending && setTestPayOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ color: '#92400E', fontWeight: 950 }}>Complete Test Payment</DialogTitle>
+        <DialogTitle sx={{ color: '#92400E', fontWeight: 600 }}>Complete Test Payment</DialogTitle>
         <DialogContent dividers>
           <Alert severity="warning" sx={{ mb: 2 }}>
             Testing only: this marks the invoice paid and updates the ledger, but no money is charged.
           </Alert>
-          <Typography sx={{ mb: 2, fontWeight: 900 }}>
+          <Typography sx={{ mb: 2, fontWeight: 600 }}>
             Invoice {data.invoice?.invoice_number} · {money(data.invoice?.balance_due)}
           </Typography>
           <TextField
@@ -635,7 +635,7 @@ const ClientQuotation = () => {
             startIcon={testPaymentMut.isPending ? <CircularProgress size={18} /> : <PaymentIcon />}
             disabled={testPaymentMut.isPending || !testPaymentConfirmed || !testPayerName.trim()}
             onClick={() => testPaymentMut.mutate()}
-            sx={{ fontWeight: 950 }}
+            sx={{ fontWeight: 600 }}
           >
             Mark Paid in Test Mode
           </Button>
@@ -643,7 +643,7 @@ const ClientQuotation = () => {
       </Dialog>
 
       <Dialog open={Boolean(decision)} onClose={() => setDecision(null)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>{shownDecision === 'decline' ? `Decline ${isDirectInvoice ? 'Invoice' : 'Quotation'}` : 'Request Changes'}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>{shownDecision === 'decline' ? `Decline ${isDirectInvoice ? 'Invoice' : 'Quotation'}` : 'Request Changes'}</DialogTitle>
         <DialogContent>
           <TextField
             autoFocus

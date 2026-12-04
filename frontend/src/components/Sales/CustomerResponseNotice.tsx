@@ -23,7 +23,7 @@ const CustomerResponseNotice = ({ response, hint }: CustomerResponseNoticeProps)
       icon={declined ? <DoNotDisturbOnOutlinedIcon /> : <RateReviewOutlinedIcon />}
       sx={{ borderRadius: '14px', alignItems: 'flex-start', '& .MuiAlert-message': { width: '100%', minWidth: 0 } }}
     >
-      <AlertTitle sx={{ fontWeight: 900, mb: 0.25 }}>
+      <AlertTitle sx={{ fontWeight: 600, mb: 0.25 }}>
         {declined ? 'The customer declined this quotation' : 'The customer requested changes'}
       </AlertTitle>
       <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'text.secondary' }}>

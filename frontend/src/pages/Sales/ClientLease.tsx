@@ -67,14 +67,14 @@ const INSTALLMENT_STATUS: Record<string, { label: string; style: string }> = {
   scheduled: { label: 'Upcoming', style: 'pending' },
 }
 
-const headCell = { fontWeight: 900 }
+const headCell = { fontWeight: 600 }
 const tableBox = { overflowX: 'auto', border: '1px solid #E5E7EB', borderRadius: '14px', mb: 3 }
-const sectionTitle = { fontWeight: 900, color: '#1E3A8A', mb: 1 }
+const sectionTitle = { fontWeight: 600, color: '#1E3A8A', mb: 1 }
 const actionCard = { p: { xs: 2, md: 2.5 }, borderRadius: '16px', borderColor: '#C4B5FD', bgcolor: '#FAF9FF' }
-const buttonSx = { fontWeight: 900, textTransform: 'none' }
+const buttonSx = { fontWeight: 600, textTransform: 'none' }
 
 const Centered = ({ children }: { children: React.ReactNode }) => (
-  <Box sx={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#F5F3FF', p: 3 }}>
+  <Box sx={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#F7F6FC', p: 3 }}>
     {children}
   </Box>
 )
@@ -185,7 +185,7 @@ export default function ClientLease() {
                 color="inherit"
                 size="small"
                 onClick={() => document.getElementById('lease-acceptance')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-                sx={{ fontWeight: 900, whiteSpace: 'nowrap' }}
+                sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
               >
                 Continue to signature
               </Button>
@@ -220,7 +220,7 @@ export default function ClientLease() {
             <TableBody>
               <TableRow>
                 <TableCell>
-                  <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>{lease.item_part_number || lease.item_description}</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{lease.item_part_number || lease.item_description}</Typography>
                   {lease.item_part_number && <Typography sx={{ fontSize: 12, color: '#6B7280' }}>{lease.item_description}</Typography>}
                 </TableCell>
                 <TableCell align="right">{lease.quantity}</TableCell>
@@ -243,13 +243,13 @@ export default function ClientLease() {
                 [`Sales tax at ${lease.tax_rate_percent}%`, money(lease.total_tax)],
               ].map(([label, value]) => (
                 <TableRow key={label}>
-                  <TableCell sx={{ color: '#64748B', fontWeight: 800 }}>{label}</TableCell>
+                  <TableCell sx={{ color: '#64748B', fontWeight: 600 }}>{label}</TableCell>
                   <TableCell align="right">{value}</TableCell>
                 </TableRow>
               ))}
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 950, color: '#1E3A8A' }}>Total of payments</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 950, color: '#1E3A8A' }}>{money(lease.total_of_payments)}</TableCell>
+                <TableCell sx={{ fontWeight: 600, color: '#1E3A8A' }}>Total of payments</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, color: '#1E3A8A' }}>{money(lease.total_of_payments)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -276,7 +276,7 @@ export default function ClientLease() {
                     <TableCell align="right">{money(i.total)}</TableCell>
                     <TableCell align="right">{money(i.tax)}</TableCell>
                     <TableCell>
-                      <Chip size="small" label={status.label} sx={{ fontWeight: 900, textTransform: 'uppercase', bgcolor: style.bg, color: style.color }} />
+                      <Chip size="small" label={status.label} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} />
                     </TableCell>
                   </TableRow>
                 )
@@ -286,15 +286,15 @@ export default function ClientLease() {
         </Box>
 
         {lease.consent_text && (
-          <Box sx={{ mb: 3, p: 2, borderRadius: '14px', bgcolor: '#FAF9FF', border: '1px solid #EDE9FE' }}>
-            <Typography sx={{ color: '#7C3AED', fontWeight: 900, fontSize: 11, textTransform: 'uppercase', mb: 0.5 }}>Terms &amp; Conditions</Typography>
+          <Box sx={{ mb: 3, p: 2, borderRadius: '14px', bgcolor: '#FAF9FF', border: '1px solid #F2F0FA' }}>
+            <Typography sx={{ color: '#6550BD', fontWeight: 600, fontSize: 11, textTransform: 'none', mb: 0.5 }}>Terms &amp; Conditions</Typography>
             <Typography sx={{ color: '#475569', whiteSpace: 'pre-wrap', fontSize: 13 }}>{lease.consent_text}</Typography>
           </Box>
         )}
 
         {awaitingSignature ? (
           <Card id="lease-acceptance" variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: '18px', mb: 3, borderColor: '#C4B5FD', bgcolor: '#FAF9FF', scrollMarginTop: 24 }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 20 }}>Sign and approve this lease-to-own agreement</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 20 }}>Sign and approve this lease-to-own agreement</Typography>
             <Typography sx={{ color: '#64748B', mt: 0.5, mb: 2 }}>Review the agreement, type your full legal name, and accept the terms.</Typography>
             <TextField fullWidth label="Type your full legal name" value={signedName} onChange={e => setSignedName(e.target.value)} helperText="Your typed name will be rendered as your electronic signature." sx={{ mb: 2 }} />
             <CustomerSignaturePreview name={signedName} />
@@ -315,7 +315,7 @@ export default function ClientLease() {
           <Card variant="outlined" sx={{ ...actionCard, mb: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5, flexWrap: 'wrap' }}>
               <Box>
-                <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>Secure payment method</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>Secure payment method</Typography>
                 {lease.card ? (
                   <Typography sx={{ color: '#475569', mt: 0.5 }}>
                     {lease.card.brand || 'Card'} ending in {lease.card.last4 || '••••'}
@@ -329,7 +329,7 @@ export default function ClientLease() {
               </Box>
               <Chip
                 label={lease.auto_charge ? 'Auto-pay authorized' : lease.card ? 'Stored only' : 'No card on file'}
-                sx={{ fontWeight: 900, bgcolor: lease.auto_charge ? '#D1FAE5' : '#EEF2FF', color: lease.auto_charge ? '#047857' : '#4338CA' }}
+                sx={{ fontWeight: 600, bgcolor: lease.auto_charge ? '#D1FAE5' : '#EEF2FF', color: lease.auto_charge ? '#047857' : '#4338CA' }}
               />
             </Box>
 
@@ -362,7 +362,7 @@ export default function ClientLease() {
                   idempotencyScope={`lease-card-${token}`}
                   onPaymentToken={(sourceId, key) => saveCard.mutate({ sourceId, key })}
                 />
-                <Button onClick={() => setShowCard(false)} sx={{ mt: 1, fontWeight: 800 }}>Cancel</Button>
+                <Button onClick={() => setShowCard(false)} sx={{ mt: 1, fontWeight: 600 }}>Cancel</Button>
               </Box>
             )}
           </Card>
@@ -370,7 +370,7 @@ export default function ClientLease() {
 
         {signed && lease.buyout_quote && !lease.buyout_invoice && ['active', 'in_default'].includes(lease.status) && (
           <Card variant="outlined" sx={{ ...actionCard, mb: 3 }}>
-            <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: 19 }}>Own it today</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 19 }}>Own it today</Typography>
             <Typography sx={{ color: '#475569', mt: 0.5, mb: 1.5 }}>
               Pay {money(lease.buyout_quote.total)} now and it is yours: the remaining cash price of
               {' '}{money(lease.buyout_quote.remaining_principal)} plus {money(lease.buyout_quote.tax)} tax
@@ -399,14 +399,14 @@ export default function ClientLease() {
                     <Card key={invoice.id} variant="outlined" sx={{ p: 2, borderRadius: '14px' }}>
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                         <Box>
-                          <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>{invoice.invoice_number}</Typography>
+                          <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>{invoice.invoice_number}</Typography>
                           <Typography sx={{ color: '#6B7280', fontSize: 13 }}>
                             {isDown ? 'Down payment' : isBuyout ? 'Early buyout' : 'Lease payment'} · due {dateLabel(invoice.due_date)}
                           </Typography>
                         </Box>
                         <Box sx={{ textAlign: 'right' }}>
-                          <Typography sx={{ fontWeight: 950, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.balance_due)}</Typography>
-                          <Chip size="small" label={invoice.status.replace(/_/g, ' ')} sx={{ fontWeight: 900, textTransform: 'uppercase', bgcolor: style.bg, color: style.color }} />
+                          <Typography sx={{ fontWeight: 600, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.balance_due)}</Typography>
+                          <Chip size="small" label={invoice.status.replace(/_/g, ' ')} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} />
                         </Box>
                       </Box>
                       {canPayByCard && square && (
@@ -422,7 +422,7 @@ export default function ClientLease() {
                               idempotencyScope={`lease-invoice-${invoice.id}-${Number(invoice.card_charge?.charge_amount || invoice.balance_due).toFixed(2)}`}
                               onPaymentToken={(sourceId, key) => pay.mutate({ invoice, sourceId, key })}
                             />
-                            <Button onClick={() => setPayTarget(null)} sx={{ mt: 1, fontWeight: 800 }}>Cancel</Button>
+                            <Button onClick={() => setPayTarget(null)} sx={{ mt: 1, fontWeight: 600 }}>Cancel</Button>
                           </Box>
                         ) : (
                           <Button variant="contained" startIcon={<CreditCardIcon />} onClick={() => setPayTarget(invoice)} sx={{ ...buttonSx, mt: 1.5, borderRadius: '12px' }}>
@@ -443,15 +443,15 @@ export default function ClientLease() {
       </Card>
 
       <Dialog open={confirmCardRemoval} onClose={() => !removeCard.isPending && setConfirmCardRemoval(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 950, color: '#1E1B4B' }}>Remove saved card?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Remove saved card?</DialogTitle>
         <DialogContent>
           <Typography sx={{ color: '#475569' }}>
             The card will be removed from this agreement and automatic payments stop immediately. Future payments must be made manually until another card is saved.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <Button disabled={removeCard.isPending} onClick={() => setConfirmCardRemoval(false)} sx={{ fontWeight: 800 }}>Keep card</Button>
-          <Button disabled={removeCard.isPending} color="error" variant="contained" onClick={() => removeCard.mutate()} sx={{ fontWeight: 900 }}>
+          <Button disabled={removeCard.isPending} onClick={() => setConfirmCardRemoval(false)} sx={{ fontWeight: 600 }}>Keep card</Button>
+          <Button disabled={removeCard.isPending} color="error" variant="contained" onClick={() => removeCard.mutate()} sx={{ fontWeight: 600 }}>
             Remove card
           </Button>
         </DialogActions>

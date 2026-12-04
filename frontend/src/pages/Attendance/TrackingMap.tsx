@@ -23,7 +23,7 @@ interface Props {
   height?: number
 }
 
-const PIN_COLOUR = '#7C3AED'
+const PIN_COLOUR = '#6550BD'
 
 /**
  * OpenStreetMap through Leaflet. Pins are plain circles (no marker images to
@@ -92,7 +92,7 @@ const TrackingMap = ({ pins = [], route = [], height = 340 }: Props) => {
     <Box
       ref={element}
       data-testid="tracking-map"
-      sx={{ height, width: '100%', borderRadius: '18px', overflow: 'hidden', border: '1px solid #E9E5FF', zIndex: 0 }}
+      sx={{ height, width: '100%', borderRadius: '18px', overflow: 'hidden', border: '1px solid #E4E0F5', zIndex: 0 }}
     />
   )
 }

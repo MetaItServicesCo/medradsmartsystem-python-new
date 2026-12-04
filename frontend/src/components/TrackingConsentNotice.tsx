@@ -57,13 +57,13 @@ const TrackingConsentNotice = () => {
           Work tracking has been switched on for your account. Nothing is collected until you have read and agreed to it.
         </Typography>
         <Button size="small" variant="contained" onClick={() => setOpen(true)}
-          sx={{ bgcolor: '#B45309', fontWeight: 900, '&:hover': { bgcolor: '#92400E' } }}>
+          sx={{ bgcolor: '#B45309', fontWeight: 600, '&:hover': { bgcolor: '#92400E' } }}>
           Read and agree
         </Button>
       </Box>
 
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>Work tracking</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Work tracking</DialogTitle>
         <DialogContent dividers>
           <Typography sx={{ whiteSpace: 'pre-wrap', fontSize: '0.9rem', lineHeight: 1.6 }}>
             {state.consent_text}
@@ -71,7 +71,7 @@ const TrackingConsentNotice = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpen(false)}>Not now</Button>
-          <Button variant="contained" disabled={consentMut.isPending} onClick={() => consentMut.mutate()} sx={{ fontWeight: 900 }}>
+          <Button variant="contained" disabled={consentMut.isPending} onClick={() => consentMut.mutate()} sx={{ fontWeight: 600 }}>
             I have read this and agree
           </Button>
         </DialogActions>

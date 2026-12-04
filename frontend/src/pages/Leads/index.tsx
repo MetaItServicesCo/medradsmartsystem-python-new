@@ -81,7 +81,7 @@ const SourceCell = ({ lead }: { lead: Lead }) => {
           aria-label={`Open ${displayLeadUrl(href)} in a new tab`}
           onClick={(event: MouseEvent) => event.stopPropagation()}
           sx={{
-            display: 'flex', alignItems: 'center', gap: 0.4, maxWidth: '100%', fontSize: 12, fontWeight: 700, color: '#6D28D9',
+            display: 'flex', alignItems: 'center', gap: 0.4, maxWidth: '100%', fontSize: 12, fontWeight: 700, color: '#4E3D9E',
             textDecoration: 'none', '&:hover': { textDecoration: 'underline' }, '&:focus-visible': { outline: '2px solid #C4B5FD', outlineOffset: 2, borderRadius: '4px' },
           }}
         >
@@ -98,7 +98,7 @@ const StatusWithOutcome = ({ lead }: { lead: Lead }) => (
   <Box sx={{ minWidth: 0 }}>
     <StatusChip status={lead.status} />
     {lead.status === 'won' && lead.won_value != null && (
-      <Typography sx={{ mt: 0.4, fontSize: 12.5, fontWeight: 900, color: '#047857' }}>{formatLeadMoney(lead.won_value)}</Typography>
+      <Typography sx={{ mt: 0.4, fontSize: 12.5, fontWeight: 600, color: '#047857' }}>{formatLeadMoney(lead.won_value)}</Typography>
     )}
     {lead.status === 'won' && Boolean(lead.won_modules?.length) && (
       <Typography title={`Won for ${wonModulesLabel(lead.won_modules)}`} sx={{ mt: 0.2, fontSize: 12, fontWeight: 700, color: '#475467', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -262,7 +262,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
       PaperProps={{ component: 'form', onSubmit: submit, noValidate: true, sx: { borderRadius: '20px' } } as any}
       aria-labelledby="lead-dialog-title"
     >
-      <DialogTitle id="lead-dialog-title" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 900, color: '#1E1B4B', pr: 1.5 }}>
+      <DialogTitle id="lead-dialog-title" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 600, color: '#1E1B4B', pr: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {title}
           {lead && (
@@ -296,7 +296,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
         </Box>
         {form.status === 'won' && (
           <Box component="section" aria-label="Won" sx={{ display: 'grid', gap: 2, p: 2, borderRadius: '14px', border: '1px solid #A7F3D0', bgcolor: '#F0FDF7' }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#047857' }}>Won</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: '#047857' }}>Won</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) 190px' }, gap: 2 }}>
               <TextField id="lead-won_item" label="What was won" required fullWidth multiline maxRows={4} autoFocus={Boolean(presetStatus) && !readOnly}
                 value={form.won_item} onChange={set('won_item')} onBlur={blur('won_item')} error={Boolean(shown('won_item'))}
@@ -308,7 +308,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
                 InputProps={{ readOnly, startAdornment: <InputAdornment position="start">$</InputAdornment> }} sx={{ bgcolor: '#fff' }} />
             </Box>
             <FormControl component="fieldset" required error={Boolean(shown('won_modules'))} disabled={readOnly}>
-              <FormLabel component="legend" sx={{ fontWeight: 800, fontSize: 13.5, color: '#344054', '&.Mui-focused': { color: '#344054' } }}>Won for</FormLabel>
+              <FormLabel component="legend" sx={{ fontWeight: 600, fontSize: 13.5, color: '#344054', '&.Mui-focused': { color: '#344054' } }}>Won for</FormLabel>
               <FormGroup row>
                 {LEAD_WON_MODULES.map((option, index) => (
                   <FormControlLabel
@@ -342,7 +342,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
         )}
         {form.status === 'lost' && (
           <Box component="section" aria-label="Lost" sx={{ display: 'grid', gap: 2, p: 2, borderRadius: '14px', border: '1px solid #E5E7EB', bgcolor: '#F9FAFB' }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 900, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#475467' }}>Lost</Typography>
+            <Typography sx={{ fontSize: 12, fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: '#475467' }}>Lost</Typography>
             <TextField id="lead-lost_reason" select label="Why was it lost?" required fullWidth value={form.lost_reason} autoFocus={Boolean(presetStatus) && !readOnly}
               onChange={event => { set('lost_reason')(event); setTouched(current => ({ ...current, lost_reason: true })) }} error={Boolean(shown('lost_reason'))}
               helperText={shown('lost_reason') || 'One reason, so reasons can be compared later'} InputProps={{ readOnly }} sx={{ bgcolor: '#fff' }}>
@@ -378,7 +378,7 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
             }}
           />
         )}
-        <Divider textAlign="left" sx={{ color: '#8B95A7', fontSize: 12, fontWeight: 800 }}>Contact (optional)</Divider>
+        <Divider textAlign="left" sx={{ color: '#8B95A7', fontSize: 12, fontWeight: 600 }}>Contact (optional)</Divider>
         <TextField id="lead-company" label="Company" fullWidth value={form.company} onChange={set('company')} onBlur={blur('company')}
           error={Boolean(shown('company'))} helperText={shown('company')} InputProps={{ readOnly }} inputProps={{ maxLength: 200 }} />
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -392,10 +392,10 @@ const LeadDialog = ({ open, lead, readOnly, presetStatus, onClose, onSaved }: Le
           InputProps={{ readOnly }} />
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onClose} disabled={busy} sx={{ fontWeight: 800, textTransform: 'none' }}>{readOnly ? 'Close' : 'Cancel'}</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ fontWeight: 600, textTransform: 'none' }}>{readOnly ? 'Close' : 'Cancel'}</Button>
         {!readOnly && (
           <Button type="submit" variant="contained" disabled={busy} startIcon={busy ? <CircularProgress size={16} color="inherit" /> : undefined}
-            sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px', minHeight: 44, px: 3 }}>
+            sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px', minHeight: 44, px: 3 }}>
             {busy ? 'Saving…' : lead ? 'Save changes' : 'Add lead'}
           </Button>
         )}
@@ -503,13 +503,13 @@ const Leads = () => {
       <MoreVertIcon fontSize="small" />
     </IconButton>
   ) : (
-    <Button size="small" onClick={() => openLead(lead)} sx={{ fontWeight: 900, textTransform: 'none' }}>View</Button>
+    <Button size="small" onClick={() => openLead(lead)} sx={{ fontWeight: 600, textTransform: 'none' }}>View</Button>
   )
 
   const contactLine = (lead: Lead) => [lead.email, lead.phone].filter(Boolean).join(' · ') || '—'
 
   const statusTiles = useMemo(() => ([
-    { value: '', label: 'All', color: '#7C3AED', count: allCount },
+    { value: '', label: 'All', color: '#6550BD', count: allCount },
     ...LEAD_STATUSES.map(option => ({
       value: option.value, label: option.label, color: option.dot, count: counts?.[option.value] ?? 0,
       note: option.value === 'won' && (leadsQ.data?.won_value_total || 0) > 0 ? formatLeadMoneyShort(leadsQ.data?.won_value_total) : undefined,
@@ -541,9 +541,9 @@ const Leads = () => {
               key={lead.id}
               recordKey={`lead-${lead.id}`}
               label={lead.name}
-              title={<ClippedTooltipText value={lead.name} fontWeight={900} color="#1E1B4B" onClick={() => openLead(lead)} />}
+              title={<ClippedTooltipText value={lead.name} fontWeight={600} color="#1E1B4B" onClick={() => openLead(lead)} />}
               lines={[
-                <Typography key="number" sx={{ fontSize: 12, fontWeight: 800, color: '#6D28D9', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>,
+                <Typography key="number" sx={{ fontSize: 12, fontWeight: 600, color: '#4E3D9E', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>,
                 lead.company ? <ClippedTooltipText key="company" value={lead.company} variant="caption" color="#475467" fontWeight={700} /> : null,
                 <Box key="status" sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
                   <StatusWithOutcome lead={lead} />
@@ -576,10 +576,10 @@ const Leads = () => {
             {items.map(lead => (
               <ContextTableRow key={lead.id} recordKey={`lead-${lead.id}`} recordLabel={lead.name} hover>
                 <TableCell>
-                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#6D28D9', whiteSpace: 'nowrap', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#4E3D9E', whiteSpace: 'nowrap', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{lead.lead_number}</Typography>
                 </TableCell>
                 <TableCell>
-                  <ClippedTooltipText value={lead.name} fontWeight={900} color="#1E1B4B" onClick={() => openLead(lead)} />
+                  <ClippedTooltipText value={lead.name} fontWeight={600} color="#1E1B4B" onClick={() => openLead(lead)} />
                   <ClippedTooltipText value={lead.company || '—'} variant="caption" color="#6B7280" fontWeight={600} />
                 </TableCell>
                 <TableCell sx={hideBelow('lg')}>
@@ -589,7 +589,7 @@ const Leads = () => {
                 <TableCell><SourceCell lead={lead} /></TableCell>
                 <TableCell sx={{ overflow: 'hidden' }}><StatusWithOutcome lead={lead} /></TableCell>
                 <TableCell sx={hideBelow('md')}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#344054', whiteSpace: 'nowrap' }}>{formatLeadDate(lead.created_at)}</Typography>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#344054', whiteSpace: 'nowrap' }}>{formatLeadDate(lead.created_at)}</Typography>
                   {lead.created_by_name && <ClippedTooltipText value={`by ${lead.created_by_name}`} variant="caption" color="#8B95A7" fontWeight={600} />}
                 </TableCell>
                 <TableCell align="right">{rowMenuButton(lead)}</TableCell>
@@ -645,7 +645,7 @@ const Leads = () => {
             {LEAD_SORTS.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
           </TextField>
           <Button startIcon={<FilterAltOffOutlinedIcon />} onClick={clearFilters} disabled={!filtersActive}
-            sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', lg: 'end' }, whiteSpace: 'nowrap' }}>
+            sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', lg: 'end' }, whiteSpace: 'nowrap' }}>
             Clear filters
           </Button>
         </Box>
@@ -666,13 +666,13 @@ const Leads = () => {
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}
         PaperProps={{ sx: { borderRadius: '14px', minWidth: 210, boxShadow: '0 18px 45px rgba(30,27,75,0.16)' } }}>
         {canEdit && (
-          <MenuItem onClick={() => { const lead = menu?.lead; setMenu(null); if (lead) setDialog({ open: true, lead, readOnly: false }) }} sx={{ fontWeight: 800 }}>
-            <ListItemIcon><EditOutlinedIcon fontSize="small" sx={{ color: '#7C3AED' }} /></ListItemIcon>
+          <MenuItem onClick={() => { const lead = menu?.lead; setMenu(null); if (lead) setDialog({ open: true, lead, readOnly: false }) }} sx={{ fontWeight: 600 }}>
+            <ListItemIcon><EditOutlinedIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
             Edit
           </MenuItem>
         )}
         {canEdit && <Divider sx={{ my: 0.5 }} />}
-        {canEdit && <Typography sx={{ px: 2, pt: 0.5, pb: 0.25, fontSize: 11.5, fontWeight: 900, color: '#8B95A7', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Move to</Typography>}
+        {canEdit && <Typography sx={{ px: 2, pt: 0.5, pb: 0.25, fontSize: 11.5, fontWeight: 600, color: '#8B95A7', textTransform: 'none', letterSpacing: 0 }}>Move to</Typography>}
         {canEdit && LEAD_STATUSES.filter(option => option.value !== menu?.lead.status).map(option => (
           <MenuItem key={option.value} disabled={statusMut.isPending}
             onClick={() => {
@@ -689,7 +689,7 @@ const Leads = () => {
         ))}
         {canDelete && canEdit && <Divider sx={{ my: 0.5 }} />}
         {canDelete && (
-          <MenuItem onClick={() => { const lead = menu?.lead; setMenu(null); if (lead) setDeleteTarget(lead) }} sx={{ fontWeight: 800, color: '#DC2626' }}>
+          <MenuItem onClick={() => { const lead = menu?.lead; setMenu(null); if (lead) setDeleteTarget(lead) }} sx={{ fontWeight: 600, color: '#DC2626' }}>
             <ListItemIcon><DeleteOutlineIcon fontSize="small" sx={{ color: '#DC2626' }} /></ListItemIcon>
             Delete
           </MenuItem>
@@ -711,16 +711,16 @@ const Leads = () => {
 
       <Dialog open={Boolean(deleteTarget)} onClose={deleteMut.isPending ? undefined : () => setDeleteTarget(null)} maxWidth="xs" fullWidth
         PaperProps={{ sx: { borderRadius: '20px' } }} aria-labelledby="lead-delete-title">
-        <DialogTitle id="lead-delete-title" sx={{ fontWeight: 900, color: '#1E1B4B' }}>Delete this lead?</DialogTitle>
+        <DialogTitle id="lead-delete-title" sx={{ fontWeight: 600, color: '#1E1B4B' }}>Delete this lead?</DialogTitle>
         <DialogContent>
           <Typography sx={{ color: '#475467' }}>
             <strong>{deleteTarget?.name}</strong>{deleteTarget?.company ? ` (${deleteTarget.company})` : ''} will be removed. This cannot be undone.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteTarget(null)} disabled={deleteMut.isPending} sx={{ fontWeight: 800, textTransform: 'none' }}>Cancel</Button>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleteMut.isPending} sx={{ fontWeight: 600, textTransform: 'none' }}>Cancel</Button>
           <Button color="error" variant="contained" disabled={deleteMut.isPending} onClick={() => deleteTarget && deleteMut.mutate(deleteTarget)}
-            sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px' }}>
+            sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px' }}>
             {deleteMut.isPending ? 'Deleting…' : 'Delete lead'}
           </Button>
         </DialogActions>

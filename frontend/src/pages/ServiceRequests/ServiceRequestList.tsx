@@ -328,12 +328,12 @@ const ServiceRequestList = () => {
               onOpen={() => openRequest(sr)}
               title={(
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
-                  <ClippedTooltipText value={sr.request_number} monospace color="#5B21B6" fontWeight={900} />
+                  <ClippedTooltipText value={sr.request_number} monospace color="#4E3D9E" fontWeight={600} />
                   <RequestStatusChip status={sr.status} />
                 </Box>
               )}
               lines={[
-                <ClippedTooltipText key="equipment" value={sr.equipment_name} fallback="—" fontWeight={800} color="#1E1B4B" />,
+                <ClippedTooltipText key="equipment" value={sr.equipment_name} fallback="—" fontWeight={600} color="#1E1B4B" />,
                 <ClippedTooltipText key="asset" value={assetLine(sr)} variant="caption" color="#6B7280" fontWeight={600} monospace />,
                 <ClippedTooltipText key="facility" value={sr.facility_name} fallback="—" variant="caption" color="#475467" fontWeight={700} />,
                 <Box key="meta" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap', mt: 0.25 }}>
@@ -376,10 +376,10 @@ const ServiceRequestList = () => {
                 onClick={() => openRequest(sr)}
                 sx={{ cursor: 'pointer' }}
               >
-                <TableCell><ClippedTooltipText value={sr.request_number} monospace color="#5B21B6" fontWeight={900} /></TableCell>
+                <TableCell><ClippedTooltipText value={sr.request_number} monospace color="#4E3D9E" fontWeight={600} /></TableCell>
                 <TableCell><ClippedTooltipText value={sr.facility_name} fallback="—" fontWeight={700} /></TableCell>
                 <TableCell>
-                  <ClippedTooltipText value={sr.equipment_name} fallback="—" fontWeight={800} color="#1E1B4B" />
+                  <ClippedTooltipText value={sr.equipment_name} fallback="—" fontWeight={600} color="#1E1B4B" />
                   <ClippedTooltipText value={assetLine(sr)} variant="caption" color="#6B7280" fontWeight={600} monospace />
                 </TableCell>
                 <TableCell sx={hideBelow('xl')}><ClippedTooltipText value={sr.equipment_description} fallback="—" fontWeight={500} color="#475569" /></TableCell>
@@ -389,7 +389,7 @@ const ServiceRequestList = () => {
                   <ClippedTooltipText value={sr.technician_name || 'Unassigned'} fontWeight={700} color={sr.technician_name ? '#1E1B4B' : '#9CA3AF'} />
                 </TableCell>
                 <TableCell sx={hideBelow('lg')}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 800, color: '#344054', whiteSpace: 'nowrap' }}>{formatDate(sr.created_at)}</Typography>
+                  <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#344054', whiteSpace: 'nowrap' }}>{formatDate(sr.created_at)}</Typography>
                   {sr.requester_name && <ClippedTooltipText value={`by ${sr.requester_name}`} variant="caption" color="#8B95A7" fontWeight={600} />}
                 </TableCell>
                 <TableCell align="right">{actionsButton(sr)}</TableCell>
@@ -492,7 +492,7 @@ const ServiceRequestList = () => {
             helperText={invalidDateRange ? 'To must be on or after From' : undefined}
           />
           <Button startIcon={<FilterAltOffOutlinedIcon />} onClick={clearFilters} disabled={!filtersActive}
-            sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', sm: 'end' }, whiteSpace: 'nowrap', gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+            sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px', minHeight: 40, justifySelf: { xs: 'start', sm: 'end' }, whiteSpace: 'nowrap', gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
             Clear filters
           </Button>
           </Box>
@@ -522,16 +522,16 @@ const ServiceRequestList = () => {
           sx: {
             borderRadius: '14px',
             overflow: 'visible',
-            filter: 'drop-shadow(0 4px 24px rgba(124,58,237,0.15))',
-            border: '1px solid rgba(124,58,237,0.08)',
+            filter: 'drop-shadow(0 4px 24px rgba(16,24,40,0.12))',
+            border: '1px solid rgba(101,80,189,0.08)',
             mt: 1, minWidth: 180,
             '&::before': {
               content: '""', display: 'block', position: 'absolute',
               top: 0, right: 14, width: 12, height: 12,
               bgcolor: 'background.paper',
               transform: 'translateY(-50%) rotate(45deg)', zIndex: 0,
-              borderLeft: '1px solid rgba(124,58,237,0.08)',
-              borderTop: '1px solid rgba(124,58,237,0.08)',
+              borderLeft: '1px solid rgba(101,80,189,0.08)',
+              borderTop: '1px solid rgba(101,80,189,0.08)',
             },
           },
         }}
@@ -541,16 +541,16 @@ const ServiceRequestList = () => {
             if (menuItem) navigate(`/service-requests/${menuItem.id}`)
             handleActionsClose()
           }}
-          sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F5F3FF' } }}
+          sx={{ py: 1.2, px: 2, mx: 0.75, borderRadius: '10px', '&:hover': { backgroundColor: '#F7F6FC' } }}
         >
-          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#7C3AED', fontSize: '1.2rem' }} /></ListItemIcon>
+          <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#6550BD', fontSize: '1.2rem' }} /></ListItemIcon>
           <ListItemText primary="View Details" primaryTypographyProps={{ fontSize: '0.875rem', fontWeight: 600, color: '#1E1B4B' }} />
         </MenuItem>
 
         {canDeleteServiceRequests && (
           <>
             <Box sx={{ mx: 2, my: 0.5 }}>
-              <Box sx={{ borderTop: '1px solid rgba(124,58,237,0.08)' }} />
+              <Box sx={{ borderTop: '1px solid rgba(101,80,189,0.08)' }} />
             </Box>
 
             <MenuItem
@@ -584,14 +584,14 @@ const ServiceRequestList = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '20px' } }}
       >
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Delete this service request?</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Delete this service request?</DialogTitle>
         <DialogContent>
           <DialogContentText>
             Are you sure you want to delete <strong>{deleteTarget?.request_number}</strong>? This action cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setDeleteTarget(null)} disabled={deleteMutation.isPending} sx={{ fontWeight: 800, textTransform: 'none' }}>
+          <Button onClick={() => setDeleteTarget(null)} disabled={deleteMutation.isPending} sx={{ fontWeight: 600, textTransform: 'none' }}>
             Cancel
           </Button>
           <Button
@@ -599,7 +599,7 @@ const ServiceRequestList = () => {
             variant="contained"
             color="error"
             disabled={deleteMutation.isPending}
-            sx={{ fontWeight: 900, textTransform: 'none', borderRadius: '12px' }}
+            sx={{ fontWeight: 600, textTransform: 'none', borderRadius: '12px' }}
           >
             {deleteMutation.isPending ? 'Deleting…' : 'Delete'}
           </Button>

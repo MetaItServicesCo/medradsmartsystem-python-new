@@ -10,11 +10,13 @@
 import { Fragment, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, Collapse, Dialog, DialogActions,
+  Alert, Box, Button, Chip, CircularProgress, Collapse, Dialog, DialogActions,
   DialogContent, DialogTitle, Grid, IconButton, Paper, Table, TableBody,
-  TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
+  TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography, useMediaQuery,
 } from '@mui/material'
-import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material'
+import { EventAvailable, KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material'
+
+import { FilterCard, ListCard, PageHeader, StatSummary, StatusChip, cardSx, hideBelow, listHeadCellSx, listTableSx } from '@/components/ui'
 
 import {
   fetchMyAttendanceRegister, noteMyAttendanceEvent, type RegisterDay, type RegisterScan,
@@ -25,16 +27,19 @@ import { useAuthStore } from '@/stores/authStore'
 import { isCustomerAccount } from '@/utils/staffAccount'
 import SelfCheckIn from './SelfCheckIn'
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-const STATUS_LOOK: Record<string, { label: string; color: string; icon: string }> = {
-  full_day:    { label: 'Full day',    color: '#2e7d32', icon: '✓' },
-  early_leave: { label: 'Left early',  color: '#0288d1', icon: '◑' },
-  half_day:    { label: 'Half day',    color: '#ed6c02', icon: '½' },
-  absent:      { label: 'Absent',      color: '#d32f2f', icon: '✗' },
-  on_leave:    { label: 'On leave',    color: '#7b1fa2', icon: '⚑' },
-  holiday:     { label: 'Holiday',     color: '#2e7d32', icon: '★' },
+const STATUS_LOOK: Record<string, { label: string; color: string; bg: string }> = {
+  full_day:    { label: 'Full day',    color: '#067647', bg: '#ECFDF3' },
+  early_leave: { label: 'Left early',  color: '#175CD3', bg: '#EFF8FF' },
+  half_day:    { label: 'Half day',    color: '#B54708', bg: '#FFFAEB' },
+  absent:      { label: 'Absent',      color: '#B42318', bg: '#FEF3F2' },
+  on_leave:    { label: 'On leave',    color: '#5925DC', bg: '#F4F3FF' },
+  holiday:     { label: 'Holiday',     color: '#067647', bg: '#ECFDF3' },
 }
+
+/** "Mon, Nov 30" for YYYY-MM-DD, read in UTC so it means the same everywhere. */
+const dayLabel = (dateStr: string) => new Date(`${dateStr}T00:00:00Z`).toLocaleDateString('en-US', {
+  weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
+})
 
 const hoursLabel = (hours: number) => {
   if (!hours || hours <= 0) return '—'
@@ -72,9 +77,6 @@ const DayTime = ({ clock, nextDay, zone }: { clock: string | null; nextDay?: boo
   )
 }
 
-/** Day of week for YYYY-MM-DD, read in UTC so it means the same everywhere. */
-const dayOfWeek = (dateStr: string) => new Date(`${dateStr}T00:00:00Z`).getUTCDay()
-
 const MyAttendance = () => {
   const user = useAuthStore(state => state.user)
   const now = new Date()
@@ -87,6 +89,9 @@ const MyAttendance = () => {
   const [noting, setNoting] = useState<RegisterScan | null>(null)
   const [noteText, setNoteText] = useState('')
   const queryClient = useQueryClient()
+  // The time columns are hidden on a phone; a spanning row must not count them.
+  const phone = useMediaQuery('(max-width:599.95px)')
+  const columns = phone ? 4 : 6
   const saveNote = useMutation({
     mutationFn: () => noteMyAttendanceEvent(noting!.id, noteText.trim()),
     onSuccess: () => {
@@ -118,20 +123,21 @@ const MyAttendance = () => {
     { label: 'Absent', value: String(totals.absent), color: '#d32f2f' },
     { label: 'On leave', value: String(totals.on_leave), color: '#7b1fa2' },
     { label: 'Late arrivals', value: String(totals.late), color: totals.late ? '#ed6c02' : '#9e9e9e' },
-    { label: 'Hours worked', value: hoursLabel(totals.hours_worked), color: '#1E1B4B' },
+    { label: 'Worked', value: hoursLabel(totals.hours_worked), color: '#1E1B4B' },
   ] : []
 
   return (
     <Box>
-      <Typography variant="h5" fontWeight={800} gutterBottom>My Attendance</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Your own check-ins and check-outs. These are the same records your timesheet is built from.
-      </Typography>
+      <PageHeader
+        title="My Attendance"
+        subtitle="Your check-ins and check-outs: the same records your timesheet is built from"
+        icon={<EventAvailable />}
+      />
 
       {/* Staff mark their own attendance here; customers' accounts do not. */}
       {!isCustomerAccount(user) && <SelfCheckIn />}
 
-      <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
+      <FilterCard ariaLabel="Dates and working hours">
         <Grid container spacing={2} alignItems="flex-start">
           <Grid item xs={6} sm={3}>
             <TextField
@@ -164,11 +170,11 @@ const MyAttendance = () => {
             </Grid>
           )}
         </Grid>
-      </Paper>
+      </FilterCard>
 
       {isError && (
-        <Paper variant="outlined" sx={{ p: 2, mb: 2, borderColor: '#DC2626', bgcolor: '#FEF2F2' }}>
-          <Typography sx={{ fontWeight: 800, color: '#991B1B' }}>
+        <Paper role="alert" variant="outlined" sx={{ ...cardSx, p: 2, mb: 2, borderColor: '#FECACA', bgcolor: '#FEF2F2' }}>
+          <Typography sx={{ fontWeight: 600, color: '#991B1B' }}>
             Your attendance could not be loaded.
           </Typography>
           <Typography variant="body2" sx={{ color: '#991B1B', mt: 0.5 }}>
@@ -183,32 +189,21 @@ const MyAttendance = () => {
 
       {!isLoading && !isError && (
         <>
-          <Grid container spacing={2} sx={{ mb: 2 }}>
-            {cards.map(card => (
-              <Grid item xs={6} sm={4} md={2} key={card.label}>
-                <Card variant="outlined">
-                  <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                    <Typography variant="caption" color="text.secondary">{card.label}</Typography>
-                    <Typography variant="h6" fontWeight={800} sx={{ color: card.color }}>
-                      {card.value}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+          {cards.length > 0 && (
+            <StatSummary ariaLabel="Totals for these dates" tiles={cards.map(card => ({ label: card.label, value: card.value, color: card.color }))} />
+          )}
 
-          <TableContainer component={Paper} sx={{ maxHeight: 560 }}>
-            <Table size="small" stickyHeader>
+          <ListCard ariaLabel="Your days" title="Days" count={days.length}>
+          <TableContainer className="list-scroll-panel">
+            <Table size="small" stickyHeader sx={listTableSx}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ width: 40 }} />
-                  <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Day</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Check in</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Check out</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Worked</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, width: 48, px: '4px !important' }} />
+                  <TableCell sx={{ ...listHeadCellSx, width: { xs: 104, sm: '18%' } }}>Date</TableCell>
+                  <TableCell sx={listHeadCellSx}>Status</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, ...hideBelow('sm'), width: '16%' }}>Check in</TableCell>
+                  <TableCell sx={{ ...listHeadCellSx, ...hideBelow('sm'), width: '20%' }}>Check out</TableCell>
+                  <TableCell align="right" sx={{ ...listHeadCellSx, width: { xs: 72, sm: '12%' } }}>Worked</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -220,21 +215,17 @@ const MyAttendance = () => {
                     <Fragment key={day.date}>
                     <TableRow hover data-day={day.date} onClick={() => scans.length && setOpenDay(open ? null : day.date)}
                       sx={{ cursor: scans.length ? 'pointer' : 'default', '& > td': { borderBottom: open ? 'none' : undefined } }}>
-                      <TableCell sx={{ px: 0.5 }}>
+                      <TableCell sx={{ px: '4px !important' }}>
                         {scans.length > 0 && (
-                          <IconButton size="small" aria-label={open ? 'Hide scans' : 'Show scans'}>
+                          <IconButton aria-label={open ? 'Hide scans' : 'Show scans'} aria-expanded={open}>
                             {open ? <KeyboardArrowUp fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
                           </IconButton>
                         )}
                       </TableCell>
-                      <TableCell>{day.date}</TableCell>
-                      <TableCell sx={{ color: 'text.secondary' }}>{DAY_NAMES[dayOfWeek(day.date)]}</TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#1E1B4B', whiteSpace: 'nowrap' }} title={day.date}>{dayLabel(day.date)}</TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
-                          <Typography sx={{ color: look.color, fontWeight: 700, fontSize: 14, lineHeight: 1 }}>
-                            {look.icon}
-                          </Typography>
-                          <Typography variant="body2">{look.label}</Typography>
+                          <StatusChip label={look.label} dot={look.color} bg={look.bg} ink={look.color} />
                           {day.is_late && (
                             <Tooltip title={`${day.late_minutes} minutes past the grace period`}>
                               <Chip label="late" size="small" color="warning" variant="outlined" />
@@ -247,22 +238,30 @@ const MyAttendance = () => {
                           )}
                           {day.note && !day.off_day && (
                             <Tooltip title={day.note}>
-                              <Chip label="check this" size="small" color="info" variant="outlined" />
+                              <Chip label="See note" size="small" variant="outlined" />
                             </Tooltip>
                           )}
                         </Box>
+                        {/* On a phone the times sit under the status instead of in their own columns. */}
+                        {(day.check_in || day.check_out) && (
+                          <Typography variant="caption" sx={{ display: { xs: 'block', sm: 'none' }, color: '#475467', mt: 0.5 }}>
+                            <DayTime clock={day.check_in} zone={day.check_out_timezone ? day.timezone : null} />
+                            {' – '}
+                            <DayTime clock={day.check_out} nextDay={day.check_out_next_day} zone={day.check_out_timezone} />
+                          </Typography>
+                        )}
                       </TableCell>
-                      <TableCell data-check-in>
+                      <TableCell data-check-in sx={hideBelow('sm')}>
                         <DayTime clock={day.check_in} zone={day.check_out_timezone ? day.timezone : null} />
                       </TableCell>
-                      <TableCell data-check-out>
+                      <TableCell data-check-out sx={hideBelow('sm')}>
                         <DayTime clock={day.check_out} nextDay={day.check_out_next_day} zone={day.check_out_timezone} />
                       </TableCell>
-                      <TableCell sx={{ fontWeight: 600 }}>{hoursLabel(day.hours_worked)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600, color: '#1E1B4B' }}>{hoursLabel(day.hours_worked)}</TableCell>
                     </TableRow>
                     {scans.length > 0 && (
                       <TableRow>
-                        <TableCell colSpan={7} sx={{ py: 0, bgcolor: '#F8FAFC' }}>
+                        <TableCell colSpan={columns} sx={{ py: 0, bgcolor: '#F8FAFC' }}>
                           <Collapse in={open} unmountOnExit>
                             <Box sx={{ py: 1.5, display: 'grid', gap: 1 }} data-scans={day.date}>
                               {day.note && (
@@ -272,7 +271,7 @@ const MyAttendance = () => {
                                 const status = SCAN_STATUS[scan.verification_status] ?? SCAN_STATUS.verified
                                 const scanDay = eventLocalDate(scan.event_time, scan.timezone)
                                 return (
-                                  <Paper key={scan.id} variant="outlined" sx={{ p: 1.25 }} data-scan={scan.id}>
+                                  <Paper key={scan.id} variant="outlined" sx={{ p: 1.25, borderRadius: '12px', borderColor: '#EEF0F6' }} data-scan={scan.id}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                                       <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 84 }}>
                                         {SCAN_LABEL[scan.event_type] ?? scan.event_type}
@@ -324,7 +323,7 @@ const MyAttendance = () => {
                 })}
                 {!days.length && (
                   <TableRow>
-                    <TableCell colSpan={7} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                    <TableCell colSpan={columns} align="center" sx={{ py: 4, color: 'text.secondary' }}>
                       Nothing recorded in this range.
                     </TableCell>
                   </TableRow>
@@ -332,6 +331,7 @@ const MyAttendance = () => {
               </TableBody>
             </Table>
           </TableContainer>
+          </ListCard>
 
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
             Times are shown where they were recorded. Days before you were enrolled, and weekends

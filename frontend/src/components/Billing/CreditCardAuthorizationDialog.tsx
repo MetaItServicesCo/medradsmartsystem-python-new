@@ -116,12 +116,12 @@ const CreditCardAuthorizationDialog = ({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '18px' } }}>
       <DialogContent sx={{ p: 3.2 }}>
         <Box sx={{ mb: 3 }}>
-          <Typography sx={{ fontWeight: 950, color: '#111827', fontSize: 26, lineHeight: 1 }}>MR.BIOMED</Typography>
-          <Typography sx={{ color: '#0EA5E9', fontWeight: 950, letterSpacing: 1.2, fontSize: 12 }}>TECH SERVICES</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#111827', fontSize: 26, lineHeight: 1 }}>MR.BIOMED</Typography>
+          <Typography sx={{ color: '#0EA5E9', fontWeight: 600, letterSpacing: 1.2, fontSize: 12 }}>TECH SERVICES</Typography>
         </Box>
 
         <Box sx={{ mb: 3 }}>
-          <Typography sx={{ fontWeight: 900 }}>Mr. BioMed Tech Services</Typography>
+          <Typography sx={{ fontWeight: 600 }}>Mr. BioMed Tech Services</Typography>
           <Typography sx={{ color: '#334155', fontSize: 13 }}>555 N. 5th Street Suite 109,</Typography>
           <Typography sx={{ color: '#334155', fontSize: 13 }}>Garland, TX 75040</Typography>
         </Box>
@@ -134,7 +134,7 @@ const CreditCardAuthorizationDialog = ({
           I <strong>{customerName || 'Customer'}</strong> authorize <strong>MBMTS</strong> to charge my CC for equipment and service charges as described below.
         </Typography>
 
-        <Typography sx={{ fontWeight: 900, mb: 0.8 }}>Authorization Required for:</Typography>
+        <Typography sx={{ fontWeight: 600, mb: 0.8 }}>Authorization Required for:</Typography>
         <TextField
           select
           size="small"
@@ -154,11 +154,11 @@ const CreditCardAuthorizationDialog = ({
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                <TableCell sx={{ fontWeight: 900 }}>Part Number</TableCell>
-                <TableCell sx={{ fontWeight: 900 }}>Description</TableCell>
-                <TableCell sx={{ fontWeight: 900 }}>Amount</TableCell>
-                <TableCell sx={{ fontWeight: 900 }}>Quantity</TableCell>
-                <TableCell sx={{ fontWeight: 900 }}>Total Amount</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Part Number</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Amount</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Quantity</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Total Amount</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -176,14 +176,14 @@ const CreditCardAuthorizationDialog = ({
                 </TableRow>
               ))}
               <TableRow>
-                <TableCell colSpan={4} align="right" sx={{ fontWeight: 900 }}>Total</TableCell>
-                <TableCell sx={{ fontWeight: 900 }}>{money(total)}</TableCell>
+                <TableCell colSpan={4} align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>{money(total)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
         </TableContainer>
 
-        <Typography sx={{ fontWeight: 900, mb: 1 }}>
+        <Typography sx={{ fontWeight: 600, mb: 1 }}>
           {secureRequestMode ? 'Optional phone authorization record:' : 'Credit or Debit Card Details:'}
         </Typography>
         <Box sx={{ border: '1px solid #CBD5E1', borderRadius: '4px', overflow: 'hidden' }}>
@@ -239,13 +239,13 @@ const CreditCardAuthorizationDialog = ({
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 3.2, pb: 2.5 }}>
-        <Button onClick={onClose} disabled={submitting} sx={{ fontWeight: 900 }}>Cancel</Button>
+        <Button onClick={onClose} disabled={submitting} sx={{ fontWeight: 600 }}>Cancel</Button>
         {secureRequestMode && (
-          <Button onClick={requestSecureLink} disabled={submitting} variant="outlined" sx={{ fontWeight: 900 }}>
+          <Button onClick={requestSecureLink} disabled={submitting} variant="outlined" sx={{ fontWeight: 600 }}>
             Send Secure Link
           </Button>
         )}
-        <Button onClick={submit} disabled={submitting} variant="contained" sx={{ fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}>
+        <Button onClick={submit} disabled={submitting} variant="contained" sx={{ fontWeight: 600, background: '#6550BD' }}>
           {secureRequestMode ? 'Record Phone Authorization' : 'Submit Authorization'}
         </Button>
       </DialogActions>
@@ -255,7 +255,7 @@ const CreditCardAuthorizationDialog = ({
 
 const FormCell = ({ label, children }: { label: string; children: ReactNode }) => (
   <Box sx={{ display: 'grid', gridTemplateColumns: '92px 1fr', gap: 1, p: 1.2, borderRight: '1px solid #CBD5E1', borderBottom: '1px solid #CBD5E1', alignItems: 'center' }}>
-    <Typography sx={{ color: '#0F172A', fontWeight: 800, fontSize: 13 }}>{label}</Typography>
+    <Typography sx={{ color: '#0F172A', fontWeight: 600, fontSize: 13 }}>{label}</Typography>
     {children}
   </Box>
 )

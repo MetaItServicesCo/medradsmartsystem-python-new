@@ -23,6 +23,7 @@ import {
   fetchMyAttendanceStatus, markMyAttendance, type AttendanceEventType, type MyAttendanceMark,
 } from '@/api/attendance'
 import { asUtc } from '@/utils/attendanceTime'
+import { cardSx, enterSx } from '@/components/ui'
 
 const ACTION_LABELS: Record<AttendanceEventType, string> = {
   check_in: 'Check in',
@@ -253,12 +254,12 @@ const SelfCheckIn = () => {
         : `Working since ${timeOf(last.event_time)}`
 
   return (
-    <Card variant="outlined" sx={{ p: 2, mb: 2, borderRadius: '16px', borderColor: '#C7D2FE' }}>
+    <Card component="section" aria-label="Mark my attendance" variant="outlined" sx={{ ...cardSx, p: { xs: 1.5, md: 2 }, mb: 2, ...enterSx }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <FingerprintIcon sx={{ color: '#4F46E5', fontSize: 34 }} />
+          <FingerprintIcon sx={{ color: '#6550BD', fontSize: 32 }} />
           <Box>
-            <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Mark my attendance</Typography>
+            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Mark my attendance</Typography>
             <Typography variant="body2" color="text.secondary">
               {statusQ.isLoading ? 'Loading…' : stateText}
               {last && last.verification_status === 'needs_review' && (
@@ -280,7 +281,7 @@ const SelfCheckIn = () => {
               startIcon={<CameraAltIcon />}
               onClick={() => open(next)}
               disabled={statusQ.isLoading || statusQ.isError}
-              sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+              sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
             >
               {ACTION_LABELS[next]}
             </Button>
@@ -294,11 +295,11 @@ const SelfCheckIn = () => {
       )}
 
       <Dialog open={Boolean(action)} onClose={close} fullScreen={fullScreen} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900 }}>{action ? ACTION_LABELS[action] : ''}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>{action ? ACTION_LABELS[action] : ''}</DialogTitle>
         <DialogContent>
           {askBreak && (
-            <Box data-break-question sx={{ mb: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE' }}>
-              <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>You didn't record a break.</Typography>
+            <Box data-break-question sx={{ mb: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#F9FAFB', border: '1px solid #EAECF0' }}>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>You didn't record a break.</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 How long was your break? Your shift includes a {policyBreak}-minute break. If you took none, enter 0 and all your hours count.
               </Typography>
@@ -313,7 +314,7 @@ const SelfCheckIn = () => {
                   sx={{ width: 160 }}
                 />
                 <Button size="small" variant={breakText === '0' ? 'contained' : 'outlined'} data-no-break
-                  onClick={() => setBreakText('0')} sx={{ textTransform: 'none', fontWeight: 800 }}>
+                  onClick={() => setBreakText('0')} sx={{ textTransform: 'none', fontWeight: 600 }}>
                   No break
                 </Button>
               </Box>
@@ -359,7 +360,7 @@ const SelfCheckIn = () => {
             <Alert
               severity="warning"
               sx={{ mt: 1.5 }}
-              action={<Button color="inherit" size="small" onClick={readLocation} sx={{ textTransform: 'none', fontWeight: 800 }}>Try again</Button>}
+              action={<Button color="inherit" size="small" onClick={readLocation} sx={{ textTransform: 'none', fontWeight: 600 }}>Try again</Button>}
             >
               {locationBlocked
                 ? 'Location is blocked. Allow it for this site in your browser, and on an iPhone also in Settings > Privacy & Security > Location Services > Safari Websites.'
@@ -377,7 +378,7 @@ const SelfCheckIn = () => {
           {phase === 'camera' && (
             <Button variant="contained" startIcon={<CameraAltIcon />} onClick={takePhotoAndMark}
               disabled={location === undefined}
-              sx={{ fontWeight: 900, textTransform: 'none' }}>
+              sx={{ fontWeight: 600, textTransform: 'none' }}>
               Take photo and mark
             </Button>
           )}
@@ -385,7 +386,7 @@ const SelfCheckIn = () => {
             <>
               <Button onClick={() => { setProblem(''); setPhase('camera') }} sx={{ textTransform: 'none' }}>Try again</Button>
               <Button variant="contained" startIcon={<EditNoteIcon />} onClick={() => { stopCamera(); setPhase('manual') }}
-                sx={{ fontWeight: 900, textTransform: 'none' }}>
+                sx={{ fontWeight: 600, textTransform: 'none' }}>
                 Mark by hand
               </Button>
             </>
@@ -393,7 +394,7 @@ const SelfCheckIn = () => {
           {phase === 'manual' && (
             <Button variant="contained" onClick={markByHand} disabled={mark.isPending || location === undefined}
               startIcon={mark.isPending ? <CircularProgress size={16} color="inherit" /> : <EditNoteIcon />}
-              sx={{ fontWeight: 900, textTransform: 'none' }}>
+              sx={{ fontWeight: 600, textTransform: 'none' }}>
               Mark by hand
             </Button>
           )}

@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import TestEquipmentHeaderIcon from '@mui/icons-material/ScienceOutlined'
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -46,7 +48,7 @@ const ACTION_MENU_ITEM = {
   px: 1.5,
   mx: 0.75,
   borderRadius: '10px',
-  fontWeight: 800,
+  fontWeight: 600,
 }
 
 const TEST_EQUIPMENT_TABLE_SX = {
@@ -67,7 +69,7 @@ const TEST_EQUIPMENT_PAGINATION_SX = {
   borderTop: '1px solid #EEF0F6',
   '& .MuiTablePagination-toolbar': { minHeight: 48, px: { xs: 0.5, sm: 1 } },
   '& .MuiTablePagination-selectLabel': { display: { xs: 'none', sm: 'block' } },
-  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 750, color: '#64748B' },
+  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 600, color: '#64748B' },
 }
 
 const TEST_EQUIPMENT_ACTION_BUTTON_SX = {
@@ -75,8 +77,8 @@ const TEST_EQUIPMENT_ACTION_BUTTON_SX = {
   height: 34,
   borderRadius: '10px',
   bgcolor: '#F1F5F9',
-  color: '#7C3AED',
-  '&:hover': { bgcolor: '#EDE9FE' },
+  color: '#6550BD',
+  '&:hover': { bgcolor: '#F2F0FA' },
 }
 
 const emptyForm: TestEquipmentPayload = {
@@ -281,22 +283,18 @@ const TestEquipmentPage = () => {
 
   return (
     <Box className="page-enter" sx={{ width: '100%', maxWidth: 'none', minWidth: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1.5, mb: 2.5, flexDirection: { xs: 'column', sm: 'row' } }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" sx={{ fontWeight: 900, color: '#1E1B4B' }}>Test Equipment</Typography>
-          <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>
-            Global catalog of test equipment used during service and inspection work.
-          </Typography>
-        </Box>
-        {canAdd && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}
-            sx={{ minHeight: 40, alignSelf: { xs: 'flex-start', sm: 'center' }, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)', borderRadius: '10px', px: 2.25, fontWeight: 900, whiteSpace: 'nowrap' }}>
+      <PageHeader
+        title="Test Equipment"
+        subtitle="The catalog of test equipment used during service and inspection work"
+        icon={<TestEquipmentHeaderIcon />}
+        actions={canAdd ? (
+          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate} sx={{ minHeight: 44, px: 2.5, whiteSpace: 'nowrap' }}>
             Add Test Equipment
           </Button>
-        )}
-      </Box>
+        ) : undefined}
+      />
 
-      <Card sx={{ overflow: 'hidden', borderRadius: '22px', border: '1px solid #E9D5FF', boxShadow: '0 18px 45px rgba(59,130,246,0.08)' }}>
+      <Card sx={{ overflow: 'hidden', borderRadius: '22px', border: '1px solid #E4E0F5', boxShadow: '0 18px 45px rgba(59,130,246,0.08)' }}>
         <Box sx={{ p: { xs: 1.5, md: 2 }, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(240px, 1fr) 170px auto auto' }, gap: 1, alignItems: 'center', borderBottom: '1px solid #E5E7EB' }}>
           <TextField
             size="small"
@@ -312,8 +310,8 @@ const TestEquipmentPage = () => {
             <MenuItem value="maintenance">Maintenance</MenuItem>
             <MenuItem value="inactive">Inactive</MenuItem>
           </TextField>
-          {isFetching && !isLoading ? <CircularProgress size={18} thickness={5} sx={{ color: '#7C3AED', justifySelf: 'center' }} /> : <Box />}
-          <Chip label={`${total} records`} title={`${total} records`} sx={{ height: 30, maxWidth: 130, justifySelf: { xs: 'start', sm: 'end' }, borderRadius: '9px', fontSize: 12, fontWeight: 900, backgroundColor: '#F5F3FF', color: '#6D28D9', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }} />
+          {isFetching && !isLoading ? <CircularProgress size={18} thickness={5} sx={{ color: '#6550BD', justifySelf: 'center' }} /> : <Box />}
+          <Chip label={`${total} records`} title={`${total} records`} sx={{ height: 30, maxWidth: 130, justifySelf: { xs: 'start', sm: 'end' }, borderRadius: '9px', fontSize: 12, fontWeight: 600, backgroundColor: '#F7F6FC', color: '#4E3D9E', '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }} />
         </Box>
 
         <TableContainer className="list-scroll-panel">
@@ -337,7 +335,7 @@ const TestEquipmentPage = () => {
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ py: 7 }}>
                     <ScienceIcon sx={{ fontSize: 52, color: '#D1D5DB', mb: 1 }} />
-                    <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>No test equipment found</Typography>
+                    <Typography sx={{ color: '#6B7280', fontWeight: 600 }}>No test equipment found</Typography>
                   </TableCell>
                 </TableRow>
               ) : items.map((item) => {
@@ -354,18 +352,18 @@ const TestEquipmentPage = () => {
                         <Avatar
                           variant="rounded"
                           src={resolveUploadUrl(item.image_url)}
-                          sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: '#F5F3FF', color: '#7C3AED', borderRadius: '11px' }}
+                          sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: '#F7F6FC', color: '#6550BD', borderRadius: '11px' }}
                         >
                           <ScienceIcon fontSize="small" />
                         </Avatar>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <ClippedTooltipText value={item.tem} fontWeight={900} />
+                          <ClippedTooltipText value={item.tem} fontWeight={600} />
                           <ClippedTooltipText value={item.description || 'No description'} variant="caption" color="#6B7280" fontWeight={550} />
                         </Box>
                       </Box>
                     </TableCell>
                     <TableCell>
-                      <ClippedTooltipText value={item.mrf || '-'} fontWeight={800} />
+                      <ClippedTooltipText value={item.mrf || '-'} fontWeight={600} />
                       <ClippedTooltipText value={item.model || 'No model'} variant="caption" color="#6B7280" fontWeight={500} />
                     </TableCell>
                     <TableCell>
@@ -374,7 +372,7 @@ const TestEquipmentPage = () => {
                     </TableCell>
                     <TableCell><ClippedTooltipText value={item.technician_name || '-'} /></TableCell>
                     <TableCell>
-                      <Chip label={item.status} title={item.status} size="small" sx={{ height: 26, maxWidth: 115, borderRadius: '8px', backgroundColor: colors.bg, color: colors.color, fontSize: 11, fontWeight: 900, textTransform: 'uppercase', '& .MuiChip-label': { px: 1, overflow: 'hidden', textOverflow: 'ellipsis' } }} />
+                      <Chip label={item.status} title={item.status} size="small" sx={{ height: 26, maxWidth: 115, borderRadius: '8px', backgroundColor: colors.bg, color: colors.color, fontSize: 11, fontWeight: 600, textTransform: 'none', '& .MuiChip-label': { px: 1, overflow: 'hidden', textOverflow: 'ellipsis' } }} />
                     </TableCell>
                     <TableCell align="right">
                       {(canEdit || canDelete) && (
@@ -426,7 +424,7 @@ const TestEquipmentPage = () => {
       </Menu>
 
       <Dialog open={dialogOpen} onClose={closeDialog} maxWidth="xl" fullWidth PaperProps={{ sx: { borderRadius: '18px', overflow: 'hidden' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B', borderBottom: '1px solid #E5E7EB' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B', borderBottom: '1px solid #E5E7EB' }}>
           {editing ? 'Edit Test Equipment' : 'Add New Test Equipment'}
         </DialogTitle>
         <DialogContent sx={{ p: { xs: 2, md: 2.5 } }}>
@@ -469,9 +467,9 @@ const TestEquipmentPage = () => {
               </Box>
 
               <Box>
-                <Typography sx={{ color: '#1E293B', fontSize: '0.85rem', mb: 0.75, fontWeight: 800 }}>Image</Typography>
+                <Typography sx={{ color: '#1E293B', fontSize: '0.85rem', mb: 0.75, fontWeight: 600 }}>Image</Typography>
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                  <Button component="label" variant="outlined" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 800 }}>
+                  <Button component="label" variant="outlined" sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600 }}>
                     Choose File
                     <input hidden type="file" accept="image/*" onChange={(e) => handleImage(e.target.files?.[0])} />
                   </Button>
@@ -494,12 +492,12 @@ const TestEquipmentPage = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: { xs: 2, md: 3 }, pb: 2.5, justifyContent: 'flex-end', gap: 1 }}>
-          <Button onClick={closeDialog} variant="outlined" sx={{ borderRadius: '10px', fontWeight: 800 }}>Cancel</Button>
+          <Button onClick={closeDialog} variant="outlined" sx={{ borderRadius: '10px', fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             onClick={handleSave}
             disabled={pending}
-            sx={{ background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)', borderRadius: '10px', px: 3, fontWeight: 900 }}
+            sx={{ background: '#6550BD', borderRadius: '10px', px: 3, fontWeight: 600 }}
           >
             {pending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : (editing ? 'Update Test Equipment' : 'Add Test Equipment')}
           </Button>

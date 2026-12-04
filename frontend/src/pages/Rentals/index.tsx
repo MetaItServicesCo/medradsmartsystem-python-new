@@ -1,3 +1,5 @@
+import { PageHeader } from '@/components/ui'
+import RentalsHeaderIcon from '@mui/icons-material/EventRepeatOutlined'
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -143,7 +145,7 @@ const RENTAL_HISTORY_SEARCH_FIELDS = [
   { value: 'activity', label: 'Activity / user' },
   { value: 'date', label: 'Date' },
 ]
-const SYSTEM_GRADIENT = 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)'
+const SYSTEM_GRADIENT = '#3B82F6'
 const SYSTEM_PANEL_BORDER = '#BFDBFE'
 const SYSTEM_PANEL_BG = '#F0F9FF'
 const ACTION_MENU_PAPER = {
@@ -160,7 +162,7 @@ const ACTION_MENU_ITEM = {
   my: 0.3,
   gap: 1,
   borderRadius: '12px',
-  fontWeight: 900,
+  fontWeight: 600,
   color: '#1E3A8A',
   '&:hover': { bgcolor: '#EFF6FF', color: '#1D4ED8' },
   '&.Mui-disabled': { opacity: 0.45 },
@@ -194,7 +196,7 @@ const RENTAL_PAGINATION_SX = {
     px: { xs: 0.5, sm: 1 },
   },
   '& .MuiTablePagination-selectLabel': { display: { xs: 'none', sm: 'block' } },
-  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 750, color: '#64748B' },
+  '& .MuiTablePagination-displayedRows': { m: 0, fontSize: 13, fontWeight: 600, color: '#64748B' },
 }
 
 const RENTAL_ACTION_BUTTON_SX = {
@@ -260,8 +262,8 @@ const RentalStatusChip = ({ value, label }: { value: string; label?: string }) =
         color: colors.color,
         borderRadius: '8px',
         fontSize: 11,
-        fontWeight: 900,
-        textTransform: 'uppercase',
+        fontWeight: 600,
+        textTransform: 'none',
         '& .MuiChip-label': { px: 1.1, overflow: 'hidden', textOverflow: 'ellipsis' },
       }}
     />
@@ -280,11 +282,11 @@ const RentalCellStack = ({
   align?: 'left' | 'right'
 }) => (
   <Box sx={{ minWidth: 0, textAlign: align }}>
-    <Typography component="div" noWrap title={typeof primary === 'string' ? primary : undefined} sx={{ color: primaryColor, fontWeight: 850, fontSize: 13.5, lineHeight: 1.35 }}>
+    <Typography component="div" noWrap title={typeof primary === 'string' ? primary : undefined} sx={{ color: primaryColor, fontWeight: 600, fontSize: 13.5, lineHeight: 1.35 }}>
       {primary}
     </Typography>
     {secondary !== undefined && secondary !== null && secondary !== '' ? (
-      <Typography component="div" noWrap title={typeof secondary === 'string' ? secondary : undefined} sx={{ mt: 0.25, color: '#64748B', fontWeight: 650, fontSize: 11.5, lineHeight: 1.35 }}>
+      <Typography component="div" noWrap title={typeof secondary === 'string' ? secondary : undefined} sx={{ mt: 0.25, color: '#64748B', fontWeight: 600, fontSize: 11.5, lineHeight: 1.35 }}>
         {secondary}
       </Typography>
     ) : null}
@@ -1912,8 +1914,8 @@ const Rentals = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.1, minWidth: 0 }}>
         <Avatar sx={{ width: 40, height: 40, bgcolor: `${color}18`, color, borderRadius: '12px', flexShrink: 0 }}>{icon}</Avatar>
         <Box sx={{ minWidth: 0 }}>
-          <Typography noWrap title={label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-          <Typography noWrap title={String(value)} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 900, lineHeight: 1.2 }}>{value}</Typography>
+          <Typography noWrap title={label} sx={{ color: '#6B7280', fontSize: 11, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+          <Typography noWrap title={String(value)} sx={{ color: '#1E1B4B', fontSize: { xs: 20, lg: 22 }, fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>
         </Box>
       </Box>
     </Card>
@@ -2144,8 +2146,8 @@ const Rentals = () => {
                   '& td': { borderTop: '1px solid #BFDBFE', borderBottom: '1px solid #BFDBFE' },
                 } : undefined}
               >
-                <TableCell><ClippedTooltipText value={item.rental_number} monospace color="#1D4ED8" fontWeight={900} onClick={() => { void openAgreementDetails(item) }} /></TableCell>
-                <TableCell><ClippedTooltipText value={item.part_number ? `${item.part_number} - ${item.part_description || ''}` : '-'} fontWeight={800} field maxWidth={225} onClick={() => openRentalPartInfo(parts.find(part => part.id === item.part_id), item)} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.rental_number} monospace color="#1D4ED8" fontWeight={600} onClick={() => { void openAgreementDetails(item) }} /></TableCell>
+                <TableCell><ClippedTooltipText value={item.part_number ? `${item.part_number} - ${item.part_description || ''}` : '-'} fontWeight={600} field maxWidth={225} onClick={() => openRentalPartInfo(parts.find(part => part.id === item.part_id), item)} /></TableCell>
                 <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
                   <RentalCellStack primary={item.customer_name} secondary={item.facility_name || 'Independent customer'} />
                 </TableCell>
@@ -2199,7 +2201,7 @@ const Rentals = () => {
                       variant="outlined"
                       startIcon={<VisibilityIcon />}
                       onClick={() => openCustomerRentalDocument(item.id)}
-                      sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap' }}
+                      sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
                     >
                       Open
                     </Button>
@@ -2271,11 +2273,11 @@ const Rentals = () => {
                   '& td': { borderTop: '1px solid #BFDBFE', borderBottom: '1px solid #BFDBFE' },
                 } : undefined}
               >
-                <TableCell><ClippedTooltipText value={invoice.invoice_number} monospace color="#1D4ED8" fontWeight={900} onClick={() => {
+                <TableCell><ClippedTooltipText value={invoice.invoice_number} monospace color="#1D4ED8" fontWeight={600} onClick={() => {
                   if (isRentalCustomer) openCustomerRentalDocument(invoice.rental_id)
                   else setPrintInvoice(invoice)
                 }} /></TableCell>
-                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}><ClippedTooltipText value={invoice.rental_number || '-'} monospace fontWeight={800} onClick={() => {
+                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}><ClippedTooltipText value={invoice.rental_number || '-'} monospace fontWeight={600} onClick={() => {
                   const agreement = rentals.find(item => item.id === invoice.rental_id)
                   if (agreement) void openAgreementDetails(agreement)
                 }} /></TableCell>
@@ -2295,7 +2297,7 @@ const Rentals = () => {
                       variant="outlined"
                       startIcon={<VisibilityIcon />}
                       onClick={() => openCustomerRentalDocument(invoice.rental_id)}
-                      sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 900, whiteSpace: 'nowrap' }}
+                      sx={{ borderRadius: '10px', textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap' }}
                     >
                       Open
                     </Button>
@@ -2350,8 +2352,8 @@ const Rentals = () => {
                     <LocalShippingIcon fontSize="small" />
                   </Avatar>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <ClippedTooltipText value={part.part_number} monospace color="#1D4ED8" fontWeight={900} onClick={() => openRentalPartInfo(part)} />
-                    <ClippedTooltipText value={part.description} variant="caption" fontWeight={650} color="#64748B" />
+                    <ClippedTooltipText value={part.part_number} monospace color="#1D4ED8" fontWeight={600} onClick={() => openRentalPartInfo(part)} />
+                    <ClippedTooltipText value={part.description} variant="caption" fontWeight={600} color="#64748B" />
                   </Box>
                 </Box>
               </TableCell>
@@ -2363,7 +2365,7 @@ const Rentals = () => {
               <TableCell sx={{ textTransform: 'capitalize' }}><ClippedTooltipText value={part.condition || '-'} /></TableCell>
               <TableCell><RentalStatusChip value={part.status} /></TableCell>
               <TableCell align="right">
-                <Button size="small" variant="outlined" onClick={() => openRateCard(part)} sx={{ minWidth: 76, minHeight: 34, px: 1.25, fontWeight: 850, borderRadius: '10px' }}>Rates</Button>
+                <Button size="small" variant="outlined" onClick={() => openRateCard(part)} sx={{ minWidth: 76, minHeight: 34, px: 1.25, fontWeight: 600, borderRadius: '10px' }}>Rates</Button>
               </TableCell>
             </ContextTableRow>
           ))}
@@ -2397,7 +2399,7 @@ const Rentals = () => {
               hover
             >
               <TableCell>{formatDate(item.at)}</TableCell>
-              <TableCell><ClippedTooltipText value={item.rental_number} monospace color="#1D4ED8" fontWeight={900} onClick={() => {
+              <TableCell><ClippedTooltipText value={item.rental_number} monospace color="#1D4ED8" fontWeight={600} onClick={() => {
                 const agreement = rentals.find(rental => rental.id === item.rental_id)
                 if (agreement) void openAgreementDetails(agreement)
               }} /></TableCell>
@@ -2479,29 +2481,24 @@ const Rentals = () => {
 
   return (
     <Box className="page-enter" sx={{ width: '100%', maxWidth: 'none', mx: 'auto' }}>
-      <Card sx={{ p: { xs: 2, md: 2.5 }, mb: 2.5, borderRadius: '22px', border: '1px solid #BFDBFE', background: 'linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%)', boxShadow: '0 18px 45px rgba(59,130,246,0.08)' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Box>
-            <Typography variant="h4" sx={{ color: '#1E3A8A', fontWeight: 900 }}>Rental Management</Typography>
-            <Typography sx={{ color: '#4B5563', fontWeight: 700 }}>
-              {isRentalCustomer
-                ? 'Review and sign your facility rental agreements, view invoices, and complete secure payments.'
-                : 'Create agreements for rental products from inventory, process periodic billing invoices, track equipment handovers, returns and history logs.'}
-            </Typography>
-          </Box>
-          {isInternalRentalOperator && (
-            <Button startIcon={<AddIcon />} variant="contained" onClick={openCreate} sx={{ ml: 'auto', borderRadius: '14px', px: 3, py: 1.4, textTransform: 'none', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%)' }}>
-              New Agreement
-            </Button>
-          )}
-        </Box>
-      </Card>
+      <PageHeader
+        title="Rentals"
+        subtitle={isRentalCustomer
+          ? 'Review and sign your facility rental agreements, view invoices and complete secure payments'
+          : 'Agreements for rental products from inventory: periodic billing, equipment handovers, returns and history'}
+        icon={<RentalsHeaderIcon />}
+        actions={isInternalRentalOperator ? (
+          <Button startIcon={<AddIcon />} variant="contained" onClick={openCreate} sx={{ minHeight: 44, px: 2.5 }}>
+            New Agreement
+          </Button>
+        ) : undefined}
+      />
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${isInternalRentalOperator ? 5 : 3}, minmax(0, 1fr))` }, gap: { xs: 1.25, md: 1.75 }, mb: 2.5 }}>
         {renderKpi('Total Agreements', stats.agreements, <AssignmentIcon />, '#3B82F6', 0)}
         {renderKpi('Active Rentals', stats.active, <LocalShippingIcon />, '#2563EB', 0)}
         {renderKpi('Total Invoiced', money(stats.invoiced), <ReceiptLongIcon />, '#059669', 1)}
-        {isInternalRentalOperator && renderKpi('Rental Products', stats.products, <InfoIcon />, '#8B5CF6', 2)}
+        {isInternalRentalOperator && renderKpi('Rental Products', stats.products, <InfoIcon />, '#6550BD', 2)}
         {isInternalRentalOperator && renderKpi('History Entries', stats.history, <HistoryIcon />, '#6B7280', 3)}
       </Box>
 
@@ -2517,7 +2514,7 @@ const Rentals = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Agreements List</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Agreements List</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Track your active agreements and return schedules.</Typography>
               </Box>
               {renderSearchControl('Search agreements')}
@@ -2545,13 +2542,13 @@ const Rentals = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.55fr) minmax(720px, 2fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Rental Invoices</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Rental Invoices</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Periodic invoices generated from rental durations.</Typography>
               </Box>
               <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', justifyContent: { xl: 'flex-end' }, flexWrap: 'wrap', minWidth: 0 }}>
                 {renderSearchControl('Search invoices')}
                 <Card sx={{ px: 2, py: 0.8, display: 'flex', alignItems: 'center', gap: 2, border: '1px solid #E5E7EB', borderRadius: '12px', bgcolor: '#F9FAFB' }}>
-                  <Typography sx={{ fontWeight: 850, fontSize: 12, color: '#4B5563' }}>Collections Progress: {collectionPercent}%</Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: 12, color: '#4B5563' }}>Collections Progress: {collectionPercent}%</Typography>
                   <Box sx={{ width: 100 }}>
                     <LinearProgress variant="determinate" value={collectionPercent} sx={{ height: 6, borderRadius: 3 }} />
                   </Box>
@@ -2567,7 +2564,7 @@ const Rentals = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Rental Products catalog</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Rental Products catalog</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Inventory parts marked as rental products.</Typography>
               </Box>
               {renderSearchControl('Search products')}
@@ -2583,7 +2580,7 @@ const Rentals = () => {
           <Box>
             <Box sx={{ px: { xs: 2, md: 2.5 }, py: 2, display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(220px, 0.7fr) minmax(620px, 1.8fr)' }, gap: 1.5, alignItems: 'start', borderBottom: '1px solid #EEF0F6' }}>
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>Rental History</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Rental History</Typography>
                 <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>Search by agreement, customer, facility, product, activity, user, or date.</Typography>
               </Box>
               {renderSearchControl('Search history')}
@@ -2597,7 +2594,7 @@ const Rentals = () => {
       <Menu anchorEl={actionAnchor} open={Boolean(actionAnchor)} onClose={closeActions} PaperProps={{ sx: ACTION_MENU_PAPER }}>
         {isInternalRentalOperator ? (<>
         {actionAgreement?.status === 'draft' && (
-          <MenuItem sx={{ ...ACTION_MENU_ITEM, bgcolor: '#F5F3FF', color: '#7C3AED' }} disabled={activateAgreementMut.isPending} onClick={() => activateAgreementMut.mutate(actionAgreement.id)}>
+          <MenuItem sx={{ ...ACTION_MENU_ITEM, bgcolor: '#F7F6FC', color: '#6550BD' }} disabled={activateAgreementMut.isPending} onClick={() => activateAgreementMut.mutate(actionAgreement.id)}>
             <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><CheckCircleIcon fontSize="small" /></ListItemIcon>
             Activate Agreement
           </MenuItem>
@@ -2618,7 +2615,7 @@ const Rentals = () => {
           Edit
         </MenuItem>
         {actionAgreement?.extension && ['requested', 'offered'].includes(actionAgreement.extension.status) && (
-          <MenuItem sx={{ ...ACTION_MENU_ITEM, bgcolor: '#F5F3FF', color: '#7C3AED' }} onClick={() => { if (actionAgreement) void openAgreementDetails(actionAgreement); closeActions() }}>
+          <MenuItem sx={{ ...ACTION_MENU_ITEM, bgcolor: '#F7F6FC', color: '#6550BD' }} onClick={() => { if (actionAgreement) void openAgreementDetails(actionAgreement); closeActions() }}>
             <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><CalendarMonthIcon fontSize="small" /></ListItemIcon>
             Review Extension Request
           </MenuItem>
@@ -2778,14 +2775,14 @@ const Rentals = () => {
 
       {/* Agreement Modal CREATE / EDIT */}
       <Dialog open={agreementDialog} onClose={() => setAgreementDialog(false)} maxWidth="xl" fullWidth fullScreen={fullScreenDialog} PaperProps={{ sx: { borderRadius: fullScreenDialog ? 0 : '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {editingAgreement ? 'Edit Rental Agreement' : 'Create Rental Agreement'}
         </DialogTitle>
         <DialogContent dividers>
           {editingAgreement?.change_request && (
             <Box sx={{ mb: 2 }}><RentalChangeRequestNotice request={editingAgreement.change_request} /></Box>
           )}
-          <Typography sx={{ color: '#1E1B4B', fontWeight: 900, mb: 1.5 }}>Customer &amp; Agreement Details</Typography>
+          <Typography sx={{ color: '#1E1B4B', fontWeight: 600, mb: 1.5 }}>Customer &amp; Agreement Details</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5, pt: 1, '& .MuiOutlinedInput-root': { minHeight: 44 }, '& .MuiInputBase-input': { py: 1.25 } }}>
             <FacilitySearchAutocomplete
               label="Facility"
@@ -2860,11 +2857,11 @@ const Rentals = () => {
               }))}
               renderOption={(props, option) => (
                   <li {...props}>
-                    <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#EDE9FE', color: '#6D28D9', fontSize: 13, fontWeight: 800 }}>
+                    <Avatar sx={{ width: 30, height: 30, mr: 1.25, bgcolor: '#F2F0FA', color: '#4E3D9E', fontSize: 13, fontWeight: 600 }}>
                       {(option.name || option.email).slice(0, 1).toUpperCase()}
                     </Avatar>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ color: '#1E1B4B', fontWeight: 750, lineHeight: 1.2 }}>{option.name}</Typography>
+                      <Typography sx={{ color: '#1E1B4B', fontWeight: 600, lineHeight: 1.2 }}>{option.name}</Typography>
                       <Typography sx={{ color: '#64748B', fontSize: 12 }}>{option.email}</Typography>
                     </Box>
                   </li>
@@ -2877,7 +2874,7 @@ const Rentals = () => {
                     {...tagProps}
                     avatar={<Avatar>{(recipient.name || recipient.email).slice(0, 1).toUpperCase()}</Avatar>}
                     label={`${recipient.name} · ${recipient.email}`}
-                    sx={{ maxWidth: 320, bgcolor: '#F3E8FF', color: '#5B21B6', fontWeight: 700 }}
+                    sx={{ maxWidth: 320, bgcolor: '#F3E8FF', color: '#4E3D9E', fontWeight: 700 }}
                   />
                 )
               })}
@@ -2901,7 +2898,7 @@ const Rentals = () => {
           <Divider sx={{ my: 3 }} />
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1.25, mb: 1.5 }}>
             <Box>
-              <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>Rental Products</Typography>
+              <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>Rental Products</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13 }}>Select a product, complete its pricing and fees, then add it to the agreement.</Typography>
             </Box>
             <Button
@@ -2909,7 +2906,7 @@ const Rentals = () => {
               variant="contained"
               onClick={addRentalItem}
               disabled={!itemDraft.part_id}
-              sx={{ borderRadius: '12px', fontWeight: 900, minHeight: 42, px: 2.5, whiteSpace: 'nowrap', alignSelf: { xs: 'stretch', sm: 'center' } }}
+              sx={{ borderRadius: '12px', fontWeight: 600, minHeight: 42, px: 2.5, whiteSpace: 'nowrap', alignSelf: { xs: 'stretch', sm: 'center' } }}
             >
               Add product
             </Button>
@@ -2959,17 +2956,17 @@ const Rentals = () => {
             <Table size="small" sx={{ ...RENTAL_LIST_TABLE_SX, minWidth: 940 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#F9FAFB' }}>
-                  <TableCell sx={{ fontWeight: 900 }}>Product</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Qty</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Rate</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Ship &amp; Pack</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Deliv &amp; Setup</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Labor</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Removal</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Deposit / unit</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }} align="right">Actions</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Product</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Qty</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Rate</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Condition</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Ship &amp; Pack</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Deliv &amp; Setup</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Labor</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Removal</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Others</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Deposit / unit</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="right">Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -2978,7 +2975,7 @@ const Rentals = () => {
                 ) : agreementForm.items.map(item => (
                   <TableRow key={item.key}>
                     <TableCell>
-                      <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>{item.part_number}</Typography>
+                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number}</Typography>
                       <Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -3042,7 +3039,7 @@ const Rentals = () => {
           <Divider sx={{ my: 3 }} />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' }, gap: 1.5, mb: 1.5, flexDirection: { xs: 'column', md: 'row' } }}>
             <Box>
-              <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>Billing &amp; Discount</Typography>
+              <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>Billing &amp; Discount</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13 }}>Configure the complete billing term in one row, or reuse a saved discount package.</Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', minWidth: { md: 560 } }}>
@@ -3062,7 +3059,7 @@ const Rentals = () => {
                 startIcon={<AddIcon />}
                 disabled={!agreementForm.discount_type}
                 onClick={() => { setDiscountPackageName(''); setDiscountPackageDialog(true) }}
-                sx={{ minHeight: 40, borderRadius: '10px', fontWeight: 850, textTransform: 'none' }}
+                sx={{ minHeight: 40, borderRadius: '10px', fontWeight: 600, textTransform: 'none' }}
               >Save as package</Button>
               {selectedDiscountPackage ? (
                 <>
@@ -3070,7 +3067,7 @@ const Rentals = () => {
                     variant="text"
                     disabled={!agreementForm.discount_type || updateDiscountPackageMut.isPending}
                     onClick={() => updateDiscountPackageMut.mutate()}
-                    sx={{ fontWeight: 850, textTransform: 'none' }}
+                    sx={{ fontWeight: 600, textTransform: 'none' }}
                   >Update</Button>
                   <IconButton
                     aria-label="Delete discount package"
@@ -3119,7 +3116,7 @@ const Rentals = () => {
                     </TextField>
                   </TableCell>
                   <TableCell>
-                    <Box sx={{ minHeight: 40, px: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', border: '1px solid #D8DEE9', bgcolor: '#F8FAFC', borderRadius: '8px', color: '#1E1B4B', fontWeight: 900 }}>{money(initialAgreementPricing.rental)}</Box>
+                    <Box sx={{ minHeight: 40, px: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', border: '1px solid #D8DEE9', bgcolor: '#F8FAFC', borderRadius: '8px', color: '#1E1B4B', fontWeight: 600 }}>{money(initialAgreementPricing.rental)}</Box>
                   </TableCell>
                   <TableCell>
                     <TextField fullWidth size="small" type="number" value={agreementForm.committed_periods} onChange={e => setAgreementForm(prev => ({ ...prev, committed_periods: e.target.value === '' ? '' : Number(e.target.value) }))} inputProps={{ min: 1 }} />
@@ -3168,11 +3165,11 @@ const Rentals = () => {
                     <Box sx={{ display: 'grid', gap: 0.25 }}>
                       <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 0.25, cursor: agreementForm.discount_type ? 'pointer' : 'default' }}>
                         <Checkbox size="small" disabled={!agreementForm.discount_type} checked={agreementForm.discount_requires_card} onChange={e => setAgreementForm(prev => ({ ...prev, discount_requires_card: e.target.checked }))} />
-                        <Typography sx={{ fontSize: 12, fontWeight: 750 }}>Saved card required</Typography>
+                        <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Saved card required</Typography>
                       </Box>
                       <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 0.25, cursor: 'pointer' }}>
                         <Checkbox size="small" checked={agreementForm.auto_charge} onChange={e => setAgreementForm(prev => ({ ...prev, auto_charge: e.target.checked }))} />
-                        <Typography sx={{ fontSize: 12, fontWeight: 750 }}>Auto-charge periods</Typography>
+                        <Typography sx={{ fontSize: 12, fontWeight: 600 }}>Auto-charge periods</Typography>
                       </Box>
                     </Box>
                   </TableCell>
@@ -3198,10 +3195,10 @@ const Rentals = () => {
           <Divider sx={{ my: 3 }} />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 1.5, flexWrap: 'wrap' }}>
             <Box>
-              <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>Initial Invoice Calculation</Typography>
+              <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>Initial Invoice Calculation</Typography>
               <Typography sx={{ color: '#64748B', fontSize: 13 }}>Internal live preview. This calculation is not shown on the customer agreement.</Typography>
             </Box>
-            <Chip label="Internal preview" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 900 }} />
+            <Chip label="Internal preview" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 600 }} />
           </Box>
           {agreementForm.discount_type && agreementForm.discount_requires_card ? (
             <Box
@@ -3213,13 +3210,13 @@ const Rentals = () => {
                 alignItems: { xs: 'stretch', md: 'center' },
                 justifyContent: 'space-between',
                 gap: 1.5,
-                border: '1px solid #DDD6FE',
+                border: '1px solid #E4E0F5',
                 bgcolor: '#FAF9FF',
                 borderRadius: '16px',
               }}
             >
               <Box>
-                <Typography sx={{ color: '#1E1B4B', fontWeight: 900, fontSize: 14 }}>Preview payment scenario</Typography>
+                <Typography sx={{ color: '#1E1B4B', fontWeight: 600, fontSize: 14 }}>Preview payment scenario</Typography>
                 <Typography sx={{ color: '#64748B', fontSize: 12.5 }}>
                   Compare exact invoice totals before and after saved-card authorization. This switch does not save authorization.
                 </Typography>
@@ -3248,7 +3245,7 @@ const Rentals = () => {
                     px: 1.5,
                     borderRadius: '9px',
                     textTransform: 'none',
-                    fontWeight: 900,
+                    fontWeight: 600,
                     whiteSpace: 'nowrap',
                     ...(!previewCardAuthorized ? { bgcolor: '#475569', '&:hover': { bgcolor: '#334155' } } : { color: '#64748B' }),
                   }}
@@ -3265,9 +3262,9 @@ const Rentals = () => {
                     px: 1.5,
                     borderRadius: '9px',
                     textTransform: 'none',
-                    fontWeight: 900,
+                    fontWeight: 600,
                     whiteSpace: 'nowrap',
-                    ...(previewCardAuthorized ? { background: SYSTEM_GRADIENT } : { color: '#6D28D9' }),
+                    ...(previewCardAuthorized ? { background: SYSTEM_GRADIENT } : { color: '#4E3D9E' }),
                   }}
                 >
                   Card saved &amp; authorized
@@ -3283,62 +3280,62 @@ const Rentals = () => {
             <Table size="small" sx={{ minWidth: 600 }}>
               <TableHead>
                 <TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                  <TableCell sx={{ fontWeight: 900 }}>Description</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Cost</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Tax {SALES_TAX_RATE}%</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Total</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Cost</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Tax {SALES_TAX_RATE}%</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {[
                   { label: `First ${agreementForm.billing_frequency === 'biweekly' ? 'bi-weekly' : agreementForm.billing_frequency} rental period`, cost: initialAgreementPricing.rental, tax: initialAgreementPricing.rentalTax, color: '#1D4ED8' },
                   { label: 'Security Deposit', cost: initialAgreementPricing.deposit, tax: 0, color: '#334155' },
-                  { label: 'Shipping & Packing', cost: initialAgreementPricing.shipping, tax: initialAgreementPricing.shippingTax, color: '#7C3AED' },
-                  { label: 'Delivery & Setup', cost: initialAgreementPricing.setup, tax: initialAgreementPricing.setupTax, color: '#7C3AED' },
-                  { label: 'Removal & Pickup', cost: initialAgreementPricing.removal, tax: initialAgreementPricing.removalTax, color: '#7C3AED' },
+                  { label: 'Shipping & Packing', cost: initialAgreementPricing.shipping, tax: initialAgreementPricing.shippingTax, color: '#6550BD' },
+                  { label: 'Delivery & Setup', cost: initialAgreementPricing.setup, tax: initialAgreementPricing.setupTax, color: '#6550BD' },
+                  { label: 'Removal & Pickup', cost: initialAgreementPricing.removal, tax: initialAgreementPricing.removalTax, color: '#6550BD' },
                   { label: 'Labor', cost: initialAgreementPricing.labor, tax: 0, color: '#334155' },
-                  ...(initialAgreementPricing.otherTaxable > 0 ? [{ label: 'Other charges (taxable)', cost: initialAgreementPricing.otherTaxable, tax: initialAgreementPricing.otherTax, color: '#7C3AED' }] : []),
+                  ...(initialAgreementPricing.otherTaxable > 0 ? [{ label: 'Other charges (taxable)', cost: initialAgreementPricing.otherTaxable, tax: initialAgreementPricing.otherTax, color: '#6550BD' }] : []),
                   ...(initialAgreementPricing.otherUntaxed > 0 ? [{ label: 'Other charges (not taxed)', cost: initialAgreementPricing.otherUntaxed, tax: 0, color: '#334155' }] : []),
                 ].map(row => (
                   <TableRow key={row.label}>
-                    <TableCell sx={{ fontWeight: 850, color: row.color }}>{row.label}</TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: row.color }}>{row.label}</TableCell>
                     <TableCell align="right">{money(row.cost)}</TableCell>
                     <TableCell align="right">{money(row.tax)}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 900 }}>{money(row.cost + row.tax)}</TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 600 }}>{money(row.cost + row.tax)}</TableCell>
                   </TableRow>
                 ))}
                 {initialAgreementPricing.offeredDiscount > 0 && (
                   <TableRow>
-                    <TableCell sx={{ fontWeight: 850, color: initialAgreementPricing.discountEligible ? '#DC2626' : '#64748B' }}>
+                    <TableCell sx={{ fontWeight: 600, color: initialAgreementPricing.discountEligible ? '#DC2626' : '#64748B' }}>
                       {initialAgreementPricing.discountEligible ? 'Initial Period Discount' : 'Conditional Discount'}
                       {!initialAgreementPricing.discountEligible ? (
-                        <Chip label={`${money(initialAgreementPricing.offeredDiscount)} available with saved card`} size="small" sx={{ ml: 1, fontWeight: 800 }} />
+                        <Chip label={`${money(initialAgreementPricing.offeredDiscount)} available with saved card`} size="small" sx={{ ml: 1, fontWeight: 600 }} />
                       ) : null}
                     </TableCell>
                     <TableCell align="right" sx={{ color: initialAgreementPricing.discountEligible ? '#DC2626' : '#64748B' }}>
                       {initialAgreementPricing.discount ? `-${money(initialAgreementPricing.discount)}` : money(0)}
                     </TableCell>
                     <TableCell align="right">{money(0)}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 900, color: initialAgreementPricing.discountEligible ? '#DC2626' : '#64748B' }}>
+                    <TableCell align="right" sx={{ fontWeight: 600, color: initialAgreementPricing.discountEligible ? '#DC2626' : '#64748B' }}>
                       {initialAgreementPricing.discount ? `-${money(initialAgreementPricing.discount)}` : money(0)}
                     </TableCell>
                   </TableRow>
                 )}
                 <TableRow sx={{ bgcolor: '#FAF9FF' }}>
-                  <TableCell colSpan={2} sx={{ fontWeight: 950 }}>Total Tax</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 950 }}>{money(initialAgreementPricing.tax)}</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 950 }}>{money(initialAgreementPricing.tax)}</TableCell>
+                  <TableCell colSpan={2} sx={{ fontWeight: 600 }}>Total Tax</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>{money(initialAgreementPricing.tax)}</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>{money(initialAgreementPricing.tax)}</TableCell>
                 </TableRow>
                 <TableRow sx={{ bgcolor: '#EEF2FF' }}>
-                  <TableCell colSpan={3} sx={{ fontWeight: 950, fontSize: 16 }}>Initial Amount Due</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 950, color: '#059669', fontSize: 18 }}>{money(initialAgreementPricing.total)}</TableCell>
+                  <TableCell colSpan={3} sx={{ fontWeight: 600, fontSize: 16 }}>Initial Amount Due</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600, color: '#059669', fontSize: 18 }}>{money(initialAgreementPricing.total)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
           </TableContainer>
 
           <Box sx={{ mt: 3, mb: 1.5 }}>
-            <Typography sx={{ color: '#1E1B4B', fontWeight: 900 }}>Complete Billing Schedule</Typography>
+            <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>Complete Billing Schedule</Typography>
             <Typography sx={{ color: '#64748B', fontSize: 13 }}>Every billing cycle is calculated by the same engine used to generate invoices.</Typography>
           </Box>
           {schedulePreviewQ.isFetching ? <LinearProgress sx={{ borderRadius: 999, mb: 1 }} /> : null}
@@ -3348,18 +3345,18 @@ const Rentals = () => {
             <TableContainer sx={{ border: '1px solid #D8DEE9', borderRadius: '16px', overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 760 }}>
                 <TableHead><TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                  <TableCell sx={{ fontWeight: 900 }}>Invoice</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Period</TableCell>
-                  <TableCell sx={{ fontWeight: 900 }}>Billing date</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Rent</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Discount</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Tax</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 900 }}>Total</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Invoice</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Period</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Billing date</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Rent</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Discount</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Tax</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
                 </TableRow></TableHead>
                 <TableBody>
                   {(schedulePreviewQ.data?.billing_schedule || []).map(period => (
                     <TableRow key={period.period}>
-                      <TableCell sx={{ fontWeight: 900 }}>#{period.period}</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>#{period.period}</TableCell>
                       <TableCell>{formatDate(period.billing_date)} – {formatDate(period.period_end)}</TableCell>
                       <TableCell>{formatDate(period.billing_date)}</TableCell>
                       <TableCell align="right">
@@ -3368,10 +3365,10 @@ const Rentals = () => {
                       </TableCell>
                       <TableCell align="right" sx={{ color: period.discount ? '#DC2626' : '#64748B' }}>
                         {period.discount ? `-${money(period.discount)}` : money(0)}
-                        {period.discount_conditional ? <Chip label="Available with saved card" size="small" sx={{ ml: 1, fontWeight: 800 }} /> : null}
+                        {period.discount_conditional ? <Chip label="Available with saved card" size="small" sx={{ ml: 1, fontWeight: 600 }} /> : null}
                       </TableCell>
                       <TableCell align="right">{money(period.tax)}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 950, color: '#047857' }}>{money(period.total)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 600, color: '#047857' }}>{money(period.total)}</TableCell>
                     </TableRow>
                   ))}
                   {!schedulePreviewQ.isFetching && !(schedulePreviewQ.data?.billing_schedule || []).length ? (
@@ -3383,25 +3380,25 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setAgreementDialog(false)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setAgreementDialog(false)} sx={{ fontWeight: 600 }}>Cancel</Button>
           {(!editingAgreement || editingAgreement.status === 'draft') && (
             <Button
               disabled={saveAgreementMut.isPending}
               onClick={() => submitAgreement('draft')}
               variant="outlined"
-              sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none' }}
+              sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
             >
               Save as Draft
             </Button>
           )}
-          <Button disabled={saveAgreementMut.isPending} startIcon={saveAgreementMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />} onClick={() => submitAgreement('live')} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}>
+          <Button disabled={saveAgreementMut.isPending} startIcon={saveAgreementMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <AddIcon />} onClick={() => submitAgreement('live')} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}>
             {!editingAgreement ? 'Create Agreement' : editingAgreement.status === 'draft' ? 'Activate Agreement' : 'Update Agreement'}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={discountPackageDialog} onClose={() => !createDiscountPackageMut.isPending && setDiscountPackageDialog(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Save Discount Package</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Save Discount Package</DialogTitle>
         <DialogContent dividers>
           <Typography sx={{ color: '#64748B', fontSize: 13, mb: 2 }}>
             Save the current discount settings as a reusable template. Agreements always retain their own pricing snapshot.
@@ -3417,19 +3414,19 @@ const Rentals = () => {
           />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setDiscountPackageDialog(false)} disabled={createDiscountPackageMut.isPending} sx={{ fontWeight: 850 }}>Cancel</Button>
+          <Button onClick={() => setDiscountPackageDialog(false)} disabled={createDiscountPackageMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             disabled={!discountPackageName.trim() || !agreementForm.discount_type || createDiscountPackageMut.isPending}
             onClick={() => createDiscountPackageMut.mutate()}
-            sx={{ borderRadius: '10px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}
+            sx={{ borderRadius: '10px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}
           >{createDiscountPackageMut.isPending ? 'Saving...' : 'Save Package'}</Button>
         </DialogActions>
       </Dialog>
 
       {/* Rate Card Dialog */}
       <Dialog open={Boolean(rateCardPart)} onClose={() => !rateCardMut.isPending && setRateCardPart(null)} PaperProps={{ sx: { borderRadius: '22px', maxWidth: 560, width: '100%' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Rental Rates — {rateCardPart?.part_number}
           <Typography sx={{ color: '#6B7280', fontWeight: 700, fontSize: 13 }}>
             Set the price per billing period. These auto-fill on the agreement when the frequency is chosen.
@@ -3446,8 +3443,8 @@ const Rentals = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRateCardPart(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button variant="contained" onClick={() => rateCardMut.mutate()} disabled={rateCardMut.isPending} startIcon={rateCardMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : undefined} sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}>
+          <Button onClick={() => setRateCardPart(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button variant="contained" onClick={() => rateCardMut.mutate()} disabled={rateCardMut.isPending} startIcon={rateCardMut.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : undefined} sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}>
             Save Rates
           </Button>
         </DialogActions>
@@ -3455,7 +3452,7 @@ const Rentals = () => {
 
       {/* Return Dialog */}
       <Dialog open={Boolean(returnDialog)} onClose={() => setReturnDialog(null)} PaperProps={{ sx: { borderRadius: '22px', maxWidth: 680, width: '100%' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A' }}>Handover / Return Equipment</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A' }}>Handover / Return Equipment</DialogTitle>
         <DialogContent dividers>
           <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
             <TextField label="Actual Return Date" type="date" value={returnForm.actual_return_date} onChange={e => setReturnForm(prev => ({ ...prev, actual_return_date: e.target.value }))} InputLabelProps={{ shrink: true }} />
@@ -3466,7 +3463,7 @@ const Rentals = () => {
               const deposit = Number(item.security_deposit || 0) * Math.max(1, Number(item.quantity || 1))
               return (
                 <Box key={item.id} sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#F0F9FF', border: '1px solid #BFDBFE' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>{item.part_number} · {item.part_description}</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>{item.part_number} · {item.part_description}</Typography>
                   <Typography sx={{ color: '#64748B', fontSize: 12, mb: deposit > 0 ? 1.25 : 0 }}>Qty {item.quantity}{deposit > 0 ? ` · Deposit ${money(deposit)}` : ' · No security deposit'}</Typography>
                   {deposit > 0 ? (
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: itemReturn?.deposit_action === 'deduct' ? '1fr 1fr' : '1fr' }, gap: 1.25 }}>
@@ -3503,7 +3500,7 @@ const Rentals = () => {
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setReturnDialog(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setReturnDialog(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained"
             color="success"
@@ -3517,7 +3514,7 @@ const Rentals = () => {
                 && !returnForm.items?.find(entry => entry.item_id === item.id)?.deposit_action
               )))
             }
-            sx={{ borderRadius: '12px', fontWeight: 900 }}
+            sx={{ borderRadius: '12px', fontWeight: 600 }}
           >
             Submit Return
           </Button>
@@ -3526,7 +3523,7 @@ const Rentals = () => {
 
       {/* Convert to Invoice Acknowledgement Modal */}
       <Dialog open={Boolean(convertAgreement)} onClose={() => setConvertAgreement(null)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A', textAlign: 'center' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A', textAlign: 'center' }}>
           Rental Agreement Quotation
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             Acknowledgement and Periodic Billing Form
@@ -3537,20 +3534,20 @@ const Rentals = () => {
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 340px' }, gap: 2 }}>
               <Box sx={{ display: 'grid', gap: 2 }}>
                 <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}` }}>
-                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 900 }}>Agreement Details</Box>
+                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>Agreement Details</Box>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 900 }}>Agreement #</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Customer Name</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Email</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Phone</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Billing Address</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Agreement #</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Customer Name</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Phone</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Billing Address</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       <TableRow>
-                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 900 }}>{convertAgreement.rental_number}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontWeight: 600 }}>{convertAgreement.rental_number}</TableCell>
                         <TableCell>{convertAgreement.customer_name}</TableCell>
                         <TableCell>{convertAgreement.customer_email || '-'}</TableCell>
                         <TableCell>{formatUSPhone(convertAgreement.customer_phone) || '-'}</TableCell>
@@ -3572,26 +3569,26 @@ const Rentals = () => {
                   </Alert>
                 )}
                 <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}` }}>
-                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 900 }}>Rental Product Details</Box>
+                  <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>Rental Product Details</Box>
                   <Table>
                     <TableHead>
                       <TableRow>
-                        <TableCell sx={{ fontWeight: 900 }}>Product / Part</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Billing Cycle</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Rental Rate</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Quantity</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Ship &amp; Pack</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Deliv &amp; Setup</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Labor</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Periods</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 900 }}>Rental Base Total</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Product / Part</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Billing Cycle</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Rental Rate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Quantity</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Ship &amp; Pack</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Deliv &amp; Setup</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Labor</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Condition</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Periods</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600 }}>Rental Base Total</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       {convertItems.map((item, index) => (
                         <TableRow key={item.id || index}>
-                          <TableCell sx={{ fontWeight: 800 }}>{item.part_number ? `${item.part_number} - ${item.part_description || ''}` : '-'}</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>{item.part_number ? `${item.part_number} - ${item.part_description || ''}` : '-'}</TableCell>
                           <TableCell sx={{ textTransform: 'capitalize' }}>{convertAgreement.billing_frequency}</TableCell>
                           <TableCell>{money(item.rental_rate)}</TableCell>
                           <TableCell>{item.quantity || 1}</TableCell>
@@ -3600,7 +3597,7 @@ const Rentals = () => {
                           <TableCell>{money(item.labor_fee)}</TableCell>
                           <TableCell>{item.item_condition || '-'}</TableCell>
                           <TableCell>{periodsToBill}</TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 900, color: '#047857' }}>{money(periodsToBill * Number(item.rental_rate || 0) * Number(item.quantity || 1))}</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 600, color: '#047857' }}>{money(periodsToBill * Number(item.rental_rate || 0) * Number(item.quantity || 1))}</TableCell>
                         </TableRow>
                       ))}
                       {[
@@ -3621,13 +3618,13 @@ const Rentals = () => {
                         ['Discount', -convertDiscountAmount],
                       ].map(([label, value]) => (
                         <TableRow key={String(label)}>
-                          <TableCell colSpan={9} align="right" sx={{ fontWeight: 900, color: '#4B5563' }}>{label}</TableCell>
+                          <TableCell colSpan={9} align="right" sx={{ fontWeight: 600, color: '#4B5563' }}>{label}</TableCell>
                           <TableCell align="right">{money(value as number)}</TableCell>
                         </TableRow>
                       ))}
                       <TableRow sx={{ bgcolor: '#EFF6FF' }}>
-                        <TableCell colSpan={9} align="right" sx={{ fontWeight: 900, fontSize: 15 }}>Grand Total Due</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 900, fontSize: 16, color: '#1E3A8A' }}>{money(convertGrandTotal)}</TableCell>
+                        <TableCell colSpan={9} align="right" sx={{ fontWeight: 600, fontSize: 15 }}>Grand Total Due</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 600, fontSize: 16, color: '#1E3A8A' }}>{money(convertGrandTotal)}</TableCell>
                       </TableRow>
                     </TableBody>
                   </Table>
@@ -3635,7 +3632,7 @@ const Rentals = () => {
               </Box>
 
               <Card sx={{ borderRadius: '14px', border: `1px solid ${SYSTEM_PANEL_BORDER}`, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 900, color: '#1E3A8A' }}>Configure Invoice</Typography>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: '#1E3A8A' }}>Configure Invoice</Typography>
                 <TextField select label="Select Action" size="small" value={invoiceDetails.action || ''} onChange={e => setInvoiceDetails(p => ({ ...p, action: e.target.value }))}>
                   <MenuItem value="">Select Action</MenuItem>
                   <MenuItem value="approve">Approve Quotation</MenuItem>
@@ -3667,15 +3664,15 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setConvertAgreement(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button variant="contained" startIcon={<ReceiptLongIcon />} onClick={applyRentalConvertAction} sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}>
+          <Button onClick={() => setConvertAgreement(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button variant="contained" startIcon={<ReceiptLongIcon />} onClick={applyRentalConvertAction} sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}>
             Apply Action
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(viewInvoice)} onClose={() => setViewInvoice(null)} PaperProps={{ sx: { borderRadius: '22px', maxWidth: 520, width: '100%' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A' }}>Rental Invoice Details</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A' }}>Rental Invoice Details</DialogTitle>
         <DialogContent dividers>
           {viewInvoice && (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -3692,20 +3689,20 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setViewInvoice(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, background: SYSTEM_GRADIENT }}>Close</Button>
+          <Button onClick={() => setViewInvoice(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, background: SYSTEM_GRADIENT }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       {/* Record Refund Dialog */}
       <Dialog open={Boolean(refundInvoice)} onClose={() => setRefundInvoice(null)} PaperProps={{ sx: { borderRadius: '22px', maxWidth: 460, width: '100%' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A' }}>Record Refund</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A' }}>Record Refund</DialogTitle>
         <DialogContent dividers>
           {refundInvoice && (() => {
             const refundable = refundableOf(refundInvoice)
             const cardPaid = (refundInvoice.transactions || []).some(t => t.transaction_type === 'payment' && Boolean(t.reference_number))
             return (
               <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
-                <Typography sx={{ fontWeight: 800 }}>Invoice #: {refundInvoice.invoice_number}</Typography>
+                <Typography sx={{ fontWeight: 600 }}>Invoice #: {refundInvoice.invoice_number}</Typography>
                 <Typography sx={{ color: '#4B5563', fontWeight: 700 }}>Refundable (paid − already refunded): {money(refundable)}</Typography>
                 <TextField
                   label="Refund amount" type="number" size="small"
@@ -3736,12 +3733,12 @@ const Rentals = () => {
           })()}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setRefundInvoice(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
+          <Button onClick={() => setRefundInvoice(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
           <Button
             variant="contained" color="error"
             disabled={!refundInvoice || refundMut.isPending || refundForm.amount <= 0 || refundForm.amount > refundableOf(refundInvoice)}
             onClick={() => refundInvoice && refundMut.mutate({ id: refundInvoice.id, data: { amount: refundForm.amount, payment_method: refundForm.payment_method || undefined, notes: refundForm.notes || undefined } })}
-            sx={{ borderRadius: '12px', fontWeight: 900 }}
+            sx={{ borderRadius: '12px', fontWeight: 600 }}
           >
             {refundMut.isPending ? 'Processing…' : 'Record Refund'}
           </Button>
@@ -3750,11 +3747,11 @@ const Rentals = () => {
 
       {/* Edit Rental Invoice Dialog */}
       <Dialog open={Boolean(invoiceEdit)} onClose={() => setInvoiceEdit(null)} PaperProps={{ sx: { borderRadius: '22px', maxWidth: 450, width: '100%' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A' }}>Update Rental Invoice</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A' }}>Update Rental Invoice</DialogTitle>
         <DialogContent dividers>
           {invoiceEdit && (
             <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
-              <Typography sx={{ fontWeight: 800 }}>Invoice #: {invoiceEdit.invoice_number}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>Invoice #: {invoiceEdit.invoice_number}</Typography>
               <Typography sx={{ color: '#4B5563', fontWeight: 700 }}>Total Due: {money(invoiceEdit.total_amount)}</Typography>
               <TextField label="Amount Paid" type="number" value={invoiceForm.amount_paid} onChange={e => setInvoiceForm(p => ({ ...p, amount_paid: Number(e.target.value) }))} />
               <TextField select label="Status" value={invoiceForm.status} onChange={e => setInvoiceForm(p => ({ ...p, status: e.target.value }))}>
@@ -3775,15 +3772,15 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setInvoiceEdit(null)} sx={{ fontWeight: 900 }}>Cancel</Button>
-          <Button variant="contained" onClick={() => invoiceEdit && invoiceMut.mutate({ id: invoiceEdit.id, data: invoiceForm })} sx={{ borderRadius: '12px', fontWeight: 900, background: SYSTEM_GRADIENT }}>
+          <Button onClick={() => setInvoiceEdit(null)} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button variant="contained" onClick={() => invoiceEdit && invoiceMut.mutate({ id: invoiceEdit.id, data: invoiceForm })} sx={{ borderRadius: '12px', fontWeight: 600, background: SYSTEM_GRADIENT }}>
             Save Changes
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(partInfo)} onClose={() => setPartInfo(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A' }}>
           Rental Product Details
           <Typography sx={{ color: '#6B7280', fontSize: 13, fontWeight: 700 }}>
             View-only inventory information
@@ -3797,8 +3794,8 @@ const Rentals = () => {
                   <LocalShippingIcon />
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <ClippedTooltipText value={partInfo.partNumber} monospace color="#1D4ED8" fontWeight={900} />
-                  <ClippedTooltipText value={partInfo.description} field fontWeight={800} />
+                  <ClippedTooltipText value={partInfo.partNumber} monospace color="#1D4ED8" fontWeight={600} />
+                  <ClippedTooltipText value={partInfo.description} field fontWeight={600} />
                 </Box>
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 1.5 }}>
@@ -3812,8 +3809,8 @@ const Rentals = () => {
                   ['Status', partInfo.status || '-'],
                 ].map(([label, value]) => (
                   <Card key={label} sx={{ p: 1.5, borderRadius: '14px', border: '1px solid #DBEAFE', bgcolor: '#F8FAFC' }}>
-                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 900, textTransform: 'uppercase' }}>{label}</Typography>
-                    <Typography sx={{ color: '#1E3A8A', fontWeight: 850 }}>{value}</Typography>
+                    <Typography sx={{ color: '#6B7280', fontSize: 12, fontWeight: 600, textTransform: 'none' }}>{label}</Typography>
+                    <Typography sx={{ color: '#1E3A8A', fontWeight: 600 }}>{value}</Typography>
                   </Card>
                 ))}
               </Box>
@@ -3821,16 +3818,16 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setPartInfo(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, textTransform: 'none', background: SYSTEM_GRADIENT }}>Close</Button>
+          <Button onClick={() => setPartInfo(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', background: SYSTEM_GRADIENT }}>Close</Button>
         </DialogActions>
       </Dialog>
 
       {/* Details View Dialog */}
       <Dialog open={Boolean(viewAgreement)} onClose={() => setViewAgreement(null)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E3A8A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E3A8A', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           Rental Agreement Details
           {viewAgreement && (
-            <Chip label={viewAgreement.status} sx={{ bgcolor: statusChip(viewAgreement.status).bg, color: statusChip(viewAgreement.status).color, fontWeight: 950, textTransform: 'uppercase' }} />
+            <Chip label={viewAgreement.status} sx={{ bgcolor: statusChip(viewAgreement.status).bg, color: statusChip(viewAgreement.status).color, fontWeight: 600, textTransform: 'none' }} />
           )}
         </DialogTitle>
         <DialogContent dividers>
@@ -3839,86 +3836,86 @@ const Rentals = () => {
               {viewAgreement.change_request && <RentalChangeRequestNotice request={viewAgreement.change_request} />}
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>AGREEMENT NO.</Typography>
-                  <Typography sx={{ fontWeight: 900, color: '#1E3A8A', fontFamily: 'monospace' }}>{viewAgreement.rental_number}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>AGREEMENT NO.</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A', fontFamily: 'monospace' }}>{viewAgreement.rental_number}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>RENTAL PRODUCTS</Typography>
-                  <Typography sx={{ fontWeight: 900 }}>{(viewAgreement.items?.length || 0)} item{(viewAgreement.items?.length || 0) === 1 ? '' : 's'}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>RENTAL PRODUCTS</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{(viewAgreement.items?.length || 0)} item{(viewAgreement.items?.length || 0) === 1 ? '' : 's'}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>CUSTOMER NAME</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{viewAgreement.customer_name}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>CUSTOMER NAME</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{viewAgreement.customer_name}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>FACILITY</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{viewAgreement.facility_name || 'Independent customer'}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>FACILITY</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{viewAgreement.facility_name || 'Independent customer'}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>PRIMARY FACILITY CONTACT</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{viewAgreement.customer_user_name || 'External customer'}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>PRIMARY FACILITY CONTACT</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{viewAgreement.customer_user_name || 'External customer'}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>CUSTOMER CONTACT</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{viewAgreement.customer_email} / {formatUSPhone(viewAgreement.customer_phone) || '-'}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>CUSTOMER CONTACT</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{viewAgreement.customer_email} / {formatUSPhone(viewAgreement.customer_phone) || '-'}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>RENTAL PERIOD</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>RENTAL PERIOD</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>
                     {viewAgreement.open_ended
                       ? `${formatDate(viewAgreement.start_date)} · open until returned (minimum term to ${formatDate(viewAgreement.end_date)})`
                       : `${formatDate(viewAgreement.start_date)} to ${formatDate(viewAgreement.end_date)}`}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>ACTUAL RETURN DATE</Typography>
-                  <Typography sx={{ fontWeight: 800, color: '#B45309' }}>{formatDate(viewAgreement.actual_return_date)}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>ACTUAL RETURN DATE</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#B45309' }}>{formatDate(viewAgreement.actual_return_date)}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>BILLING FREQUENCY</Typography>
-                  <Typography sx={{ fontWeight: 900, color: '#047857', textTransform: 'capitalize' }}>{viewAgreement.billing_frequency}{viewAgreement.auto_charge ? ' · auto-charge' : ''}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>BILLING FREQUENCY</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#047857', textTransform: 'capitalize' }}>{viewAgreement.billing_frequency}{viewAgreement.auto_charge ? ' · auto-charge' : ''}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>NEXT PAYMENT</Typography>
-                  <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>NEXT PAYMENT</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>
                     {viewAgreement.next_payment
                       ? `${money(viewAgreement.next_payment.amount)} · ${formatDate(viewAgreement.next_payment.billing_date)} · Period ${viewAgreement.next_payment.period}`
                       : 'Schedule complete'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>DISCOUNT</Typography>
-                  <Typography sx={{ fontWeight: 900 }}>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>DISCOUNT</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>
                     {viewAgreement.discount_type
                       ? `${viewAgreement.discount_type === 'percent' ? `${viewAgreement.discount_value}%` : money(viewAgreement.discount_value)} · ${viewAgreement.discount_application_mode === 'commitment' ? 'catch-up on' : 'only on'} invoice #${viewAgreement.discount_invoice_number || 1}${viewAgreement.discount_continue ? ' · continues afterward' : ''}${viewAgreement.discount_requires_card ? ' · saved card required' : ''}`
                       : 'None'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>SECURITY DEPOSIT</Typography>
-                  <Typography sx={{ fontWeight: 900 }}>{money(viewAgreement.security_deposit)}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>SECURITY DEPOSIT</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{money(viewAgreement.security_deposit)}</Typography>
                 </Box>
                 <Box sx={{ gridColumn: '1 / -1' }}>
-                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 800 }}>CUSTOMER ADDRESS</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{viewAgreement.customer_address}</Typography>
+                  <Typography variant="subtitle2" sx={{ color: '#6B7280', fontWeight: 600 }}>CUSTOMER ADDRESS</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{viewAgreement.customer_address}</Typography>
                 </Box>
               </Box>
 
               <Card variant="outlined" sx={{ p: 2, borderRadius: '14px', borderColor: viewAgreement.acceptance ? '#86EFAC' : '#FDE68A', bgcolor: viewAgreement.acceptance ? '#F0FDF4' : '#FFFBEB' }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
                   <Box>
-                    <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>Customer Acceptance</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>Customer Acceptance</Typography>
                     {viewAgreement.acceptance ? (
                       <>
-                        <Typography sx={{ fontWeight: 800, color: '#166534' }}>Signed by {viewAgreement.acceptance.accepted_by_name} on {formatDate(viewAgreement.acceptance.accepted_at)}</Typography>
+                        <Typography sx={{ fontWeight: 600, color: '#166534' }}>Signed by {viewAgreement.acceptance.accepted_by_name} on {formatDate(viewAgreement.acceptance.accepted_at)}</Typography>
                         <Typography sx={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive', fontSize: 24, mt: 0.5 }}>{viewAgreement.acceptance.signature_name}</Typography>
                         <Typography sx={{ fontSize: 12, color: '#64748B' }}>Agreement revision {viewAgreement.acceptance.agreement_revision}</Typography>
                       </>
-                    ) : <Typography sx={{ color: '#92400E', fontWeight: 800 }}>Awaiting customer signature</Typography>}
+                    ) : <Typography sx={{ color: '#92400E', fontWeight: 600 }}>Awaiting customer signature</Typography>}
                   </Box>
                   <Box sx={{ textAlign: { xs: 'left', md: 'right' } }}>
-                    <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>Saved Payment Method</Typography>
-                    <Typography sx={{ fontWeight: 800 }}>
+                    <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>Saved Payment Method</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>
                       {viewAgreement.saved_card
                         ? `${viewAgreement.saved_card.brand || 'Card'} ending in ${viewAgreement.saved_card.last4 || '••••'}`
                         : 'No card saved'}
@@ -3936,12 +3933,12 @@ const Rentals = () => {
                 <Card variant="outlined" sx={{ p: 2, borderRadius: '14px', borderColor: '#C4B5FD', bgcolor: '#FAF9FF' }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1.5 }}>
                     <Box>
-                      <Typography sx={{ fontWeight: 950, color: '#1E3A8A' }}>Extension Amendment #{viewAgreement.extension.sequence}</Typography>
+                      <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>Extension Amendment #{viewAgreement.extension.sequence}</Typography>
                       <Typography sx={{ color: '#64748B', fontSize: 13 }}>
                         Requested by {viewAgreement.extension.requested_by_name} on {formatDate(viewAgreement.extension.requested_at)}
                       </Typography>
                     </Box>
-                    <Chip label={viewAgreement.extension.status} sx={{ fontWeight: 900, textTransform: 'uppercase', bgcolor: statusChip(viewAgreement.extension.status).bg, color: statusChip(viewAgreement.extension.status).color }} />
+                    <Chip label={viewAgreement.extension.status} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: statusChip(viewAgreement.extension.status).bg, color: statusChip(viewAgreement.extension.status).color }} />
                   </Box>
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 1.5, mb: 1.5 }}>
                     <TextField label="Current end date" value={viewAgreement.extension.original_end_date || ''} InputProps={{ readOnly: true }} InputLabelProps={{ shrink: true }} />
@@ -3957,15 +3954,15 @@ const Rentals = () => {
                         Sending the offer does not alter billing. The end date and future schedule update only after the customer signs.
                       </Alert>
                       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        <Button variant="contained" disabled={!extensionOfferEnd || extensionOfferMut.isPending} onClick={() => extensionOfferMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                        <Button variant="contained" disabled={!extensionOfferEnd || extensionOfferMut.isPending} onClick={() => extensionOfferMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                           {viewAgreement.extension.status === 'offered' ? 'Resend Extension' : 'Send Signable Extension'}
                         </Button>
                         {viewAgreement.extension.status === 'offered' ? (
-                          <Button color="error" variant="outlined" disabled={extensionCancelMut.isPending} onClick={() => extensionCancelMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                          <Button color="error" variant="outlined" disabled={extensionCancelMut.isPending} onClick={() => extensionCancelMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                             Cancel Offer
                           </Button>
                         ) : (
-                          <Button color="error" variant="outlined" disabled={extensionRejectMut.isPending} onClick={() => extensionRejectMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                          <Button color="error" variant="outlined" disabled={extensionRejectMut.isPending} onClick={() => extensionRejectMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                             Reject Request
                           </Button>
                         )}
@@ -3973,7 +3970,7 @@ const Rentals = () => {
                     </>
                   ) : viewAgreement.extension.status === 'accepted' ? (
                     <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#ECFDF5', border: '1px solid #A7F3D0' }}>
-                      <Typography sx={{ fontWeight: 900, color: '#047857' }}>
+                      <Typography sx={{ fontWeight: 600, color: '#047857' }}>
                         Signed by {viewAgreement.extension.accepted_by_name} · extended through {formatDate(viewAgreement.extension.offered_end_date)}
                       </Typography>
                       <Typography sx={{ fontFamily: '"Segoe Script", "Brush Script MT", cursive', fontSize: 24 }}>{viewAgreement.extension.signature_name}</Typography>
@@ -3986,7 +3983,7 @@ const Rentals = () => {
 
               {viewAgreement.status === 'active' && !['requested', 'offered'].includes(viewAgreement.extension?.status || '') && (
                 <Card variant="outlined" sx={{ p: 2, borderRadius: '14px', borderColor: '#C4B5FD', bgcolor: '#FAF9FF' }}>
-                  <Typography sx={{ fontWeight: 950, color: '#1E3A8A', mb: 0.25 }}>Start a new extension</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 0.25 }}>Start a new extension</Typography>
                   <Typography sx={{ color: '#64748B', fontSize: 13, mb: 1.5 }}>
                     Propose new terms and email the customer a signing link. Billing changes only after they sign.
                   </Typography>
@@ -4000,37 +3997,37 @@ const Rentals = () => {
                   <Alert severity="info" sx={{ mb: 1.5, borderRadius: '12px' }}>
                     Leave periods blank to bill every period up to the new end date. The current agreement is unchanged until the customer signs.
                   </Alert>
-                  <Button variant="contained" disabled={!startExtEnd || extensionCreateMut.isPending} onClick={() => extensionCreateMut.mutate()} sx={{ fontWeight: 900, textTransform: 'none' }}>
+                  <Button variant="contained" disabled={!startExtEnd || extensionCreateMut.isPending} onClick={() => extensionCreateMut.mutate()} sx={{ fontWeight: 600, textTransform: 'none' }}>
                     Start Extension &amp; Send Link
                   </Button>
                 </Card>
               )}
 
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 1 }}>Items</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 1 }}>Items</Typography>
                 <TableContainer sx={{ border: '1px solid #EEF0F6', borderRadius: '12px', overflowX: 'auto' }}>
                   <Table size="small" sx={{ minWidth: 920 }}>
                     <TableHead>
                       <TableRow sx={{ bgcolor: '#F9FAFB' }}>
-                        <TableCell sx={{ fontWeight: 900 }}>Product</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Qty</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Rate</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Condition</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Shipping</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Setup</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Removal</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Labor</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Others</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }} align="right">Deposit / unit</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Deposit status</TableCell>
-                        <TableCell sx={{ fontWeight: 900 }}>Status</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Product</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Qty</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Rate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Condition</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Shipping</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Setup</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Removal</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Labor</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Others</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="right">Deposit / unit</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Deposit status</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
                       {(viewAgreement.items || []).map(item => (
                         <TableRow key={item.id}>
                           <TableCell>
-                            <Typography sx={{ fontWeight: 800, color: '#1E1B4B' }}>{item.part_number || '-'}</Typography>
+                            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number || '-'}</Typography>
                             <Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography>
                           </TableCell>
                           <TableCell align="right">{item.quantity}</TableCell>
@@ -4046,7 +4043,7 @@ const Rentals = () => {
                             {item.deposit_status || (Number(item.security_deposit || 0) > 0 ? 'held' : '-')}
                           </TableCell>
                           <TableCell>
-                            <Chip size="small" label={item.item_status === 'returned' ? 'Returned' : 'Out'} sx={{ fontWeight: 800, bgcolor: item.item_status === 'returned' ? '#DCFCE7' : '#DBEAFE', color: item.item_status === 'returned' ? '#15803D' : '#1D4ED8' }} />
+                            <Chip size="small" label={item.item_status === 'returned' ? 'Returned' : 'Out'} sx={{ fontWeight: 600, bgcolor: item.item_status === 'returned' ? '#DCFCE7' : '#DBEAFE', color: item.item_status === 'returned' ? '#15803D' : '#1D4ED8' }} />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -4059,29 +4056,29 @@ const Rentals = () => {
               
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2 }}>
                 <Card sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: '12px', bgcolor: '#F9FAFB' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 1 }}>Handover Information</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#4B5563' }}>Condition: {viewAgreement.initial_condition || 'N/A'}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#4B5563', mt: 0.5 }}>Initial Reading: {viewAgreement.initial_meter_reading || '-'}</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 1 }}>Handover Information</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#4B5563' }}>Condition: {viewAgreement.initial_condition || 'N/A'}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#4B5563', mt: 0.5 }}>Initial Reading: {viewAgreement.initial_meter_reading || '-'}</Typography>
                 </Card>
                 <Card sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: '12px', bgcolor: '#F9FAFB' }}>
-                  <Typography sx={{ fontWeight: 900, color: '#047857', mb: 1 }}>Return Information</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#4B5563' }}>Condition: {viewAgreement.return_condition || 'N/A'}</Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 800, color: '#4B5563', mt: 0.5 }}>Meter Reading: {viewAgreement.final_meter_reading || 0}</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#047857', mb: 1 }}>Return Information</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#4B5563' }}>Condition: {viewAgreement.return_condition || 'N/A'}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: '#4B5563', mt: 0.5 }}>Meter Reading: {viewAgreement.final_meter_reading || 0}</Typography>
                 </Card>
               </Box>
 
               {viewAgreement.converted_invoice_id && (
                 <>
                   <Divider />
-                  <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>Billing and Invoices</Typography>
+                  <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>Billing and Invoices</Typography>
                   <Card sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #BFDBFE', bgcolor: '#EFF6FF', borderRadius: '12px' }}>
                     <Box>
-                      <Typography sx={{ fontWeight: 900, color: '#1D4ED8' }}>Invoice {viewAgreement.converted_invoice_number}</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 800 }}>Payment Method: {paymentMethodLabel(viewAgreement.converted_invoice_payment_method)}</Typography>
+                      <Typography sx={{ fontWeight: 600, color: '#1D4ED8' }}>Invoice {viewAgreement.converted_invoice_number}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>Payment Method: {paymentMethodLabel(viewAgreement.converted_invoice_payment_method)}</Typography>
                     </Box>
                     <Box sx={{ textAlign: 'right' }}>
-                      <Typography sx={{ fontWeight: 950, color: '#047857' }}>Total: {money(viewAgreement.converted_invoice_balance_due)} due (paid: {money(viewAgreement.converted_invoice_amount_paid)})</Typography>
-                      <Chip label={viewAgreement.converted_invoice_status} size="small" sx={{ bgcolor: statusChip(viewAgreement.converted_invoice_status || '').bg, color: statusChip(viewAgreement.converted_invoice_status || '').color, fontWeight: 900, textTransform: 'uppercase', mt: 0.5 }} />
+                      <Typography sx={{ fontWeight: 600, color: '#047857' }}>Total: {money(viewAgreement.converted_invoice_balance_due)} due (paid: {money(viewAgreement.converted_invoice_amount_paid)})</Typography>
+                      <Chip label={viewAgreement.converted_invoice_status} size="small" sx={{ bgcolor: statusChip(viewAgreement.converted_invoice_status || '').bg, color: statusChip(viewAgreement.converted_invoice_status || '').color, fontWeight: 600, textTransform: 'none', mt: 0.5 }} />
                     </Box>
                   </Card>
                 </>
@@ -4089,28 +4086,28 @@ const Rentals = () => {
 
               <Divider />
               <Box>
-                <Typography sx={{ fontWeight: 900, color: '#1E3A8A', mb: 0.5 }}>Payment Schedule</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E3A8A', mb: 0.5 }}>Payment Schedule</Typography>
                 <Typography sx={{ color: '#64748B', fontSize: 13, fontWeight: 700, mb: 1.5 }}>
                   First payment includes upfront charges. Future periods contain recurring rent, applicable discount, and tax.
                 </Typography>
                 <TableContainer sx={{ border: '1px solid #DBEAFE', borderRadius: '14px', overflowX: 'auto' }}>
                   <Table size="small" sx={{ minWidth: 700 }}>
                     <TableHead><TableRow sx={{ bgcolor: '#F8FAFC' }}>
-                      <TableCell sx={{ fontWeight: 900 }}>Period</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Billing Period</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }} align="right">Rent</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }} align="right">Discount</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }} align="right">Tax</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }} align="right">Expected Total</TableCell>
-                      <TableCell sx={{ fontWeight: 900 }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Period</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Billing Period</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }} align="right">Rent</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }} align="right">Discount</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }} align="right">Tax</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }} align="right">Expected Total</TableCell>
+                      <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
                     </TableRow></TableHead>
                     <TableBody>
                       {(viewAgreement.billing_schedule || []).map(period => {
                         const isNext = viewAgreement.next_payment?.period === period.period
                         const style = statusChip(period.status)
                         return (
-                          <TableRow key={period.period} sx={{ bgcolor: isNext ? '#F5F3FF' : undefined }}>
-                            <TableCell sx={{ fontWeight: 900, color: isNext ? '#7C3AED' : '#1E3A8A' }}>
+                          <TableRow key={period.period} sx={{ bgcolor: isNext ? '#F7F6FC' : undefined }}>
+                            <TableCell sx={{ fontWeight: 600, color: isNext ? '#6550BD' : '#1E3A8A' }}>
                               {period.period}{isNext ? ' · Next' : ''}
                             </TableCell>
                             <TableCell>{formatDate(period.billing_date)} – {formatDate(period.period_end)}</TableCell>
@@ -4120,15 +4117,15 @@ const Rentals = () => {
                             </TableCell>
                             <TableCell align="right">
                               {Number(period.discount || 0) ? `-${money(period.discount)}` : '-'}
-                              {period.discount_conditional ? <Typography sx={{ fontSize: 10, color: '#B45309', fontWeight: 800 }}>requires saved-card authorization</Typography> : null}
+                              {period.discount_conditional ? <Typography sx={{ fontSize: 10, color: '#B45309', fontWeight: 600 }}>requires saved-card authorization</Typography> : null}
                             </TableCell>
                             <TableCell align="right">{money(period.tax)}</TableCell>
-                            <TableCell align="right" sx={{ fontWeight: 900 }}>{money(period.total)}</TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600 }}>{money(period.total)}</TableCell>
                             <TableCell>
                               <Chip
                                 size="small"
                                 label={period.invoice_number ? `${period.status} · ${period.invoice_number}` : period.status}
-                                sx={{ bgcolor: style.bg, color: style.color, fontWeight: 900, textTransform: 'capitalize' }}
+                                sx={{ bgcolor: style.bg, color: style.color, fontWeight: 600, textTransform: 'capitalize' }}
                               />
                             </TableCell>
                           </TableRow>
@@ -4143,12 +4140,12 @@ const Rentals = () => {
               </Box>
 
               <Divider />
-              <Typography sx={{ fontWeight: 900, color: '#1E3A8A' }}>Agreement Audit History</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>Agreement Audit History</Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {viewAgreement.history?.map((h, i) => (
                   <Box key={i} sx={{ p: 1.4, border: '1px solid #F3F4F6', borderRadius: '10px', display: 'flex', justifyContent: 'space-between', bgcolor: '#FAF5FF' }}>
                     <Box>
-                      <Typography sx={{ fontWeight: 850, textTransform: 'capitalize', color: '#7C3AED' }}>{h.action.replace(/_/g, ' ')}</Typography>
+                      <Typography sx={{ fontWeight: 600, textTransform: 'capitalize', color: '#6550BD' }}>{h.action.replace(/_/g, ' ')}</Typography>
                       <Typography sx={{ color: '#6B7280', fontSize: 12 }}>by {h.by} at {formatDate(h.at)}</Typography>
                     </Box>
                     {h.action === 'changes_requested' ? (
@@ -4167,7 +4164,7 @@ const Rentals = () => {
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setViewAgreement(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, background: SYSTEM_GRADIENT }}>
+          <Button onClick={() => setViewAgreement(null)} variant="contained" sx={{ borderRadius: '12px', fontWeight: 600, background: SYSTEM_GRADIENT }}>
             Close Details
           </Button>
         </DialogActions>

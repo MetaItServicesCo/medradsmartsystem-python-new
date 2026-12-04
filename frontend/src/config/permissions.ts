@@ -84,7 +84,7 @@ export const MODULES: Array<{ key: Module; label: string }> = [
   { key: 'reports', label: 'Reports' },
   { key: 'billing', label: 'Billing' },
   { key: 'hr', label: 'HR' },
-  { key: 'attendance', label: 'Smart Attendance' },
+  { key: 'attendance', label: 'Attendance' },
   { key: 'my-attendance', label: 'My Attendance' },
   { key: 'company-policies', label: 'Policies & Notices' },
   { key: 'my-timesheets', label: 'My Timesheets' },

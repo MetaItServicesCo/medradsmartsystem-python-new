@@ -65,7 +65,7 @@ const ScreenViewDialog = ({ person, onClose }: Props) => {
 
   return (
     <Dialog open={Boolean(person)} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle sx={{ fontWeight: 900, pr: 6 }}>
+      <DialogTitle sx={{ fontWeight: 600, pr: 6 }}>
         Live screen · {person?.full_name}
         <IconButton aria-label="Close" onClick={onClose} sx={{ position: 'absolute', right: 12, top: 12 }}>
           <CloseIcon />

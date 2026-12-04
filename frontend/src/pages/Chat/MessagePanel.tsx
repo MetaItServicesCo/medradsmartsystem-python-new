@@ -240,20 +240,20 @@ const MessagePanel = ({ user }: Props) => {
           gap: 1.5,
           p: 1.5,
           borderRadius: '12px',
-          backgroundColor: isMine ? 'rgba(255,255,255,0.12)' : 'rgba(124,58,237,0.04)',
-          border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(124,58,237,0.1)'}`,
+          backgroundColor: isMine ? 'rgba(255,255,255,0.12)' : 'rgba(101,80,189,0.04)',
+          border: `1px solid ${isMine ? 'rgba(255,255,255,0.2)' : 'rgba(101,80,189,0.1)'}`,
           textDecoration: 'none',
           color: 'inherit',
           transition: 'all 0.2s ease',
-          '&:hover': { backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'rgba(124,58,237,0.08)' },
+          '&:hover': { backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'rgba(101,80,189,0.08)' },
         }}
       >
         <Box sx={{
           width: 40, height: 40, borderRadius: '10px',
-          backgroundColor: isMine ? 'rgba(255,255,255,0.15)' : '#F5F3FF',
+          backgroundColor: isMine ? 'rgba(255,255,255,0.15)' : '#F7F6FC',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0,
-          color: isMine ? '#fff' : '#7C3AED',
+          color: isMine ? '#fff' : '#6550BD',
         }}>
           {getFileIcon(msg.file_type)}
         </Box>
@@ -277,8 +277,8 @@ const MessagePanel = ({ user }: Props) => {
     <Box sx={{
       flex: 1, display: 'flex', flexDirection: 'column',
       backgroundColor: '#fff', borderRadius: '20px',
-      boxShadow: '0 4px 24px rgba(124,58,237,0.08)',
-      border: '1px solid rgba(124,58,237,0.06)',
+      boxShadow: '0 4px 24px rgba(16,24,40,0.08)',
+      border: '1px solid rgba(101,80,189,0.06)',
       overflow: 'hidden',
     }}>
       {/* Header */}
@@ -286,7 +286,7 @@ const MessagePanel = ({ user }: Props) => {
         display: 'flex', alignItems: 'center', gap: 1.5,
         px: 3, py: 2, borderBottom: '1px solid #F3F4F6',
       }}>
-        <Avatar sx={{ width: 40, height: 40, backgroundColor: '#7C3AED', fontWeight: 700, fontSize: '0.9rem' }}>
+        <Avatar sx={{ width: 40, height: 40, backgroundColor: '#6550BD', fontWeight: 700, fontSize: '0.9rem' }}>
           {initials}
         </Avatar>
         <Box sx={{ flex: 1 }}>
@@ -299,13 +299,13 @@ const MessagePanel = ({ user }: Props) => {
         </Box>
         <Tooltip title="Voice Call">
           <IconButton onClick={() => handleStartCall('voice')}
-            sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+            sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', '&:hover': { backgroundColor: '#F2F0FA' } }}>
             <CallIcon fontSize="small" />
           </IconButton>
         </Tooltip>
         <Tooltip title="Video Call">
           <IconButton onClick={() => handleStartCall('video')}
-            sx={{ color: '#7C3AED', backgroundColor: '#F5F3FF', '&:hover': { backgroundColor: '#EDE9FE' } }}>
+            sx={{ color: '#6550BD', backgroundColor: '#F7F6FC', '&:hover': { backgroundColor: '#F2F0FA' } }}>
             <VideocamIcon fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -315,12 +315,12 @@ const MessagePanel = ({ user }: Props) => {
       <Box sx={{ flex: 1, overflowY: 'auto', px: 3, py: 2 }}>
         {isLoading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress size={28} sx={{ color: '#7C3AED' }} />
+            <CircularProgress size={28} sx={{ color: '#6550BD' }} />
           </Box>
         ) : messages.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 6 }}>
             <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
-              No messages yet. Say hello! 👋
+              No messages yet
             </Typography>
           </Box>
         ) : (
@@ -340,7 +340,7 @@ const MessagePanel = ({ user }: Props) => {
                 }}
               >
                 {!isMine && showAvatar && (
-                  <Avatar sx={{ width: 28, height: 28, backgroundColor: '#7C3AED', fontSize: '0.65rem', fontWeight: 700 }}>
+                  <Avatar sx={{ width: 28, height: 28, backgroundColor: '#6550BD', fontSize: '0.65rem', fontWeight: 700 }}>
                     {initials}
                   </Avatar>
                 )}
@@ -350,10 +350,10 @@ const MessagePanel = ({ user }: Props) => {
                   px: isFile && isImageFile(msg.file_type) ? 0.5 : 2.2,
                   py: isFile && isImageFile(msg.file_type) ? 0.5 : 1.2,
                   borderRadius: isMine ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                  background: isMine ? 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)' : '#FFFFFF',
+                  background: isMine ? '#6550BD' : '#FFFFFF',
                   color: isMine ? '#FFFFFF' : '#1E1B4B',
-                  boxShadow: isMine ? '0 8px 24px rgba(124,58,237,0.15)' : '0 4px 12px rgba(0,0,0,0.03)',
-                  border: isMine ? 'none' : '1px solid rgba(124,58,237,0.08)',
+                  boxShadow: isMine ? '0 8px 24px rgba(101,80,189,0.15)' : '0 4px 12px rgba(0,0,0,0.03)',
+                  border: isMine ? 'none' : '1px solid rgba(101,80,189,0.08)',
                   transition: 'transform 0.2s ease',
                   '&:hover': { transform: 'scale(1.01)' },
                   overflow: 'hidden',
@@ -404,14 +404,14 @@ const MessagePanel = ({ user }: Props) => {
           display: 'flex', alignItems: 'center', gap: 1.5,
           mx: 2, mb: 0.5, p: 1.5,
           borderRadius: '12px',
-          backgroundColor: '#F5F3FF',
-          border: '1px solid rgba(124,58,237,0.1)',
+          backgroundColor: '#F7F6FC',
+          border: '1px solid rgba(101,80,189,0.1)',
         }}>
           <Box sx={{
             width: 36, height: 36, borderRadius: '8px',
-            backgroundColor: '#EDE9FE',
+            backgroundColor: '#F2F0FA',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#7C3AED',
+            color: '#6550BD',
           }}>
             {getFileIcon(pendingFile.file_type)}
           </Box>
@@ -434,8 +434,8 @@ const MessagePanel = ({ user }: Props) => {
         <Box sx={{ px: 2, pb: 0.5 }}>
           <LinearProgress sx={{
             borderRadius: 4,
-            '& .MuiLinearProgress-bar': { backgroundColor: '#7C3AED' },
-            backgroundColor: '#EDE9FE',
+            '& .MuiLinearProgress-bar': { backgroundColor: '#6550BD' },
+            backgroundColor: '#F2F0FA',
           }} />
         </Box>
       )}
@@ -454,14 +454,14 @@ const MessagePanel = ({ user }: Props) => {
         display: 'flex', alignItems: 'center', gap: 1,
         px: 2, py: 1.5, borderTop: '1px solid #F3F4F6',
       }}>
-        <IconButton onClick={() => setShowEmoji(!showEmoji)} sx={{ color: showEmoji ? '#7C3AED' : '#9CA3AF' }}>
+        <IconButton onClick={() => setShowEmoji(!showEmoji)} sx={{ color: showEmoji ? '#6550BD' : '#9CA3AF' }}>
           <EmojiEmotionsIcon />
         </IconButton>
         <Tooltip title="Attach file">
           <IconButton
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            sx={{ color: pendingFile ? '#7C3AED' : '#9CA3AF', '&:hover': { color: '#7C3AED' } }}
+            sx={{ color: pendingFile ? '#6550BD' : '#9CA3AF', '&:hover': { color: '#6550BD' } }}
           >
             <AttachFileIcon sx={{ transform: 'rotate(45deg)' }} />
           </IconButton>
@@ -482,9 +482,9 @@ const MessagePanel = ({ user }: Props) => {
           onClick={handleSend}
           disabled={!message.trim() && !pendingFile}
           sx={{
-            backgroundColor: '#7C3AED', color: '#fff',
-            '&:hover': { backgroundColor: '#6D28D9' },
-            '&.Mui-disabled': { backgroundColor: '#E9D5FF', color: '#C4B5FD' },
+            backgroundColor: '#6550BD', color: '#fff',
+            '&:hover': { backgroundColor: '#4E3D9E' },
+            '&.Mui-disabled': { backgroundColor: '#E4E0F5', color: '#C4B5FD' },
             width: 40, height: 40,
           }}
         >

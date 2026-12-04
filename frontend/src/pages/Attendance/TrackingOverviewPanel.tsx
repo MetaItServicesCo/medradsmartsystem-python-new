@@ -99,7 +99,7 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
 
       {isToday && (
         <Box>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>Where people are now</Typography>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>Where people are now</Typography>
           {pins.length ? (
             <TrackingMap pins={pins} />
           ) : (
@@ -131,7 +131,7 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
             {people.map((person) => (
               <TableRow key={person.user_id} hover>
                 <TableCell>
-                  <Typography sx={{ fontWeight: 800, fontSize: '0.875rem' }}>{person.full_name}</Typography>
+                  <Typography sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{person.full_name}</Typography>
                   <Typography sx={{ color: '#6B7280', fontSize: '0.75rem' }}>
                     {[person.desktop_activity && 'Desktop', person.location && 'Location', person.screen_view && 'Screen'].filter(Boolean).join(' · ')}
                   </Typography>
@@ -139,7 +139,7 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
                 <TableCell>
                   {person.on_shift && person.shift_started_at ? (
                     <>
-                      <Chip size="small" label={`On shift since ${timeIn(person.shift_started_at, person.timezone)}`} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 800 }} />
+                      <Chip size="small" label={`On shift since ${timeIn(person.shift_started_at, person.timezone)}`} sx={{ bgcolor: '#DCFCE7', color: '#166534', fontWeight: 600 }} />
                       <MarkPlace mark={person.check_in} prefix="Checked in at " />
                     </>
                   ) : (
@@ -167,19 +167,19 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
                 <TableCell>
                   <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                     {person.warnings.map((warning) => (
-                      <Chip key={warning} size="small" label={WARNING_LABELS[warning]} sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 800 }} />
+                      <Chip key={warning} size="small" label={WARNING_LABELS[warning]} sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 600 }} />
                     ))}
                   </Box>
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                  <Button size="small" startIcon={<TimelineIcon />} onClick={() => setDayFor(person)} sx={{ fontWeight: 800, color: '#5B21B6' }}>
+                  <Button size="small" startIcon={<TimelineIcon />} onClick={() => setDayFor(person)} sx={{ fontWeight: 600, color: '#4E3D9E' }}>
                     Day
                   </Button>
                   {canWatchScreens && person.screen_view && (
                     <Tooltip title={person.screen_live ? '' : 'Their desktop app is not connected for screen view'}>
                       <span>
                         <Button size="small" startIcon={<ScreenShareIcon />} disabled={!person.screen_live}
-                          onClick={() => setWatching(person)} sx={{ fontWeight: 800 }}>
+                          onClick={() => setWatching(person)} sx={{ fontWeight: 600 }}>
                           View screen
                         </Button>
                       </span>

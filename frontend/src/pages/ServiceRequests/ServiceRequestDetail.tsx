@@ -821,7 +821,7 @@ const ServiceRequestDetail = () => {
     if (!items.length) return null
     return (
       <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-        <Typography sx={{ color: '#475569', fontSize: '0.75rem', fontWeight: 900 }}>
+        <Typography sx={{ color: '#475569', fontSize: '0.75rem', fontWeight: 600 }}>
           Test Equipment Used
         </Typography>
         <Box sx={{ display: 'grid', gap: 0.75 }}>
@@ -835,18 +835,18 @@ const ServiceRequestDetail = () => {
                 p: 1,
                 borderRadius: '10px',
                 bgcolor: '#FAF5FF',
-                border: '1px solid #EDE9FE',
+                border: '1px solid #F2F0FA',
               }}
             >
               <Avatar
                 src={resolveUploadUrl(raw?.image_url)}
                 variant="rounded"
-                sx={{ width: 38, height: 38, bgcolor: '#F5F3FF', color: '#7C3AED', borderRadius: '9px' }}
+                sx={{ width: 38, height: 38, bgcolor: '#F7F6FC', color: '#6550BD', borderRadius: '9px' }}
               >
                 <AssessmentIcon fontSize="small" />
               </Avatar>
               <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ color: '#1E1B4B', fontSize: '0.78rem', fontWeight: 900 }}>
+                <Typography sx={{ color: '#1E1B4B', fontSize: '0.78rem', fontWeight: 600 }}>
                   {raw?.tem || raw?.description || 'Test Equipment'}
                 </Typography>
                 <Typography sx={{ color: '#64748B', fontSize: '0.72rem' }}>
@@ -865,7 +865,7 @@ const ServiceRequestDetail = () => {
     if (!items.length) return null
     return (
       <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-        <Typography sx={{ color: '#475569', fontSize: '0.75rem', fontWeight: 900 }}>
+        <Typography sx={{ color: '#475569', fontSize: '0.75rem', fontWeight: 600 }}>
           Parts Used
         </Typography>
         <Box sx={{ display: 'grid', gap: 0.75 }}>
@@ -882,7 +882,7 @@ const ServiceRequestDetail = () => {
                 <BuildIcon fontSize="small" />
               </Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography sx={{ color: '#1E1B4B', fontSize: '0.78rem', fontWeight: 900 }}>
+                <Typography sx={{ color: '#1E1B4B', fontSize: '0.78rem', fontWeight: 600 }}>
                   {raw?.part_number || 'Inventory Part'} - {raw?.description || 'No description'}
                 </Typography>
                 <Typography sx={{ color: '#64748B', fontSize: '0.72rem' }}>
@@ -1035,7 +1035,7 @@ const ServiceRequestDetail = () => {
           variant="contained"
           onClick={handleSaveTime}
           disabled={correctHoursMutation.isPending}
-          sx={{ minWidth: 0, px: 1.5, py: 0.4, fontSize: '0.75rem', bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' } }}
+          sx={{ minWidth: 0, px: 1.5, py: 0.4, fontSize: '0.75rem', bgcolor: '#6550BD', '&:hover': { bgcolor: '#4E3D9E' } }}
         >
           Save
         </Button>
@@ -1116,8 +1116,8 @@ const ServiceRequestDetail = () => {
           startIcon={<ArrowBackIcon />}
           onClick={() => navigate(serviceRequestListPath())}
           sx={{
-            color: '#7C3AED', fontWeight: 600,
-            '&:hover': { backgroundColor: '#F5F3FF' },
+            color: '#6550BD', fontWeight: 600,
+            '&:hover': { backgroundColor: '#F7F6FC' },
           }}
         >
           Back to Service Requests
@@ -1130,7 +1130,7 @@ const ServiceRequestDetail = () => {
               startIcon={<ReplayIcon />}
               disabled={Boolean(reopenBlockedReason)}
               onClick={() => setReopenOpen(true)}
-              sx={{ borderRadius: '12px', fontWeight: 800, textTransform: 'none', borderColor: '#FCD34D', color: '#92400E', '&:hover': { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' } }}
+              sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', borderColor: '#FCD34D', color: '#92400E', '&:hover': { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' } }}
             >
               Reopen Request
             </Button>
@@ -1143,7 +1143,7 @@ const ServiceRequestDetail = () => {
             startIcon={downloadingProgressReport ? <CircularProgress size={16} /> : <PictureAsPdfIcon />}
             disabled={downloadingProgressReport}
             onClick={() => { void downloadProgressReport() }}
-            sx={{ borderRadius: '12px', fontWeight: 800, textTransform: 'none', borderColor: '#C4B5FD', color: '#6D28D9', '&:hover': { borderColor: '#7C3AED', backgroundColor: '#F5F3FF' } }}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none', borderColor: '#C4B5FD', color: '#4E3D9E', '&:hover': { borderColor: '#6550BD', backgroundColor: '#F7F6FC' } }}
           >
             {downloadingProgressReport ? 'Preparing PDF…' : 'Download Progress Report'}
           </Button>
@@ -1168,8 +1168,8 @@ const ServiceRequestDetail = () => {
           mb: 3, overflow: 'hidden', position: 'relative', color: '#fff',
           borderRadius: '24px',
           border: '1px solid rgba(255,255,255,0.14)',
-          background: 'linear-gradient(135deg, #7C3AED 0%, #8A46C2 52%, #9A55B0 100%)',
-          boxShadow: '0 26px 60px -20px rgba(124,58,237,0.55)',
+          background: '#6550BD',
+          boxShadow: '0 26px 60px -20px rgba(16,24,40,0.08)',
           '@keyframes srPulse': {
             '0%': { boxShadow: '0 0 0 0 rgba(255,255,255,0.5)' },
             '70%': { boxShadow: '0 0 0 12px rgba(255,255,255,0)' },
@@ -1177,20 +1177,16 @@ const ServiceRequestDetail = () => {
           },
         }}
       >
-        <Box aria-hidden sx={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'radial-gradient(130% 130% at 0% 0%, rgba(255,255,255,0.24), rgba(255,255,255,0) 46%)' }} />
-        <Box aria-hidden sx={{ position: 'absolute', right: -26, top: -34, opacity: 0.1, transform: 'rotate(-8deg)', pointerEvents: 'none' }}>
-          <BuildIcon sx={{ fontSize: '13rem' }} />
-        </Box>
         <Box sx={{ p: { xs: 2.5, md: 3.5 }, position: 'relative', zIndex: 1 }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, mb: { xs: 3, md: 3.5 } }}>
             <Box sx={{ minWidth: 0 }}>
               <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, mb: 1.25, px: 1.25, py: 0.5, borderRadius: '999px', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.22)', backdropFilter: 'blur(8px)' }}>
                 <BuildIcon sx={{ fontSize: '0.85rem', opacity: 0.9 }} />
-                <Typography sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.95)' }}>
+                <Typography sx={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '0.72rem', fontWeight: 600, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.95)' }}>
                   {sr.request_number}
                 </Typography>
               </Box>
-              <Typography sx={{ fontWeight: 900, letterSpacing: '-0.02em', lineHeight: 1.05, fontSize: { xs: '1.55rem', md: '1.95rem' }, color: '#fff' }}>
+              <Typography sx={{ fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.05, fontSize: { xs: '1.55rem', md: '1.95rem' }, color: '#fff' }}>
                 Service Request
               </Typography>
               {(sr.facility_name || sr.equipment_name || sr.created_at) && (
@@ -1207,15 +1203,15 @@ const ServiceRequestDetail = () => {
             </Box>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
               {isFacilityCustomerView && (
-                <Chip label="Facility Portal" size="small" sx={{ height: 30, fontWeight: 800, fontSize: '0.72rem', color: '#fff', backgroundColor: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.24)', backdropFilter: 'blur(10px)' }} />
+                <Chip label="Facility Portal" size="small" sx={{ height: 30, fontWeight: 600, fontSize: '0.72rem', color: '#fff', backgroundColor: 'rgba(255,255,255,0.16)', border: '1px solid rgba(255,255,255,0.24)', backdropFilter: 'blur(10px)' }} />
               )}
               <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.85, px: 1.4, height: 30, borderRadius: '999px', backgroundColor: 'rgba(255,255,255,0.14)', border: '1px solid rgba(255,255,255,0.24)', backdropFilter: 'blur(10px)' }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: pColor.color, boxShadow: '0 0 0 3px rgba(255,255,255,0.16)' }} />
-                <Typography sx={{ fontSize: '0.72rem', fontWeight: 800, color: '#fff' }}><Box component="span" sx={{ opacity: 0.72, mr: 0.5, fontWeight: 700 }}>Priority</Box>{sr.priority.charAt(0).toUpperCase() + sr.priority.slice(1)}</Typography>
+                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#fff' }}><Box component="span" sx={{ opacity: 0.72, mr: 0.5, fontWeight: 700 }}>Priority</Box>{sr.priority.charAt(0).toUpperCase() + sr.priority.slice(1)}</Typography>
               </Box>
               <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.85, px: 1.4, height: 30, borderRadius: '999px', backgroundColor: 'rgba(255,255,255,0.2)', border: '1px solid rgba(255,255,255,0.3)', backdropFilter: 'blur(10px)' }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: sColor.color, boxShadow: '0 0 0 3px rgba(255,255,255,0.16)' }} />
-                <Typography sx={{ fontSize: '0.72rem', fontWeight: 800, color: '#fff' }}>{STATUS_LABELS[sr.status] || sr.status}</Typography>
+                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#fff' }}>{STATUS_LABELS[sr.status] || sr.status}</Typography>
               </Box>
             </Box>
           </Box>
@@ -1240,9 +1236,9 @@ const ServiceRequestDetail = () => {
                     sx={{
                       zIndex: 1, width: 36, height: 36, borderRadius: '50%',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontWeight: 800, fontSize: '0.82rem',
+                      fontWeight: 600, fontSize: '0.82rem',
                       backgroundColor: isActive ? '#fff' : 'rgba(255,255,255,0.12)',
-                      color: isActive ? '#6D28D9' : 'rgba(255,255,255,0.7)',
+                      color: isActive ? '#4E3D9E' : 'rgba(255,255,255,0.7)',
                       border: isActive ? 'none' : '1.5px solid rgba(255,255,255,0.4)',
                       boxShadow: isActive ? '0 8px 20px -8px rgba(15,23,42,0.5)' : 'none',
                       transition: 'all .3s ease',
@@ -1255,8 +1251,8 @@ const ServiceRequestDetail = () => {
                   <Typography
                     sx={{
                       mt: 1.25, px: 0.5, textAlign: 'center', lineHeight: 1.25,
-                      fontSize: { xs: '0.56rem', sm: '0.66rem' }, fontWeight: 800,
-                      letterSpacing: '0.04em', textTransform: 'uppercase',
+                      fontSize: { xs: '0.56rem', sm: '0.66rem' }, fontWeight: 600,
+                      letterSpacing: 0, textTransform: 'none',
                       color: isCurrent ? '#fff' : isActive ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.62)',
                       textShadow: '0 1px 8px rgba(15,23,42,0.28)',
                     }}
@@ -1296,12 +1292,12 @@ const ServiceRequestDetail = () => {
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Facility */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '12px', backgroundColor: '#F5F3FF' }}>
-                <Avatar sx={{ backgroundColor: '#EDE9FE', color: '#7C3AED', width: 36, height: 36 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, borderRadius: '12px', backgroundColor: '#F7F6FC' }}>
+                <Avatar sx={{ backgroundColor: '#F2F0FA', color: '#6550BD', width: 36, height: 36 }}>
                   <BusinessIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Facility
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1316,7 +1312,7 @@ const ServiceRequestDetail = () => {
                   <PrecisionManufacturingIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Equipment
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1331,7 +1327,7 @@ const ServiceRequestDetail = () => {
                   <LocalOfferIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Asset #
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1346,7 +1342,7 @@ const ServiceRequestDetail = () => {
                   <NumbersIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Serial #
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1361,7 +1357,7 @@ const ServiceRequestDetail = () => {
                   <NotesIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Description
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
@@ -1376,7 +1372,7 @@ const ServiceRequestDetail = () => {
                   <PersonIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Requested By
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1390,7 +1386,7 @@ const ServiceRequestDetail = () => {
                   <AccessTimeIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Preferred Date / Time
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1404,7 +1400,7 @@ const ServiceRequestDetail = () => {
                   <ReceiptLongIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Reference #
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1431,7 +1427,7 @@ const ServiceRequestDetail = () => {
                   <EngineeringIcon sx={{ fontSize: '1.1rem' }} />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                     Assigned Technician
                   </Typography>
                   <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.9rem' }}>
@@ -1457,11 +1453,11 @@ const ServiceRequestDetail = () => {
                     .slice(0, 8)
                   return (
                     <Box key={`${entry.timestamp}-${index}`} sx={{ display: 'flex', gap: 1.5, p: 1.5, borderRadius: '12px', backgroundColor: '#F8FAFC', border: '1px solid #EEF2F7' }}>
-                      <Avatar sx={{ width: 32, height: 32, backgroundColor: '#EDE9FE', color: '#7C3AED' }}>
+                      <Avatar sx={{ width: 32, height: 32, backgroundColor: '#F2F0FA', color: '#6550BD' }}>
                         <HistoryIcon sx={{ fontSize: '1rem' }} />
                       </Avatar>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontWeight: 800, color: '#1E1B4B', fontSize: '0.85rem' }}>
+                        <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '0.85rem' }}>
                           {historyActionLabel(entry.action)}
                         </Typography>
                         <Typography sx={{ color: '#64748B', fontSize: '0.78rem' }}>
@@ -1505,7 +1501,7 @@ const ServiceRequestDetail = () => {
                     opacity: item.value ? 1 : 0.4,
                   }}
                 >
-                  <Box sx={{ color: '#7C3AED', '& svg': { fontSize: '1rem' } }}>
+                  <Box sx={{ color: '#6550BD', '& svg': { fontSize: '1rem' } }}>
                     {item.icon}
                   </Box>
                   <Typography sx={{ fontWeight: 600, fontSize: '0.8rem', color: '#6B7280', minWidth: 80 }}>
@@ -1529,7 +1525,7 @@ const ServiceRequestDetail = () => {
                   {addingWithoutTime ? <BuildIcon /> : <AccessTimeIcon />}
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontWeight: 800, color: '#1E1B4B', fontSize: '1rem' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1rem' }}>
                     {addingWithoutTime ? 'Add to Work Order' : 'Technician Work Session'}
                   </Typography>
                   <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: '0.82rem' }}>
@@ -1547,7 +1543,7 @@ const ServiceRequestDetail = () => {
                       onClick={() => setWorkEntryMode(mode)}
                       aria-pressed={workEntryMode === mode}
                       sx={{
-                        borderRadius: 0, px: 2, textTransform: 'none', fontWeight: 900,
+                        borderRadius: 0, px: 2, textTransform: 'none', fontWeight: 600,
                         bgcolor: workEntryMode === mode ? '#059669' : 'transparent',
                         color: workEntryMode === mode ? '#fff' : '#047857',
                         '&:hover': { bgcolor: workEntryMode === mode ? '#047857' : '#ECFDF5' },
@@ -1562,7 +1558,7 @@ const ServiceRequestDetail = () => {
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5, mb: 2 }}>
                 <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: '#F8FAFC', border: '1px solid #EEF2F7' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Typography sx={{ fontSize: '0.72rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Saved Total Time
                     </Typography>
                     {canCorrectHours && !editingTime && (
@@ -1571,7 +1567,7 @@ const ServiceRequestDetail = () => {
                         aria-label="Correct total hours"
                         title="Correct total hours (with a reason)"
                         onClick={() => startHoursCorrection(timeSpentHours)}
-                        sx={{ p: 0.25, color: '#94A3B8', '&:hover': { color: '#7C3AED' } }}
+                        sx={{ p: 0.25, color: '#94A3B8', '&:hover': { color: '#6550BD' } }}
                       >
                         <EditIcon sx={{ fontSize: '0.85rem' }} />
                       </IconButton>
@@ -1579,7 +1575,7 @@ const ServiceRequestDetail = () => {
                   </Box>
                   {editingTime ? hoursCorrectionEditor : (
                     <>
-                      <Typography sx={{ fontWeight: 950, color: '#1E1B4B', fontSize: '1.25rem' }}>
+                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1.25rem' }}>
                         {timeSpentHours.toFixed(2)} hrs
                       </Typography>
                       <Typography sx={{ color: '#94A3B8', fontSize: '0.72rem', fontWeight: 700 }}>
@@ -1589,10 +1585,10 @@ const ServiceRequestDetail = () => {
                   )}
                 </Box>
                 <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: '#F0FDF4', border: '1px solid #EEF2F7' }}>
-                  <Typography sx={{ fontSize: '0.72rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                     {addingWithoutTime ? 'Addition Without Time' : 'Manual Work Session'}
                   </Typography>
-                  <Typography sx={{ fontWeight: 950, color: '#047857', fontSize: '1.25rem' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#047857', fontSize: '1.25rem' }}>
                     {addingWithoutTime ? 'No hours added' : 'Start / End or Total Hours'}
                   </Typography>
                   <Typography sx={{ color: '#94A3B8', fontSize: '0.72rem', fontWeight: 700 }}>
@@ -1604,49 +1600,49 @@ const ServiceRequestDetail = () => {
               </Box>
 
               <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', mb: 2 }}>
-                <Typography sx={{ fontWeight: 900, color: '#1E1B4B', mb: 1 }}>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1 }}>
                   Billing Calculation
                 </Typography>
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(5, 1fr)' }, gap: 1.25 }} data-billing-calculation>
                   <Box>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Asset Tier
                     </Typography>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                       {sr.tier_name || 'Not assigned'}
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Labor Rate
                     </Typography>
-                    <Typography sx={{ fontWeight: 900, color: '#047857' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#047857' }}>
                       ${tierLaborRate.toFixed(2)} / hr
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Service Fee
                     </Typography>
-                    <Typography sx={{ fontWeight: 950, color: '#1E1B4B' }} data-billing-service-fee>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }} data-billing-service-fee>
                       ${tierServiceCallFee.toFixed(2)}
                     </Typography>
                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, color: '#94A3B8' }}>Charged once</Typography>
                   </Box>
                   <Box>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Labor Cost
                     </Typography>
-                    <Typography sx={{ fontWeight: 950, color: '#1E1B4B' }} data-billing-labor>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }} data-billing-labor>
                       ${calculatedServiceCost.toFixed(2)}
                     </Typography>
                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, color: '#94A3B8' }}>{timeSpentHours.toFixed(2)} hrs x ${tierLaborRate.toFixed(2)}</Typography>
                   </Box>
                   <Box>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                       Mileage
                     </Typography>
-                    <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                       {totalSessionMileage.toFixed(2)} mi
                     </Typography>
                     <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, color: '#94A3B8' }}>x ${tierMileageRate.toFixed(2)} / mi</Typography>
@@ -1654,17 +1650,17 @@ const ServiceRequestDetail = () => {
                 </Box>
                 {paidQuotations.length > 0 && (
                   <Box sx={{ mt: 1.5, pt: 1.5, borderTop: '1px solid #D1FAE5' }}>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 950, color: '#047857', textTransform: 'uppercase', mb: 0.75 }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#047857', textTransform: 'none', mb: 0.75 }}>
                       Paid separately — excluded from final service total
                     </Typography>
                     <Box sx={{ display: 'grid', gap: 0.7 }}>
                       {paidQuotations.map(quotation => (
                         <Box key={quotation.id} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, p: 1, borderRadius: '10px', bgcolor: '#ECFDF5', border: '1px solid #A7F3D0' }}>
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography sx={{ color: '#065F46', fontWeight: 900, fontSize: 13 }}>{quotation.quotation_number}</Typography>
+                            <Typography sx={{ color: '#065F46', fontWeight: 600, fontSize: 13 }}>{quotation.quotation_number}</Typography>
                             <Typography noWrap title={quotation.description} sx={{ color: '#64748B', fontSize: 12 }}>{quotation.description}</Typography>
                           </Box>
-                          <Typography sx={{ color: '#047857', fontWeight: 950, whiteSpace: 'nowrap' }}>
+                          <Typography sx={{ color: '#047857', fontWeight: 600, whiteSpace: 'nowrap' }}>
                             ${quotation.paidAmount.toFixed(2)} Paid
                           </Typography>
                         </Box>
@@ -1776,11 +1772,11 @@ const ServiceRequestDetail = () => {
                     return (
                       <Box component="li" key={option.id} {...optionProps} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Checkbox size="small" checked={selected} sx={{ p: 0.25, mr: 0.25 }} />
-                        <Avatar src={resolveUploadUrl(option.image_url)} variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#F5F3FF', color: '#7C3AED' }}>
+                        <Avatar src={resolveUploadUrl(option.image_url)} variant="rounded" sx={{ width: 34, height: 34, bgcolor: '#F7F6FC', color: '#6550BD' }}>
                           <AssessmentIcon fontSize="small" />
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 800 }}>{option.tem}</Typography>
+                          <Typography sx={{ fontWeight: 600 }}>{option.tem}</Typography>
                           <Typography variant="caption" sx={{ color: '#6B7280' }}>
                             {[option.mrf, option.model, option.serial_number, option.asset].filter(Boolean).join(' / ') || 'No details'}
                           </Typography>
@@ -1846,7 +1842,7 @@ const ServiceRequestDetail = () => {
                           <BuildIcon fontSize="small" />
                         </Avatar>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
-                          <Typography sx={{ fontWeight: 900 }}>{[option.part_number, option.description].filter(Boolean).join(' - ')}</Typography>
+                          <Typography sx={{ fontWeight: 600 }}>{[option.part_number, option.description].filter(Boolean).join(' - ')}</Typography>
                           <Typography variant="caption" sx={{ color: '#6B7280' }}>
                             {[option.make, option.model, option.serial_number].filter(Boolean).join(' / ') || option.part_type} · {option.quantity_on_hand} in stock
                           </Typography>
@@ -1883,9 +1879,9 @@ const ServiceRequestDetail = () => {
                             <BuildIcon fontSize="small" />
                           </Avatar>
                           <Box sx={{ minWidth: 0 }}>
-                            <Typography noWrap sx={{ color: '#1E1B4B', fontWeight: 900 }}>{part.part_number}</Typography>
+                            <Typography noWrap sx={{ color: '#1E1B4B', fontWeight: 600 }}>{part.part_number}</Typography>
                             <Typography noWrap sx={{ color: '#64748B', fontSize: 12 }}>{part.description}</Typography>
-                            <Typography sx={{ color: part.quantity_on_hand <= part.reorder_level ? '#DC2626' : '#059669', fontSize: 11, fontWeight: 900 }}>
+                            <Typography sx={{ color: part.quantity_on_hand <= part.reorder_level ? '#DC2626' : '#059669', fontSize: 11, fontWeight: 600 }}>
                               {part.quantity_on_hand} available
                             </Typography>
                           </Box>
@@ -1958,7 +1954,7 @@ const ServiceRequestDetail = () => {
                     startIcon={additionMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CheckCircleIcon />}
                     onClick={handleAddToWorkOrder}
                     disabled={additionMutation.isPending}
-                    sx={{ alignSelf: 'flex-start', borderRadius: '12px', fontWeight: 900, bgcolor: '#059669', '&:hover': { bgcolor: '#047857' } }}
+                    sx={{ alignSelf: 'flex-start', borderRadius: '12px', fontWeight: 600, bgcolor: '#059669', '&:hover': { bgcolor: '#047857' } }}
                   >
                     Add to Work Order
                   </Button>
@@ -1968,7 +1964,7 @@ const ServiceRequestDetail = () => {
                   startIcon={workSessionMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CheckCircleIcon />}
                   onClick={handleUpdateWorkOrder}
                   disabled={workSessionMutation.isPending}
-                  sx={{ alignSelf: 'flex-start', borderRadius: '12px', fontWeight: 900, bgcolor: '#059669', '&:hover': { bgcolor: '#047857' } }}
+                  sx={{ alignSelf: 'flex-start', borderRadius: '12px', fontWeight: 600, bgcolor: '#059669', '&:hover': { bgcolor: '#047857' } }}
                 >
                   Update Work Order
                 </Button>
@@ -2020,7 +2016,7 @@ const ServiceRequestDetail = () => {
 
               {sr.status !== 'new' && !canLogWork && (
                 <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', mb: 2 }}>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                     Service workflow
                   </Typography>
                   <Typography sx={{ color: '#64748B', fontSize: '0.84rem', fontWeight: 700, mt: 0.5 }}>
@@ -2038,11 +2034,11 @@ const ServiceRequestDetail = () => {
                     endIcon={updateMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : undefined}
                     sx={{
                       flex: 1, minWidth: 150,
-                      background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)',
-                      boxShadow: '0 8px 24px rgba(124,58,237,0.25)',
-                      borderRadius: '12px', fontWeight: 800,
+                      background: '#6550BD',
+                      boxShadow: '0 8px 24px rgba(16,24,40,0.08)',
+                      borderRadius: '12px', fontWeight: 600,
                       '&:hover': {
-                        background: 'linear-gradient(135deg, #6D28D9 0%, #EC4899 100%)',
+                        background: '#4E3D9E',
                       },
                     }}
                   >
@@ -2057,11 +2053,11 @@ const ServiceRequestDetail = () => {
                     startIcon={updateMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CheckCircleIcon />}
                     sx={{
                       flex: 1, minWidth: 180,
-                      background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)',
-                      boxShadow: '0 8px 24px rgba(124,58,237,0.25)',
-                      borderRadius: '12px', fontWeight: 800,
+                      background: '#6550BD',
+                      boxShadow: '0 8px 24px rgba(16,24,40,0.08)',
+                      borderRadius: '12px', fontWeight: 600,
                       '&:hover': {
-                        background: 'linear-gradient(135deg, #6D28D9 0%, #EC4899 100%)',
+                        background: '#4E3D9E',
                       },
                     }}
                   >
@@ -2077,7 +2073,7 @@ const ServiceRequestDetail = () => {
                         setTechnicianId(sr.assigned_technician_id || '')
                         setChangeTechOpen(true)
                       }}
-                      sx={{ borderRadius: '12px', fontWeight: 600, borderColor: '#7C3AED', color: '#7C3AED' }}
+                      sx={{ borderRadius: '12px', fontWeight: 600, borderColor: '#6550BD', color: '#6550BD' }}
                     >
                       Change Technician
                     </Button>
@@ -2109,25 +2105,25 @@ const ServiceRequestDetail = () => {
           )}
 
           {!isTerminal && isFacilityCustomerView && (
-            <Card sx={{ p: 3, border: '1px solid #DDD6FE', background: 'linear-gradient(145deg, #FFFFFF 0%, #FAF8FF 100%)' }}>
+            <Card sx={{ p: 3, border: '1px solid #E4E0F5', background: '#FFFFFF' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-                <Avatar sx={{ bgcolor: '#EDE9FE', color: '#7C3AED' }}>
+                <Avatar sx={{ bgcolor: '#F2F0FA', color: '#6550BD' }}>
                   <HistoryIcon />
                 </Avatar>
                 <Box>
-                  <Typography sx={{ fontWeight: 850, color: '#1E1B4B', fontSize: '1rem' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1rem' }}>
                     Request Progress
                   </Typography>
-                  <Typography sx={{ color: '#64748B', fontWeight: 650, fontSize: '0.82rem' }}>
+                  <Typography sx={{ color: '#64748B', fontWeight: 600, fontSize: '0.82rem' }}>
                     Track the service team without changing operational work-order data.
                   </Typography>
                 </Box>
               </Box>
               <Box sx={{ p: 2, borderRadius: '14px', bgcolor: sColor.bg, border: `1px solid ${sColor.color}22` }}>
-                <Typography sx={{ fontSize: '0.72rem', fontWeight: 900, color: sColor.color, textTransform: 'uppercase' }}>
+                <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: sColor.color, textTransform: 'none' }}>
                   Current Status
                 </Typography>
-                <Typography sx={{ mt: 0.35, fontWeight: 900, color: '#1E1B4B' }}>
+                <Typography sx={{ mt: 0.35, fontWeight: 600, color: '#1E1B4B' }}>
                   {STATUS_LABELS[sr.status] || sr.status.replace(/_/g, ' ')}
                 </Typography>
                 <Typography sx={{ mt: 0.75, color: '#64748B', fontSize: '0.82rem', lineHeight: 1.6 }}>
@@ -2140,7 +2136,7 @@ const ServiceRequestDetail = () => {
                   color="error"
                   startIcon={<CancelIcon />}
                   onClick={() => setCancelOpen(true)}
-                  sx={{ mt: 2, borderRadius: '12px', fontWeight: 750 }}
+                  sx={{ mt: 2, borderRadius: '12px', fontWeight: 600 }}
                 >
                   Cancel Submitted Request
                 </Button>
@@ -2166,7 +2162,7 @@ const ServiceRequestDetail = () => {
                 {sr.time_spent_hours != null && (
                   <Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                      <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                         Time Spent
                       </Typography>
                       {canCorrectHours && !editingTime && !hoursCorrectedInWorkCard && (
@@ -2175,7 +2171,7 @@ const ServiceRequestDetail = () => {
                           aria-label="Correct total hours"
                           title="Correct total hours (with a reason)"
                           onClick={() => startHoursCorrection(Number(sr.time_spent_hours || 0))}
-                          sx={{ p: 0.25, color: '#9CA3AF', '&:hover': { color: '#7C3AED' } }}
+                          sx={{ p: 0.25, color: '#9CA3AF', '&:hover': { color: '#6550BD' } }}
                         >
                           <EditIcon sx={{ fontSize: '0.78rem' }} />
                         </IconButton>
@@ -2190,7 +2186,7 @@ const ServiceRequestDetail = () => {
                 )}
                 {(resolvedInvoice && !sr.invoice_needs_revision ? Boolean(invoiceLabourLine) : Boolean(sr.total_cost)) && (
                   <Box data-total-cost>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 600, color: '#9CA3AF', textTransform: 'none' }}>
                       Total Cost
                     </Typography>
                     <Typography sx={{ fontWeight: 700, color: '#1E1B4B' }}>
@@ -2200,10 +2196,10 @@ const ServiceRequestDetail = () => {
                 )}
                 {paidQuotations.length > 0 && (
                   <Box sx={{ minWidth: 220 }}>
-                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#047857', textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#047857', textTransform: 'none' }}>
                       Paid Quotations · Separate
                     </Typography>
-                    <Typography sx={{ fontWeight: 900, color: '#047857' }}>
+                    <Typography sx={{ fontWeight: 600, color: '#047857' }}>
                       ${paidQuotations.reduce((sum, quotation) => sum + quotation.paidAmount, 0).toFixed(2)}
                     </Typography>
                     <Typography sx={{ color: '#64748B', fontSize: 11 }}>
@@ -2219,15 +2215,15 @@ const ServiceRequestDetail = () => {
           {sr.status === 'completed' && canManageServiceBilling && (
             <Card sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2.5 }}>
-                <Typography sx={{ fontWeight: 800, color: '#1E1B4B', fontSize: '1rem' }}>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1rem' }}>
                   Billing & Reports Actions
                 </Typography>
                 {resolvedInvoice && !sr.invoice_deleted && (
                   <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.85, pl: 1.25, pr: 1.4, py: 0.5, borderRadius: '999px', border: '1px solid #E2E8F0', backgroundColor: '#F8FAFC' }}>
                     <ReceiptLongIcon sx={{ fontSize: '0.95rem', color: '#64748B' }} />
-                    <Typography sx={{ fontSize: '0.72rem', fontWeight: 800, color: '#475569', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{resolvedInvoice.invoice_number}</Typography>
+                    <Typography sx={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{resolvedInvoice.invoice_number}</Typography>
                     <Box sx={{ width: 6, height: 6, borderRadius: '50%', ml: 0.25, backgroundColor: sr.billing_status === 'approved' ? '#059669' : sr.billing_status === 'not_approved' ? '#DC2626' : '#F59E0B' }} />
-                    <Typography sx={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    <Typography sx={{ fontSize: '0.66rem', fontWeight: 600, color: '#64748B', textTransform: 'none', letterSpacing: 0 }}>
                       {sr.billing_status === 'approved' ? 'Approved' : sr.billing_status === 'not_approved' ? 'Not approved' : 'Pending'}
                     </Typography>
                   </Box>
@@ -2240,14 +2236,14 @@ const ServiceRequestDetail = () => {
                   fullWidth variant="contained" startIcon={<ReceiptLongIcon />} onClick={openInvoiceDialog}
                   data-update-invoice
                   disabled={invoiceMutation.isPending}
-                  sx={{ borderRadius: '14px', fontWeight: 800, textTransform: 'none', py: 1.25, background: 'linear-gradient(135deg, #D97706 0%, #F59E0B 100%)' }}
+                  sx={{ borderRadius: '14px', fontWeight: 600, textTransform: 'none', py: 1.25, background: '#D97706' }}
                 >
                   Update Invoice ({resolvedInvoice.invoice_number})
                 </Button>
               ) : resolvedInvoice && !sr.invoice_deleted ? (
                 <Button
                   fullWidth variant="contained" startIcon={<EditIcon />} onClick={openEditInvoice}
-                  sx={{ borderRadius: '14px', fontWeight: 800, textTransform: 'none', py: 1.25, boxShadow: '0 12px 26px -14px rgba(124,58,237,0.65)', background: 'linear-gradient(135deg, #7C3AED 0%, #9A55B0 100%)', '&:hover': { background: 'linear-gradient(135deg, #6D28D9 0%, #8A46C2 100%)', boxShadow: '0 14px 30px -14px rgba(124,58,237,0.75)' } }}
+                  sx={{ borderRadius: '14px', fontWeight: 600, textTransform: 'none', py: 1.25, boxShadow: '0 12px 26px -14px rgba(16,24,40,0.08)', background: '#6550BD', '&:hover': { background: '#4E3D9E', boxShadow: '0 14px 30px -14px rgba(16,24,40,0.08)' } }}
                 >
                   Edit Invoice ({resolvedInvoice.invoice_number})
                 </Button>
@@ -2255,14 +2251,14 @@ const ServiceRequestDetail = () => {
                 <Button
                   fullWidth variant="contained" startIcon={<ReceiptLongIcon />} onClick={openInvoiceDialog}
                   disabled={invoiceMutation.isPending}
-                  sx={{ borderRadius: '14px', fontWeight: 800, textTransform: 'none', py: 1.25, boxShadow: '0 12px 26px -14px rgba(124,58,237,0.65)', background: 'linear-gradient(135deg, #7C3AED 0%, #9A55B0 100%)', '&:hover': { background: 'linear-gradient(135deg, #6D28D9 0%, #8A46C2 100%)' } }}
+                  sx={{ borderRadius: '14px', fontWeight: 600, textTransform: 'none', py: 1.25, boxShadow: '0 12px 26px -14px rgba(16,24,40,0.08)', background: '#6550BD', '&:hover': { background: '#4E3D9E' } }}
                 >
                   Generate Invoice
                 </Button>
               )}
 
               {/* Billing approval — decision pair */}
-              <Typography sx={{ mt: 2.5, mb: 1, fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#94A3B8' }}>Billing approval</Typography>
+              <Typography sx={{ mt: 2.5, mb: 1, fontSize: '0.7rem', fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: '#94A3B8' }}>Billing approval</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
                 <Button
                   fullWidth variant={sr.billing_status === 'approved' ? 'contained' : 'outlined'}
@@ -2270,7 +2266,7 @@ const ServiceRequestDetail = () => {
                   onClick={() => handleUpdateFlag({ billing_status: 'approved' })}
                   disabled={updateMutation.isPending || sr.billing_status === 'approved' || !resolvedInvoice}
                   sx={sr.billing_status === 'approved'
-                    ? { borderRadius: '14px', fontWeight: 800, textTransform: 'none', py: 1.1, boxShadow: 'none', backgroundColor: '#059669', color: '#fff', '&.Mui-disabled': { backgroundColor: '#059669', color: '#fff', opacity: 0.92 } }
+                    ? { borderRadius: '14px', fontWeight: 600, textTransform: 'none', py: 1.1, boxShadow: 'none', backgroundColor: '#059669', color: '#fff', '&.Mui-disabled': { backgroundColor: '#059669', color: '#fff', opacity: 0.92 } }
                     : { borderRadius: '14px', fontWeight: 700, textTransform: 'none', py: 1.1, color: '#047857', borderColor: '#A7F3D0', backgroundColor: '#F0FDF4', '&:hover': { borderColor: '#059669', backgroundColor: '#DCFCE7' } }}
                 >
                   {sr.billing_status === 'approved'
@@ -2285,7 +2281,7 @@ const ServiceRequestDetail = () => {
                   onClick={() => handleUpdateFlag({ billing_status: 'not_approved' })}
                   disabled={updateMutation.isPending || sr.billing_status === 'not_approved'}
                   sx={sr.billing_status === 'not_approved'
-                    ? { borderRadius: '14px', fontWeight: 800, textTransform: 'none', py: 1.1, boxShadow: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', '&.Mui-disabled': { backgroundColor: '#FEE2E2', color: '#B91C1C', opacity: 0.95 } }
+                    ? { borderRadius: '14px', fontWeight: 600, textTransform: 'none', py: 1.1, boxShadow: 'none', backgroundColor: '#FEE2E2', color: '#B91C1C', '&.Mui-disabled': { backgroundColor: '#FEE2E2', color: '#B91C1C', opacity: 0.95 } }
                     : { borderRadius: '14px', fontWeight: 700, textTransform: 'none', py: 1.1, color: '#64748B', borderColor: '#E2E8F0', backgroundColor: '#fff', '&:hover': { borderColor: '#FCA5A5', backgroundColor: '#FEF2F2', color: '#DC2626' } }}
                 >
                   {sr.billing_status === 'not_approved' ? 'Not Approved' : 'Not Approved for Billing'}
@@ -2293,7 +2289,7 @@ const ServiceRequestDetail = () => {
               </Box>
 
               {/* Reports & payment */}
-              <Typography sx={{ mt: 2.5, mb: 1, fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#94A3B8' }}>Reports & payment</Typography>
+              <Typography sx={{ mt: 2.5, mb: 1, fontSize: '0.7rem', fontWeight: 600, letterSpacing: 0, textTransform: 'none', color: '#94A3B8' }}>Reports & payment</Typography>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
                 <Button
                   fullWidth variant="outlined" startIcon={<AssessmentIcon />}
@@ -2317,7 +2313,7 @@ const ServiceRequestDetail = () => {
               {/* Danger zone */}
               <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid #F1F5F9', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: '0.82rem', fontWeight: 800, color: '#334155' }}>Delete this invoice</Typography>
+                  <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>Delete this invoice</Typography>
                   <Typography sx={{ fontSize: '0.72rem', color: '#94A3B8' }}>Removes the invoice from billing — this can't be undone.</Typography>
                 </Box>
                 <Button
@@ -2333,8 +2329,8 @@ const ServiceRequestDetail = () => {
           )}
 
           {sr.status === 'completed' && isFacilityCustomerView && (
-            <Card sx={{ p: 3, border: '1px solid #D1FAE5', background: 'linear-gradient(145deg, #FFFFFF 0%, #F7FFFB 100%)' }}>
-              <Typography sx={{ fontWeight: 800, color: '#1E1B4B', mb: 0.75, fontSize: '1rem' }}>
+            <Card sx={{ p: 3, border: '1px solid #D1FAE5', background: '#FFFFFF' }}>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.75, fontSize: '1rem' }}>
                 Service Documents
               </Typography>
               <Typography sx={{ color: '#64748B', fontSize: '0.84rem', lineHeight: 1.6, mb: 2 }}>
@@ -2356,13 +2352,13 @@ const ServiceRequestDetail = () => {
                     variant="contained"
                     startIcon={<ReceiptLongIcon />}
                     onClick={() => navigate(`/billing?search=${encodeURIComponent(resolvedInvoice.invoice_number)}`)}
-                    sx={{ borderRadius: '12px', fontWeight: 800, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+                    sx={{ borderRadius: '12px', fontWeight: 600, background: '#6550BD' }}
                   >
                     View Invoice in Billing
                   </Button>
                 )}
                 {!resolvedInvoice && (
-                  <Chip label="Invoice preparation pending" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 750 }} />
+                  <Chip label="Invoice preparation pending" sx={{ bgcolor: '#F1F5F9', color: '#475569', fontWeight: 600 }} />
                 )}
               </Box>
             </Card>
@@ -2401,10 +2397,10 @@ const ServiceRequestDetail = () => {
                   </Select>
                 </FormControl>
                 <Box sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#F8FAFC', border: '1px solid #EEF2F7' }}>
-                  <Typography sx={{ fontSize: '0.75rem', fontWeight: 900, color: '#64748B', textTransform: 'uppercase' }}>
+                  <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748B', textTransform: 'none' }}>
                     Calculated Service Time
                   </Typography>
-                  <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                     {Number(sr?.time_spent_hours || 0).toFixed(2)} hrs
                   </Typography>
                 </Box>
@@ -2413,9 +2409,9 @@ const ServiceRequestDetail = () => {
                   onClick={handleChangeTechnician}
                   disabled={updateMutation.isPending}
                   sx={{
-                    borderColor: '#7C3AED', color: '#7C3AED',
+                    borderColor: '#6550BD', color: '#6550BD',
                     borderRadius: '12px', fontWeight: 700,
-                    '&:hover': { backgroundColor: '#F5F3FF' },
+                    '&:hover': { backgroundColor: '#F7F6FC' },
                   }}
                 >
                   {updateMutation.isPending ? <CircularProgress size={20} /> : 'Save Technician'}
@@ -2444,7 +2440,7 @@ const ServiceRequestDetail = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
       >
-        <DialogTitle sx={{ fontWeight: 800, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Change Technician
         </DialogTitle>
         <DialogContent>
@@ -2473,9 +2469,9 @@ const ServiceRequestDetail = () => {
             variant="contained"
             disabled={updateMutation.isPending}
             sx={{
-              background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)',
+              background: '#6550BD',
               borderRadius: '12px',
-              fontWeight: 800,
+              fontWeight: 600,
             }}
           >
             {updateMutation.isPending ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : 'Save Technician'}
@@ -2490,7 +2486,7 @@ const ServiceRequestDetail = () => {
         fullWidth
         PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}
       >
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           {revisingInvoice ? `Update Invoice ${resolvedInvoice?.invoice_number}` : 'Generate Service Invoice'}
           <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: 13, mt: 0.5 }}>
             Choose whether service quotations should be included in this invoice or billed separately.
@@ -2521,12 +2517,12 @@ const ServiceRequestDetail = () => {
             <Box sx={{ display: 'grid', gap: 1.5 }}>
               {timeSpentHours > 0 && (
               <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <Typography sx={{ fontWeight: 950, color: '#1E1B4B', mb: 0.75 }}>Service Labor</Typography>
+                <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 0.75 }}>Service Labor</Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
                   <Typography sx={{ color: '#64748B', fontWeight: 700 }}>
                     {timeSpentHours.toFixed(2)} hrs x ${tierLaborRate.toFixed(2)} / hr
                   </Typography>
-                  <Typography sx={{ fontWeight: 950, color: '#047857' }}>
+                  <Typography sx={{ fontWeight: 600, color: '#047857' }}>
                     ${calculatedServiceCost.toFixed(2)}
                   </Typography>
                 </Box>
@@ -2536,7 +2532,7 @@ const ServiceRequestDetail = () => {
               {invoiceWorkEntries.length > 0 && (
                 <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'grid', gap: 1.5 }}>
                   <Box>
-                    <Typography sx={{ fontWeight: 950, color: '#1E1B4B' }}>Work shown on the invoice</Typography>
+                    <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Work shown on the invoice</Typography>
                     <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: 12 }}>
                       The customer reads this. Correct it here if needed; the work order itself stays as recorded.
                     </Typography>
@@ -2556,7 +2552,7 @@ const ServiceRequestDetail = () => {
                     <Box key={entry.key} sx={{ display: 'grid', gap: 1, ...(entry.hidden ? { p: 1, borderRadius: '10px', bgcolor: '#F1F5F9' } : {}) }} data-invoice-work-row={entry.key}>
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                       <Box>
-                        <Typography sx={{ color: entry.hidden ? '#94A3B8' : '#475569', fontWeight: 800, fontSize: 12, textDecoration: entry.hidden ? 'line-through' : 'none' }}>
+                        <Typography sx={{ color: entry.hidden ? '#94A3B8' : '#475569', fontWeight: 600, fontSize: 12, textDecoration: entry.hidden ? 'line-through' : 'none' }}>
                           {[
                             entry.date,
                             entry.check_in || entry.check_out ? `${invoiceClock(entry.check_in) || '—'} – ${invoiceClock(entry.check_out) || '—'}` : '',
@@ -2578,7 +2574,7 @@ const ServiceRequestDetail = () => {
                         size="small"
                         startIcon={entry.hidden ? undefined : <DeleteOutlineIcon fontSize="small" />}
                         onClick={() => setInvoiceWorkEntries(rows => rows.map((row, at) => (at === index ? { ...row, hidden: !row.hidden } : row)))}
-                        sx={{ fontWeight: 800, textTransform: 'none', flexShrink: 0, color: entry.hidden ? '#7C3AED' : '#B91C1C' }}
+                        sx={{ fontWeight: 600, textTransform: 'none', flexShrink: 0, color: entry.hidden ? '#6550BD' : '#B91C1C' }}
                         data-invoice-work-toggle={entry.key}
                       >
                         {entry.hidden ? 'Undo' : 'Remove'}
@@ -2647,7 +2643,7 @@ const ServiceRequestDetail = () => {
               </Box>
               {invoiceTravelMode === 'mileage' && (
                 <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: '#EFF6FF', border: '1px solid #BFDBFE' }}>
-                  <Typography sx={{ color: '#1E40AF', fontWeight: 900 }}>
+                  <Typography sx={{ color: '#1E40AF', fontWeight: 600 }}>
                     Mileage travel: {totalSessionMileage.toFixed(2)} mi x ${tierMileageRate.toFixed(2)} / mi = ${calculatedMileageTravelCharge.toFixed(2)}
                   </Typography>
                   <Typography sx={{ color: '#64748B', fontSize: 12, fontWeight: 700, mt: 0.5 }}>
@@ -2656,7 +2652,7 @@ const ServiceRequestDetail = () => {
                 </Box>
               )}
 
-              <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F5F3FF', border: '1px solid #DDD6FE' }}>
+              <Box sx={{ p: 2, borderRadius: '16px', bgcolor: '#F7F6FC', border: '1px solid #E4E0F5' }}>
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -2671,7 +2667,7 @@ const ServiceRequestDetail = () => {
                   }
                   label={
                     <Box>
-                      <Typography sx={{ fontWeight: 950, color: '#1E1B4B' }}>Include service quotations in this invoice</Typography>
+                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Include service quotations in this invoice</Typography>
                       <Typography sx={{ color: '#64748B', fontWeight: 700, fontSize: 12 }}>
                         Leave off to bill quotations separately in Billing.
                       </Typography>
@@ -2683,7 +2679,7 @@ const ServiceRequestDetail = () => {
                     {billableQuotations.length === 0 ? (
                       <Typography sx={{ color: '#94A3B8', fontWeight: 700 }}>No open quotations available to include.</Typography>
                     ) : billableQuotations.map(q => (
-                      <Box key={q.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, p: 1.25, borderRadius: '12px', bgcolor: '#fff', border: '1px solid #EDE9FE' }}>
+                      <Box key={q.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, p: 1.25, borderRadius: '12px', bgcolor: '#fff', border: '1px solid #F2F0FA' }}>
                         <FormControlLabel
                           control={
                             <Checkbox
@@ -2697,13 +2693,13 @@ const ServiceRequestDetail = () => {
                           }
                           label={
                             <Box>
-                              <Typography sx={{ fontWeight: 900, color: '#1E1B4B' }}>{q.quotation_number}</Typography>
+                              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{q.quotation_number}</Typography>
                               <Typography sx={{ color: '#64748B', fontSize: 12 }}>{q.description || 'Service quotation'}</Typography>
                             </Box>
                           }
                         />
                         <Box sx={{ textAlign: 'right' }}>
-                          <Typography sx={{ fontWeight: 950, color: '#047857' }}>${quotationInvoiceAmount(q).toFixed(2)}</Typography>
+                          <Typography sx={{ fontWeight: 600, color: '#047857' }}>${quotationInvoiceAmount(q).toFixed(2)}</Typography>
                           {Number(q.tax_amount || 0) > 0 && (
                             <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: '#64748B' }}>incl. ${Number(q.tax_amount).toFixed(2)} tax</Typography>
                           )}
@@ -2725,7 +2721,7 @@ const ServiceRequestDetail = () => {
             </Box>
 
             <Box sx={{ p: 2, borderRadius: '18px', bgcolor: '#fff', border: '1px solid #E5E7EB', boxShadow: '0 14px 35px rgba(15,23,42,0.08)', height: 'fit-content' }}>
-              <Typography sx={{ fontWeight: 950, color: '#1E1B4B', mb: 1.5 }}>Invoice Summary</Typography>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B', mb: 1.5 }}>Invoice Summary</Typography>
               <TextField
                 label="Due Date"
                 type="date"
@@ -2753,7 +2749,7 @@ const ServiceRequestDetail = () => {
                     {invoiceTaxOverride !== null && (
                       <Box component="span" role="button" tabIndex={0} onClick={() => setInvoiceTaxOverride(null)}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setInvoiceTaxOverride(null) }}
-                        sx={{ color: '#7C3AED', fontWeight: 800, cursor: 'pointer' }}>
+                        sx={{ color: '#6550BD', fontWeight: 600, cursor: 'pointer' }}>
                         No tax
                       </Box>
                     )}
@@ -2781,15 +2777,15 @@ const ServiceRequestDetail = () => {
                 (label !== 'Service Fee' && label !== 'Labor Fees') || value > 0
               )).map(([label, value]) => (
                 <Box key={String(label)} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.75, borderBottom: '1px solid #F1F5F9' }}>
-                  <Typography sx={{ color: '#64748B', fontWeight: 800 }}>{label}</Typography>
-                  <Typography sx={{ color: Number(value) < 0 ? '#DC2626' : '#1E1B4B', fontWeight: 900 }}>
+                  <Typography sx={{ color: '#64748B', fontWeight: 600 }}>{label}</Typography>
+                  <Typography sx={{ color: Number(value) < 0 ? '#DC2626' : '#1E1B4B', fontWeight: 600 }}>
                     ${Number(value).toFixed(2)}
                   </Typography>
                 </Box>
               ))}
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1.5, p: 1.5, borderRadius: '14px', bgcolor: '#F0FDF4' }}>
-                <Typography sx={{ color: '#047857', fontWeight: 950 }}>Total</Typography>
-                <Typography sx={{ color: '#047857', fontWeight: 950, fontSize: 20 }}>${invoicePreviewTotal.toFixed(2)}</Typography>
+                <Typography sx={{ color: '#047857', fontWeight: 600 }}>Total</Typography>
+                <Typography sx={{ color: '#047857', fontWeight: 600, fontSize: 20 }}>${invoicePreviewTotal.toFixed(2)}</Typography>
               </Box>
             </Box>
           </Box>
@@ -2803,7 +2799,7 @@ const ServiceRequestDetail = () => {
             variant="contained"
             disabled={invoiceMutation.isPending}
             startIcon={invoiceMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <ReceiptLongIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, background: 'linear-gradient(135deg, #7C3AED 0%, #EC4899 100%)' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, background: '#6550BD' }}
           >
             {revisingInvoice ? 'Update Invoice' : 'Generate Invoice'}
           </Button>
@@ -2813,7 +2809,7 @@ const ServiceRequestDetail = () => {
       {/* Reopen a completed request: Admins and Super Admins, with the reason */}
       <Dialog open={reopenOpen} onClose={() => !reopenMutation.isPending && setReopenOpen(false)} maxWidth="sm" fullWidth
         PaperProps={{ sx: { borderRadius: '20px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>Reopen {sr.request_number}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Reopen {sr.request_number}</DialogTitle>
         <DialogContent dividers>
           <Typography sx={{ color: '#475569', fontSize: 14, mb: 1.5, lineHeight: 1.6 }}>
             The request goes back to In Progress so its work can be changed, then closed again.
@@ -2840,7 +2836,7 @@ const ServiceRequestDetail = () => {
             onClick={() => reopenMutation.mutate()}
             disabled={reopenMutation.isPending || reopenReason.trim().length < 3}
             startIcon={reopenMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <ReplayIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, background: 'linear-gradient(135deg, #D97706 0%, #F59E0B 100%)' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, background: '#D97706' }}
           >
             Reopen Request
           </Button>
@@ -2849,7 +2845,7 @@ const ServiceRequestDetail = () => {
 
       {/* Edit Invoice Dialog */}
       <Dialog open={editInvoiceOpen} onClose={() => setEditInvoiceOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
-        <DialogTitle sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <EditIcon sx={{ color: '#059669' }} />
             Edit Invoice
@@ -2906,7 +2902,7 @@ const ServiceRequestDetail = () => {
             variant="contained"
             disabled={editInvoiceMutation.isPending}
             startIcon={editInvoiceMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <EditIcon />}
-            sx={{ borderRadius: '12px', fontWeight: 900, background: 'linear-gradient(135deg, #059669 0%, #0891B2 100%)' }}
+            sx={{ borderRadius: '12px', fontWeight: 600, background: '#059669' }}
           >
             Save Changes
           </Button>

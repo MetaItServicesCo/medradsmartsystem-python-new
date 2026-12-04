@@ -175,9 +175,9 @@ const Profile = () => {
                     width: 132,
                     height: 132,
                     fontSize: '2.2rem',
-                    fontWeight: 900,
-                    background: 'linear-gradient(135deg, #7C3AED 0%, #F472B6 100%)',
-                    boxShadow: '0 16px 32px rgba(124,58,237,0.22)',
+                    fontWeight: 600,
+                    background: '#6550BD',
+                    boxShadow: '0 16px 32px rgba(16,24,40,0.08)',
                   }}
                 >
                   {initials}
@@ -195,7 +195,7 @@ const Profile = () => {
                     height: 44,
                     borderRadius: '50%',
                     p: 0,
-                    background: 'linear-gradient(135deg, #7C3AED, #EC4899)',
+                    background: '#6550BD',
                   }}
                 >
                   {uploadMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <PhotoCameraIcon />}
@@ -210,7 +210,7 @@ const Profile = () => {
               </Box>
 
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant="h6" sx={{ fontWeight: 900, color: '#1E1B4B' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: '#1E1B4B' }}>
                   {profile?.full_name}
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#6B7280' }}>
@@ -224,13 +224,13 @@ const Profile = () => {
                 <Typography variant="body2" sx={{ color: '#6B7280' }}>
                   Role
                 </Typography>
-                <Typography sx={{ fontWeight: 800, color: '#374151', textTransform: 'capitalize' }}>
+                <Typography sx={{ fontWeight: 600, color: '#374151', textTransform: 'capitalize' }}>
                   {profile?.role?.replace(/_/g, ' ')}
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#6B7280', pt: 1 }}>
                   Account type
                 </Typography>
-                <Typography sx={{ fontWeight: 800, color: '#374151', textTransform: 'capitalize' }}>
+                <Typography sx={{ fontWeight: 600, color: '#374151', textTransform: 'capitalize' }}>
                   {profile?.user_type}
                 </Typography>
               </Stack>
@@ -241,11 +241,11 @@ const Profile = () => {
         <Grid item xs={12} md={8}>
           <Card sx={{ p: { xs: 2, sm: 3 }, borderRadius: '16px', border: '1px solid #E5E7EB' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
-              <Box sx={{ width: 42, height: 42, borderRadius: '12px', backgroundColor: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7C3AED' }}>
+              <Box sx={{ width: 42, height: 42, borderRadius: '12px', backgroundColor: '#F7F6FC', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6550BD' }}>
                 <PersonOutlineIcon />
               </Box>
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 900, color: '#111827' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: '#111827' }}>
                   Profile Settings
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#6B7280' }}>
@@ -296,7 +296,7 @@ const Profile = () => {
                   variant="contained"
                   startIcon={updateMutation.isPending ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <SaveIcon />}
                   disabled={updateMutation.isPending}
-                  sx={{ px: 3, py: 1.2, borderRadius: '12px', background: 'linear-gradient(135deg, #7C3AED, #EC4899)', fontWeight: 900 }}
+                  sx={{ px: 3, py: 1.2, borderRadius: '12px', background: '#6550BD', fontWeight: 600 }}
                 >
                   Save Profile
                 </Button>

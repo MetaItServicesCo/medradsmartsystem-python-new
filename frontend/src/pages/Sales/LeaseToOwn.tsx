@@ -7,6 +7,8 @@
  * charged. Customers never use this page; they act through the link they are
  * emailed.
  */
+import { PageHeader } from '@/components/ui'
+import LeaseHeaderIcon from '@mui/icons-material/HandshakeOutlined'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -187,7 +189,7 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
       <DialogContent dividers>
         <Grid container spacing={3}>
           <Grid item xs={12} md={7}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Product</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Product</Typography>
             <Grid container spacing={2}>
               <Grid item xs={12}>
                 <SearchableSelect
@@ -221,7 +223,7 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
               </Grid>
             </Grid>
 
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 2, mb: 1 }}>Terms</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 2, mb: 1 }}>Terms</Typography>
             <Grid container spacing={2}>
               <Grid item xs={6} sm={4}>
                 <TextField label="Markup %" type="number" size="small" fullWidth value={form.markup_percent}
@@ -252,7 +254,7 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
               </Grid>
             </Grid>
 
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 2, mb: 1 }}>If payments are missed</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 2, mb: 1 }}>If payments are missed</Typography>
             <Grid container spacing={2}>
               <Grid item xs={6} sm={3}>
                 <TextField label="Grace days" type="number" size="small" fullWidth value={form.grace_days}
@@ -274,7 +276,7 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
               </Grid>
             </Grid>
 
-            <Typography variant="subtitle2" sx={{ fontWeight: 800, mt: 2, mb: 1 }}>Customer</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 2, mb: 1 }}>Customer</Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
                 <TextField label="Customer name" size="small" fullWidth required value={form.customer_name}
@@ -301,7 +303,7 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
 
           <Grid item xs={12} md={5}>
             <Paper variant="outlined" sx={{ p: 2, position: { md: 'sticky' }, top: 0 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>What the customer will see</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>What the customer will see</Typography>
               <Typography variant="caption" color="text.secondary">Priced by the server, exactly as it will be billed.</Typography>
               {previewError && <Alert severity="error" sx={{ mt: 1.5 }}>{previewError}</Alert>}
               {!preview && !previewError && (
@@ -323,8 +325,8 @@ function LeaseFormDialog({ open, editing, onClose, onSaved }: {
                   ))}
                   <Divider sx={{ my: 1 }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography sx={{ fontWeight: 800 }}>{preview.installments.length} payments of</Typography>
-                    <Typography sx={{ fontWeight: 800 }}>{usd(preview.regular_installment)}</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>{preview.installments.length} payments of</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>{usd(preview.regular_installment)}</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>Total of payments</Typography>
@@ -475,7 +477,7 @@ function LeaseDetailDialog({ leaseId, onClose, onEdit }: {
 
             {lease.buyout_quote && !lease.buyout_invoice && (
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Early buyout today</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Early buyout today</Typography>
                 <Typography variant="body2">
                   {usd(lease.buyout_quote.total)} — remaining cash price {usd(lease.buyout_quote.remaining_principal)}
                   {' '}plus tax {usd(lease.buyout_quote.tax)}
@@ -515,7 +517,7 @@ function LeaseDetailDialog({ leaseId, onClose, onEdit }: {
 
             {(lease.history?.length ?? 0) > 0 && (
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>History</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>History</Typography>
                 <Box sx={{ maxHeight: 220, overflow: 'auto' }}>
                   {lease.history!.map((h, idx) => (
                     <Typography key={idx} variant="body2" sx={{ py: 0.25 }}>
@@ -527,7 +529,7 @@ function LeaseDetailDialog({ leaseId, onClose, onEdit }: {
             )}
             {(lease.authorizations?.length ?? 0) > 0 && (
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Consent evidence</Typography>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Consent evidence</Typography>
                 {lease.authorizations!.map((a, idx) => (
                   <Box key={idx} sx={{ mb: 1 }}>
                     <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -629,18 +631,19 @@ export default function LeaseToOwn() {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h5" fontWeight={800}>Lease to Own</Typography>
-          <Typography variant="body2" color="text.secondary">
-            Customers pay in installments and own the product when the last one clears.
-          </Typography>
-        </Box>
-        <Button onClick={() => navigate('/sales/quotations')}>Back to Sales</Button>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setEditing(null); setFormOpen(true) }}>
-          New agreement
-        </Button>
-      </Box>
+      <PageHeader
+        title="Lease to Own"
+        subtitle="Customers pay in installments and own the product when the last one clears"
+        icon={<LeaseHeaderIcon />}
+        actions={(
+          <>
+            <Button onClick={() => navigate('/sales/quotations')} sx={{ minHeight: 44 }}>Back to Sales</Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setEditing(null); setFormOpen(true) }} sx={{ minHeight: 44, px: 2.5 }}>
+              New agreement
+            </Button>
+          </>
+        )}
+      />
 
       <Paper variant="outlined">
         <Tabs value={status} onChange={(_, v) => { setStatus(v); setPage(0) }} variant="scrollable"

@@ -159,11 +159,11 @@ const CreateServiceRequestModal = ({ open, onClose, initialFacilityId, initialEq
       PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}
     >
       <Box sx={{ px: 3, py: 2.25, display: 'flex', alignItems: 'center', gap: 1.5, borderBottom: '1px solid #E5E7EB', backgroundColor: '#fff' }}>
-        <Box sx={{ width: 42, height: 42, borderRadius: '12px', backgroundColor: '#EDE9FE', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ width: 42, height: 42, borderRadius: '12px', backgroundColor: '#F2F0FA', color: '#6550BD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <BuildIcon />
         </Box>
         <Box sx={{ flex: 1 }}>
-          <Typography sx={{ fontWeight: 900, color: '#1E1B4B', fontSize: '1.05rem' }}>
+          <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1.05rem' }}>
             Create Service Request
           </Typography>
           <Typography sx={{ color: '#64748B', fontSize: '0.82rem' }}>
@@ -297,7 +297,7 @@ const CreateServiceRequestModal = ({ open, onClose, initialFacilityId, initialEq
           onClick={handleSubmit}
           variant="contained"
           disabled={!isValid || uploadingImage || createMutation.isPending}
-          sx={{ background: 'linear-gradient(135deg, #4F46E5 0%, #EC4899 100%)', borderRadius: '12px', px: 4, fontWeight: 900 }}
+          sx={{ background: '#6550BD', borderRadius: '12px', px: 4, fontWeight: 600 }}
         >
           {uploadingImage || createMutation.isPending ? <CircularProgress size={22} sx={{ color: '#fff' }} /> : 'Create Service Request'}
         </Button>

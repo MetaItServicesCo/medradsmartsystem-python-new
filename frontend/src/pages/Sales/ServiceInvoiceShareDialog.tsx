@@ -139,7 +139,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
 
   return (
     <Dialog open={Boolean(target)} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontWeight: 900 }}>
+      <DialogTitle sx={{ fontWeight: 600 }}>
         {isEmail ? 'Send Invoice via Email' : 'Copy Link'} · {target?.invoiceNumber}
       </DialogTitle>
       <DialogContent dividers>
@@ -203,13 +203,13 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose}>{link ? 'Close' : 'Cancel'}</Button>
-        {!isEmail && link && <Button variant="contained" onClick={() => void copy(link)} sx={{ fontWeight: 900 }}>Copy Link</Button>}
+        {!isEmail && link && <Button variant="contained" onClick={() => void copy(link)} sx={{ fontWeight: 600 }}>Copy Link</Button>}
         {isEmail && options.data && !blocked && (
           <Button
             variant="contained"
             disabled={sendEmail.isPending || (hasUsers ? !chosen : !emailValid)}
             onClick={() => sendEmail.mutate()}
-            sx={{ fontWeight: 900 }}
+            sx={{ fontWeight: 600 }}
           >
             {hasUsers ? 'Confirm and Send' : 'Send Invoice'}
           </Button>

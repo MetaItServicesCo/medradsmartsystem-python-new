@@ -151,7 +151,7 @@ const CallPanel = ({ targetUser, callType, isHost, incomingOffer, incomingFromUs
       PaperProps={{
         sx: {
           backgroundColor: '#0F0A1F',
-          backgroundImage: 'radial-gradient(circle at top, rgba(124,58,237,0.28), transparent 36%)',
+          backgroundImage: 'none',
         },
       }}
       sx={{ zIndex: (theme) => theme.zIndex.modal + 20 }}
@@ -216,14 +216,14 @@ const CallPanel = ({ targetUser, callType, isHost, incomingOffer, incomingFromUs
           <Box sx={{ textAlign: 'center', zIndex: 5 }}>
             <Avatar src={avatarSrc} sx={{
               width: 100, height: 100, mx: 'auto', mb: 3,
-              backgroundColor: '#7C3AED',
+              backgroundColor: '#6550BD',
               fontSize: '2.5rem', fontWeight: 700,
-              boxShadow: '0 0 0 8px rgba(124,58,237,0.2), 0 0 0 16px rgba(124,58,237,0.1)',
+              boxShadow: '0 0 0 8px rgba(16,24,40,0.08), 0 0 0 16px rgba(16,24,40,0.08)',
               animation: callState === 'ringing' ? 'pulse 2s infinite' : 'none',
               '@keyframes pulse': {
-                '0%': { boxShadow: '0 0 0 8px rgba(124,58,237,0.2), 0 0 0 16px rgba(124,58,237,0.1)' },
-                '50%': { boxShadow: '0 0 0 12px rgba(124,58,237,0.3), 0 0 0 24px rgba(124,58,237,0.15)' },
-                '100%': { boxShadow: '0 0 0 8px rgba(124,58,237,0.2), 0 0 0 16px rgba(124,58,237,0.1)' },
+                '0%': { boxShadow: '0 0 0 8px rgba(16,24,40,0.08), 0 0 0 16px rgba(16,24,40,0.08)' },
+                '50%': { boxShadow: '0 0 0 12px rgba(16,24,40,0.08), 0 0 0 24px rgba(16,24,40,0.08)' },
+                '100%': { boxShadow: '0 0 0 8px rgba(16,24,40,0.08), 0 0 0 16px rgba(16,24,40,0.08)' },
               },
             }}>
               {initials}
@@ -284,9 +284,9 @@ const CallPanel = ({ targetUser, callType, isHost, incomingOffer, incomingFromUs
             <IconButton onClick={toggleScreenShare}
               sx={{
                 width: 56, height: 56, borderRadius: '50%',
-                backgroundColor: isScreenSharing ? '#7C3AED' : 'rgba(255,255,255,0.15)',
+                backgroundColor: isScreenSharing ? '#6550BD' : 'rgba(255,255,255,0.15)',
                 color: '#fff',
-                '&:hover': { backgroundColor: isScreenSharing ? '#6D28D9' : 'rgba(255,255,255,0.25)' },
+                '&:hover': { backgroundColor: isScreenSharing ? '#4E3D9E' : 'rgba(255,255,255,0.25)' },
               }}>
               {isScreenSharing ? <StopScreenShareIcon /> : <ScreenShareIcon />}
             </IconButton>

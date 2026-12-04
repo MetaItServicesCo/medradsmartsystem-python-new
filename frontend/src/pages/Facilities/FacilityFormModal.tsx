@@ -242,7 +242,7 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
     >
       {/* Header */}
       <Box sx={{
-        backgroundColor: '#7C3AED', px: 3.5, py: 2.5,
+        backgroundColor: '#6550BD', px: 3.5, py: 2.5,
         display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0
       }}>
         <Box sx={{
@@ -268,8 +268,8 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
       {/* Tabs Menu */}
       <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 3.5, flexShrink: 0 }}>
         <Tabs value={activeTab} onChange={(e, val) => setActiveTab(val)} 
-           TabIndicatorProps={{ sx: { backgroundColor: '#7C3AED', height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 } }}
-           sx={{ '& .MuiTab-root': { fontWeight: 600, textTransform: 'none', color: '#6B7280' }, '& .Mui-selected': { color: '#7C3AED !important' } }}>
+           TabIndicatorProps={{ sx: { backgroundColor: '#6550BD', height: 3, borderTopLeftRadius: 3, borderTopRightRadius: 3 } }}
+           sx={{ '& .MuiTab-root': { fontWeight: 600, textTransform: 'none', color: '#6B7280' }, '& .Mui-selected': { color: '#6550BD !important' } }}>
           <Tab label="General Info" />
           <Tab label="Facility Details" />
           <Tab label="Billing" />
@@ -509,8 +509,8 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
             ) : (
               <Box>
                 {/* Upload Area */}
-                <Box sx={{ mb: 3, p: 3, borderRadius: '16px', backgroundColor: '#F5F3FF', border: '1px solid #DDD6FE', display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Button variant="contained" component="label" startIcon={<CloudUploadIcon />} sx={{ backgroundColor: '#7C3AED', whiteSpace: 'nowrap' }}>
+                <Box sx={{ mb: 3, p: 3, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid #E4E0F5', display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Button variant="contained" component="label" startIcon={<CloudUploadIcon />} sx={{ backgroundColor: '#6550BD', whiteSpace: 'nowrap' }}>
                     Select File
                     <input type="file" hidden onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
                   </Button>
@@ -524,7 +524,7 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
 
                 {/* PDF Export */}
                 <Box sx={{ mb: 3 }}>
-                  <Button variant="outlined" onClick={handleDocumentExport} sx={{ borderColor: '#7C3AED', color: '#7C3AED' }}>
+                  <Button variant="outlined" onClick={handleDocumentExport} sx={{ borderColor: '#6550BD', color: '#6550BD' }}>
                     Export Facility as PDF
                   </Button>
                 </Box>
@@ -535,7 +535,7 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
                   {docsData?.items?.length === 0 && <Typography variant="body2" color="text.secondary">No documents uploaded yet.</Typography>}
                   {docsData?.items?.map((doc) => (
                     <Box key={doc.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, borderRadius: '12px', border: '1px solid #E5E7EB', backgroundColor: '#fff' }}>
-                      <InsertDriveFileIcon sx={{ color: '#7C3AED' }} />
+                      <InsertDriveFileIcon sx={{ color: '#6550BD' }} />
                       <Box sx={{ flex: 1 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, color: '#1E1B4B' }}>{doc.filename}</Typography>
                         <Typography variant="caption" sx={{ color: '#6B7280' }}>
@@ -568,7 +568,7 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
         </Button>
         <Button
           type="submit" form="facility-form" variant="contained" disabled={mutation.isPending}
-          sx={{ flex: 2, backgroundColor: '#7C3AED', py: 1.2, boxShadow: '0 4px 16px rgba(124,58,237,0.3)', '&:hover': { backgroundColor: '#6D28D9' } }}
+          sx={{ flex: 2, backgroundColor: '#6550BD', py: 1.2, boxShadow: '0 4px 16px rgba(16,24,40,0.08)', '&:hover': { backgroundColor: '#4E3D9E' } }}
         >
           {mutation.isPending ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : isEdit ? 'Save Changes' : 'Create Facility'}
         </Button>
