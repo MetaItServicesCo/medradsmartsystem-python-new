@@ -112,6 +112,8 @@ import { useAuthStore } from '@/stores/authStore'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import ContextTableRow from '@/components/ContextTableRow'
 import SearchFieldSelect from '@/components/SearchFieldSelect'
+import { BATCH_ASSET_SEARCH_FIELDS, batchAssetMatches, type BatchAssetSearchField } from '@/utils/batchAssetSearch'
+import SearchIcon from '@mui/icons-material/Search'
 import DebouncedSearchField from '@/components/DebouncedSearchField'
 import SearchableSelect from '@/components/SearchableSelect'
 import { useListContext } from '@/contexts/ListContext'
@@ -1226,8 +1228,17 @@ const Inspections = () => {
   // from Hidden forms and happens straight off the menu.
   const [removingForm, setRemovingForm] = useState<InspectionFormOption | null>(null)
   const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null)
-  // A selection belongs to one batch: opening another starts with nothing selected.
-  useEffect(() => { setChosenAssetIds([]) }, [selectedBatchId])
+  // Searching the open batch's assets: by one field, or all of them.
+  const [batchSearchField, setBatchSearchField] = useState<BatchAssetSearchField>('all')
+  const [batchSearch, setBatchSearch] = useState('')
+  // Bumped to empty the search box (it keeps its own keystrokes).
+  const [batchSearchSeed, setBatchSearchSeed] = useState(0)
+  // A selection and a search belong to one batch: opening another starts clean.
+  useEffect(() => {
+    setChosenAssetIds([])
+    setBatchSearch('')
+    setBatchSearchField('all')
+  }, [selectedBatchId])
   const [report, setReport] = useState<any>(null)
   const [partSearch, setPartSearch] = useState('')
   const [testEquipmentSearch, setTestEquipmentSearch] = useState('')
@@ -2385,6 +2396,18 @@ const Inspections = () => {
   }
 
   const selectedBatch = batchDetailQ.data
+  const visibleBatchAssets = useMemo(
+    () => (selectedBatch?.assets || []).filter(asset => batchAssetMatches(asset, batchSearchField, batchSearch)),
+    [selectedBatch?.assets, batchSearchField, batchSearch],
+  )
+  useEffect(() => {
+    const shown = new Set(visibleBatchAssets.map(asset => asset.id))
+    setChosenAssetIds(current => (current.every(id => shown.has(id)) ? current : current.filter(id => shown.has(id))))
+  }, [visibleBatchAssets])
+  const clearBatchSearch = () => {
+    setBatchSearch('')
+    setBatchSearchSeed(seed => seed + 1)
+  }
   const selectedBatchBillingApproved = selectedBatch?.batch_invoice?.billing_approval_status === 'approved'
   const canAddAssetsToSelectedBatch = canInitiateInspections && !selectedBatchBillingApproved
   const batchEquipmentIds = useMemo(
@@ -5121,7 +5144,7 @@ const Inspections = () => {
   // An asset can be chosen while its batch is being worked and it is not completed or closed.
   const batchWorkable = Boolean(selectedBatch && (selectedBatch.status === 'upcoming' || selectedBatch.status === 'in_progress'))
   const choosableAssets = batchWorkable && (canEditInspections || canDeleteInspections)
-    ? (selectedBatch?.assets || []).filter(asset => asset.status === 'upcoming' || asset.status === 'in_progress')
+    ? visibleBatchAssets.filter(asset => asset.status === 'upcoming' || asset.status === 'in_progress')
     : []
   const choosableIds = choosableAssets.map(asset => asset.id)
   const chosenAssets = choosableAssets.filter(asset => chosenAssetIds.includes(asset.id))
@@ -6065,7 +6088,44 @@ const Inspections = () => {
                 </Card>
               </Box>
 
-              {choosableIds.length > 0 && (batchOnPhone || choosableIds.length < (selectedBatch.assets || []).length) && (
+              {(selectedBatch.assets || []).length > 0 && (
+                <Box data-batch-search sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 180px) minmax(0, 1fr)' }, gap: 1, alignItems: 'center' }}>
+                  <SearchFieldSelect
+                    value={batchSearchField}
+                    options={BATCH_ASSET_SEARCH_FIELDS}
+                    onChange={value => setBatchSearchField(value as BatchAssetSearchField)}
+                    ariaLabel="Search the batch by"
+                    sx={{ minWidth: 0 }}
+                  />
+                  <DebouncedSearchField
+                    key={`batch-search-${selectedBatchId}-${batchSearchSeed}`}
+                    onDebouncedChange={setBatchSearch}
+                    delay={200}
+                    size="small"
+                    fullWidth
+                    label="Search assets"
+                    placeholder={batchSearchField === 'all'
+                      ? 'Asset #, make, model, modality, sub-modality, description or serial'
+                      : `Search by ${BATCH_ASSET_SEARCH_FIELDS.find(field => field.value === batchSearchField)?.label.toLowerCase()}`}
+                    inputProps={{ 'data-batch-search-input': true }}
+                    InputProps={{
+                      startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" sx={{ color: '#667085' }} /></InputAdornment>,
+                      endAdornment: batchSearch ? (
+                        <InputAdornment position="end">
+                          <IconButton size="small" aria-label="Clear search" onClick={clearBatchSearch}><CloseIcon fontSize="small" /></IconButton>
+                        </InputAdornment>
+                      ) : undefined,
+                    }}
+                  />
+                </Box>
+              )}
+              {batchSearch && (
+                <Typography data-batch-search-count sx={{ color: '#475467', fontSize: 13, fontWeight: 500 }}>
+                  Showing {visibleBatchAssets.length} of {(selectedBatch.assets || []).length} assets
+                </Typography>
+              )}
+
+              {choosableIds.length > 0 && (batchOnPhone || choosableIds.length < visibleBatchAssets.length) && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                   {/* On a phone the cards have no header row, so Select all sits here. */}
                   {batchOnPhone && <FormControlLabel
@@ -6081,7 +6141,7 @@ const Inspections = () => {
                     label={<Typography sx={{ fontWeight: 600, fontSize: 14, color: '#334155' }}>Select all ({choosableIds.length})</Typography>}
                     sx={{ mr: 0 }}
                   />}
-                  {choosableIds.length < (selectedBatch.assets || []).length && (
+                  {choosableIds.length < visibleBatchAssets.length && (
                     <Typography sx={{ color: '#94A3B8', fontSize: 12.5, fontWeight: 700 }}>Completed and closed assets cannot be selected.</Typography>
                   )}
                 </Box>
@@ -6090,7 +6150,7 @@ const Inspections = () => {
 
               {batchOnPhone ? (
                 <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: '1fr', [PHONE_ON_ITS_SIDE]: { gridTemplateColumns: '1fr 1fr' } }}>
-                  {(selectedBatch.assets || []).map(asset => {
+                  {visibleBatchAssets.map(asset => {
                     const chip = statusChip(asset.status)
                     const status = String(asset.status || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
                     const line = (label: string, value?: string | null) => (
@@ -6134,6 +6194,12 @@ const Inspections = () => {
                       </Card>
                     )
                   })}
+                  {batchSearch && visibleBatchAssets.length === 0 && (
+                    <Box data-batch-no-match sx={{ py: 4, textAlign: 'center' }}>
+                      <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>No assets match &ldquo;{batchSearch}&rdquo;</Typography>
+                      <Button size="small" onClick={clearBatchSearch} sx={{ mt: 1, textTransform: 'none', fontWeight: 600 }}>Clear search</Button>
+                    </Box>
+                  )}
                 </Box>
               ) : (
               <TableContainer className="list-scroll-panel">
@@ -6184,7 +6250,7 @@ const Inspections = () => {
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {(selectedBatch.assets || []).map(asset => {
+                    {visibleBatchAssets.map(asset => {
                       const chip = statusChip(asset.status)
                       return (
                         <ContextTableRow
@@ -6239,6 +6305,16 @@ const Inspections = () => {
                         </ContextTableRow>
                       )
                     })}
+                    {batchSearch && visibleBatchAssets.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={BATCH_ASSET_COLUMN_WIDTHS.length}>
+                          <Box data-batch-no-match sx={{ py: 4, textAlign: 'center' }}>
+                            <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>No assets match &ldquo;{batchSearch}&rdquo;</Typography>
+                            <Button size="small" onClick={clearBatchSearch} sx={{ mt: 1, textTransform: 'none', fontWeight: 600 }}>Clear search</Button>
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </TableBody>
                 </Table>
               </TableContainer>
