@@ -34,6 +34,7 @@ def _invoice_brief(invoice: Optional[Invoice]) -> Optional[dict[str, Any]]:
         "status": status,
         "total_amount": _money_str(invoice.total_amount),
         "amount_paid": _money_str(invoice.amount_paid),
+        "refunded_amount": _money_str(invoice.refunded_amount),
         "balance_due": _money_str(invoice.balance_due),
         "card_fee_amount": _money_str(invoice.card_fee_amount),
         "card_charge": card_charge(invoice.balance_due).as_dict(),

@@ -506,7 +506,7 @@ function LeaseDetailDialog({ leaseId, onClose, onEdit }: {
                           color={i.status === 'paid' ? 'success' : i.status === 'invoiced' ? 'info' : 'default'} />
                       </TableCell>
                       <TableCell>
-                        {i.invoice ? `${i.invoice.invoice_number}${i.invoice.payable ? ` · ${usd(i.invoice.balance_due)} due` : ''}` : '—'}
+                        {i.invoice ? `${i.invoice.invoice_number}${i.invoice.payable ? ` · ${usd(i.invoice.balance_due)} due` : ''}${Number(i.invoice.refunded_amount || 0) > 0 ? ` · ${usd(i.invoice.refunded_amount)} refunded` : ''}` : '—'}
                       </TableCell>
                       <TableCell>{i.late_fee ? `${usd(i.late_fee.total_amount)} (${i.late_fee.status})` : '—'}</TableCell>
                     </TableRow>

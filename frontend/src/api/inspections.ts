@@ -1,4 +1,5 @@
 import apiClient from './client'
+import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 
 export type InspectionStatus = 'upcoming' | 'in_progress' | 'completed' | 'overdue' | 'closed'
 export type InspectionResult = 'pass' | 'fail' | 'pending'
@@ -47,7 +48,7 @@ export interface InspectionEquipmentItem {
   criticality: string
 }
 
-export interface InspectionInvoice {
+export interface InspectionInvoice extends InvoiceRefunds {
   id: number
   invoice_number: string
   invoice_type: string

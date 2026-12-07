@@ -1,4 +1,5 @@
 import apiClient from './client'
+import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 import { completePaymentRequest, paymentRequestKey } from '@/utils/paymentIdempotency'
 import type { FacilityAddressLike } from '@/utils/facilityAddress'
 
@@ -199,7 +200,7 @@ export interface ServiceInvoicePaidQuotation {
   line_items?: ServiceInvoicePaidQuotationLineItem[]
 }
 
-export interface ServiceInvoice {
+export interface ServiceInvoice extends InvoiceRefunds {
   /** A reported payment is waiting for staff; no other payment until it is checked. */
   payment_pending_review?: boolean
   id: number
@@ -764,7 +765,7 @@ export interface ServiceInvoiceWorkPreview {
   billed_hours: number
 }
 
-export interface ServiceInvoiceDocument {
+export interface ServiceInvoiceDocument extends InvoiceRefunds {
   invoice_number: string
   request_number: string | null
   status: string

@@ -46,6 +46,7 @@ from app.utils.invoice_ledger import (
     add_invoice_transaction,
     record_payment_delta,
     record_status_change,
+    refund_response,
 )
 from app.utils.sales_inventory import (
     ensure_sales_inventory_available,
@@ -224,6 +225,7 @@ def _portal_response(recipient: SalesQuotationRecipient) -> dict[str, Any]:
                 "billing_approval_status": invoice_approval["billing_approval_status"],
                 "total_amount": invoice.total_amount,
                 "amount_paid": invoice.amount_paid,
+                **refund_response(invoice),
                 "balance_due": invoice.balance_due,
                 "payment_method": invoice.payment_method,
                 "card_fee_amount": invoice.card_fee_amount,
@@ -654,6 +656,7 @@ def _payment_authorization_response(authorization: SalesPaymentAuthorization) ->
             "discount_amount": invoice.discount_amount,
             "total_amount": invoice.total_amount,
             "amount_paid": invoice.amount_paid,
+            **refund_response(invoice),
             "balance_due": invoice.balance_due,
             "issue_date": invoice.issue_date,
             "due_date": invoice.due_date,

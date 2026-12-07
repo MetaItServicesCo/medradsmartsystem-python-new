@@ -1,4 +1,5 @@
 import type { OtherCharge, OtherChargeBillOn } from '@/utils/otherCharges'
+import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 import apiClient from './client'
 import type { CardCharge } from './cardPayments'
 
@@ -175,6 +176,7 @@ export interface Rental {
   converted_invoice_number: string | null
   converted_invoice_status: RentalInvoiceStatus | null
   converted_invoice_amount_paid: number | null
+  converted_invoice_refund?: InvoiceRefunds
   converted_invoice_balance_due: number | null
   converted_invoice_payment_method: string | null
   created_by_id: number | null
@@ -194,7 +196,7 @@ export interface RentalChangeRequest {
   comments: string
 }
 
-export interface RentalInvoice {
+export interface RentalInvoice extends InvoiceRefunds {
   id: number
   invoice_number: string
   invoice_type: string

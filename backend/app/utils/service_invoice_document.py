@@ -19,6 +19,7 @@ from app.utils.card_fee import card_fee_label
 from app.api.v1.endpoints.reports import _service_session_entries
 from app.models.invoice import Invoice
 from app.models.service_request import ServiceRequest
+from app.utils.invoice_ledger import refund_response
 from app.utils.service_charges import invoice_charges
 
 MAX_WORK_TEXT = 5000
@@ -324,6 +325,7 @@ def build_service_invoice_document(
         "card_fee_label": card_fee_label(),
         "total_amount": _money_text(invoice.total_amount),
         "amount_paid": _money_text(invoice.amount_paid),
+        **refund_response(invoice),
         "balance_due": _money_text(invoice.balance_due),
         "added_after_payment": _money_text(sum((row.amount or 0 for row in additions), Decimal("0"))) if additions else None,
         "added_after_payment_on": max(row.created_at for row in additions) if additions else None,

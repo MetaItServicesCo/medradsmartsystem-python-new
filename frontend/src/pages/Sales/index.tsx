@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui'
+import { invoiceStatus, refundLines } from '@/utils/invoiceRefunds'
 import SalesHeaderIcon from '@mui/icons-material/PointOfSaleOutlined'
 import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -1779,7 +1780,7 @@ const Sales = () => {
                 <TableCell sx={{ color: '#059669', fontWeight: 600 }}>{money(invoice.total_amount)}</TableCell>
                 <TableCell>{money(invoice.net_paid ?? invoice.amount_paid)}</TableCell>
                 <TableCell>
-                  <SalesStatusChip value={invoice.refund_status !== 'none' ? invoice.refund_status : invoice.status} />
+                  <SalesStatusChip value={invoiceStatus(invoice)} />
                 </TableCell>
                 <TableCell>{formatDate(invoice.due_date)}</TableCell>
                 <TableCell align="right">
@@ -2166,7 +2167,7 @@ const Sales = () => {
             if (actionInvoice) {
               const refundable = Math.max(0, Number(actionInvoice.amount_paid || 0) - Number(actionInvoice.refunded_amount || 0))
               setRefundInvoice(actionInvoice)
-              setRefundForm({ amount: refundable, payment_method: actionInvoice.payment_method || '', notes: '' })
+              setRefundForm({ amount: refundable, payment_method: /card/i.test(actionInvoice.payment_method || '') ? 'credit_card' : actionInvoice.payment_method || '', notes: '' })
             }
             closeInvoiceActions()
           }}
@@ -2222,6 +2223,7 @@ const Sales = () => {
           discount_amount: Number(printQuotation.discount_amount || 0),
           total_amount: Number(printQuotation.total_amount || 0),
           amount_paid: Number(printQuotation.converted_invoice_amount_paid || 0),
+          ...printQuotation.converted_invoice_refund,
           balance_due: Math.max(0, Number(printQuotation.total_amount || 0) - Number(printQuotation.converted_invoice_amount_paid || 0)),
           status: String(printQuotation.status || ''),
           issue_date: printQuotation.created_at,
@@ -2259,7 +2261,10 @@ const Sales = () => {
             tax_amount: Number(printInvoice.tax_amount || 0),
             discount_amount: Number(printInvoice.discount_amount || 0),
             total_amount: Number(printInvoice.total_amount || 0),
-            amount_paid: Number(printInvoice.net_paid ?? printInvoice.amount_paid ?? 0),
+            amount_paid: Number(printInvoice.amount_paid || 0),
+            refunded_amount: printInvoice.refunded_amount,
+            refund_status: printInvoice.refund_status,
+            refunds: printInvoice.refunds,
             balance_due: Number(printInvoice.balance_due || 0),
             status: String(printInvoice.status || ''),
             issue_date: printInvoice.issue_date,
@@ -3362,8 +3367,7 @@ const Sales = () => {
               <Typography><strong>Facility:</strong> {viewInvoice.facility_name || '-'}</Typography>
               <Typography><strong>Total:</strong> {money(viewInvoice.total_amount)}</Typography>
               <Typography><strong>Paid:</strong> {money(viewInvoice.amount_paid)}</Typography>
-              <Typography><strong>Refunded:</strong> {money(viewInvoice.refunded_amount)}</Typography>
-              <Typography><strong>Net Paid:</strong> {money(viewInvoice.net_paid)}</Typography>
+              {refundLines(viewInvoice, money).map(([label, amount], index) => <Typography key={index}><strong>{label}:</strong> {amount}</Typography>)}
               <Typography><strong>Balance:</strong> {money(viewInvoice.balance_due)}</Typography>
               <Typography><strong>Payment:</strong> {paymentMethodLabel(viewInvoice.payment_method)}</Typography>
               <Typography sx={{ gridColumn: '1 / -1' }}><strong>Notes:</strong> {viewInvoice.notes || '-'}</Typography>
@@ -3472,12 +3476,12 @@ const Sales = () => {
                 )}
               </Card>
               <TextField label="Refund Amount" type="number" value={refundForm.amount} onChange={e => setRefundForm(prev => ({ ...prev, amount: Number(e.target.value) }))} />
-              <TextField select label="Refund Method" value={refundForm.payment_method} onChange={e => setRefundForm(prev => ({ ...prev, payment_method: e.target.value }))}>
+              {!refundGoesToCard(refundInvoice.transactions, 'cheque') && <TextField select label="Refund Method" value={refundForm.payment_method} onChange={e => setRefundForm(prev => ({ ...prev, payment_method: e.target.value }))}>
                 <MenuItem value="">Use original method</MenuItem>
                 <MenuItem value="credit_card">Credit Card</MenuItem>
                 <MenuItem value="cheque">Cheque</MenuItem>
                 <MenuItem value="bank_transfer">Bank Transfer</MenuItem>
-              </TextField>
+              </TextField>}
               <TextField label="Refund Notes" value={refundForm.notes} onChange={e => setRefundForm(prev => ({ ...prev, notes: e.target.value }))} multiline rows={3} />
             </Box>
           )}
@@ -3490,7 +3494,7 @@ const Sales = () => {
             onClick={() => refundInvoice && refundMut.mutate({ id: refundInvoice.id, data: refundForm })}
             sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
-            Record Refund
+            {refundMut.isPending ? 'Processing…' : refundInvoice && refundGoesToCard(refundInvoice.transactions, refundForm.payment_method) ? 'Refund to card' : 'Record Refund'}
           </Button>
         </DialogActions>
       </Dialog>

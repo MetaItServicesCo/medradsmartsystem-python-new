@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui'
+import { invoiceStatus, netPaid, refundedAmount, refundLines, type InvoiceRefunds } from '@/utils/invoiceRefunds'
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -374,6 +375,13 @@ const EntityValueBox = ({
   )
 }
 
+/** What was kept of the payments, what was refunded, and the status that says so. */
+const paidAndRefunded = (invoice: InvoiceRefunds & { amount_paid: number; status: string }) => ({
+  paid: netPaid(invoice),
+  refunded: refundedAmount(invoice),
+  status: invoiceStatus(invoice),
+})
+
 const invoiceTransactions = (invoice: SalesInvoice | RentalInvoice | InspectionInvoice | ServiceInvoice): BillingTransaction[] => (
   (invoice.transactions || []).map(transaction => ({
     id: transaction.id,
@@ -737,9 +745,8 @@ const Billing = () => {
       customerEmail: invoice.customer_email,
       description: invoice.notes || 'Service invoice',
       amount: Number(invoice.total_amount || 0),
-      paid: Number(invoice.amount_paid || 0),
+      ...paidAndRefunded(invoice),
       balance: Number(invoice.balance_due || 0),
-      status: invoice.status,
       date: invoice.issue_date || invoice.created_at,
       dueDate: invoice.due_date,
       paymentMethod: invoice.payment_method,
@@ -791,9 +798,8 @@ const Billing = () => {
         ? `${invoice.batch_asset_count || invoice.batch_items?.length || 0} asset inspection batch`
         : invoice.inventory_part_name || 'Inspection invoice',
       amount: Number(invoice.total_amount || 0),
-      paid: Number(invoice.amount_paid || 0),
+      ...paidAndRefunded(invoice),
       balance: Number(invoice.balance_due || 0),
-      status: invoice.status,
       date: invoice.issue_date || invoice.created_at,
       dueDate: invoice.due_date,
       paymentMethod: invoice.payment_method,
@@ -816,10 +822,8 @@ const Billing = () => {
       customerEmail: invoice.customer_email,
       description: 'Sales invoice',
       amount: Number(invoice.total_amount || 0),
-      paid: Number(invoice.net_paid ?? invoice.amount_paid ?? 0),
-      refunded: Number(invoice.refunded_amount || 0),
+      ...paidAndRefunded(invoice),
       balance: Number(invoice.balance_due || 0),
-      status: invoice.refund_status && invoice.refund_status !== 'none' ? invoice.refund_status : invoice.status,
       date: invoice.issue_date || invoice.created_at,
       dueDate: invoice.due_date,
       paymentMethod: invoice.payment_method,
@@ -842,9 +846,8 @@ const Billing = () => {
       customerEmail: invoice.customer_email,
       description: 'Rental invoice',
       amount: Number(invoice.total_amount || 0),
-      paid: Number(invoice.amount_paid || 0),
+      ...paidAndRefunded(invoice),
       balance: Number(invoice.balance_due || 0),
-      status: invoice.status,
       date: invoice.issue_date || invoice.created_at,
       dueDate: invoice.due_date,
       paymentMethod: invoice.payment_method,
@@ -890,7 +893,7 @@ const Billing = () => {
     inspectionServerPage ? items : items.filter(item => {
       if (sourceFilter !== 'all' && item.source !== sourceFilter) return false
       if (statusFilter === 'billing_pending' && (!requiresBillingApproval(item) || item.billingApprovalStatus !== 'pending')) return false
-      if (statusFilter !== 'all' && statusFilter !== 'billing_pending' && item.status !== statusFilter) return false
+      if (statusFilter !== 'all' && statusFilter !== 'billing_pending' && item.raw.status !== statusFilter) return false
       if (tab === 1) return item.balance > 0 && item.status !== 'cancelled' && item.status !== 'rejected'
       if (tab === 2) return item.status === 'paid' || item.balance <= 0
       return true
@@ -1189,9 +1192,8 @@ const Billing = () => {
           ? `${invoice.batch_asset_count || invoice.batch_items?.length || 0} asset inspection batch`
           : invoice.inventory_part_name || 'Inspection invoice',
         amount: Number(invoice.total_amount || 0),
-        paid: Number(invoice.amount_paid || 0),
+        ...paidAndRefunded(invoice),
         balance: Number(invoice.balance_due || 0),
-        status: invoice.status,
         date: invoice.issue_date || invoice.created_at,
         dueDate: invoice.due_date,
         paymentMethod: invoice.payment_method,
@@ -1246,9 +1248,13 @@ const Billing = () => {
       tax_amount: Number((item.raw as any).tax_amount || 0),
       discount_amount: Number((item.raw as any).discount_amount || 0),
       total_amount: Number(item.amount || 0),
-      amount_paid: Number(item.paid || 0),
+      // As recorded, before refunds: the editor saves these two back.
+      amount_paid: Number((item.paid + (item.refunded || 0)).toFixed(2)),
+      status: String(item.raw.status || ''),
+      refunded_amount: item.refunded,
+      refund_status: (item.raw as InvoiceRefunds).refund_status,
+      refunds: (item.raw as InvoiceRefunds).refunds,
       balance_due: Number(item.balance || 0),
-      status: String(item.status || ''),
       issue_date: item.date,
       due_date: item.dueDate,
       payment_method: item.paymentMethod,
@@ -1628,11 +1634,11 @@ const Billing = () => {
               <col style={{ width: 150 }} />
               <col style={{ width: 140 }} />
               <col style={{ width: 140 }} />
-              <col style={{ width: 320 }} />
+              <col style={{ width: 280 }} />
               <col style={{ width: 110 }} />
-              <col style={{ width: 100 }} />
+              <col style={{ width: 140 }} />
               <col style={{ width: 120 }} />
-              <col style={{ width: 120 }} />
+              <col style={{ width: 170 }} />
               <col style={{ width: 140 }} />
               <col style={{ width: 100 }} />
             </colgroup>
@@ -1730,7 +1736,10 @@ const Billing = () => {
                         <EntityValueBox primary={item.facility} secondary={item.customer} maxWidth={290} onClick={() => viewBillingItem(item)} />
                       </TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: 'nowrap', color: '#1E1B4B' }}>{money(item.amount)}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: '#059669', whiteSpace: 'nowrap' }}>{money(item.paid)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: '#059669', whiteSpace: 'nowrap' }}>
+                        {money(item.paid)}
+                        {Number(item.refunded || 0) > 0 && <Typography sx={{ color: '#B45309', fontSize: 11, fontWeight: 600 }}>{money(item.refunded)} refunded</Typography>}
+                      </TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700, color: item.balance > 0 ? '#DC2626' : '#059669', whiteSpace: 'nowrap' }}>{money(item.balance)}</TableCell>
                       <TableCell>
                         <Tooltip
@@ -1748,7 +1757,7 @@ const Billing = () => {
                           <Chip
                             label={methodLabel(item.status)}
                             sx={{
-                              maxWidth: 104,
+                              maxWidth: 138,
                               bgcolor: chip.bg,
                               color: chip.color,
                               fontWeight: 700,
@@ -2555,6 +2564,7 @@ const BillingDetailsV2 = memo(({
         created_at: (item.raw as any).updated_at || item.date,
       }] : []),
     ]
+  const paidBeforeRefunds = Number((item.paid + (item.refunded || 0)).toFixed(2))
   const accountTransactions = accountItems
     .flatMap(accountItem => (
       accountItem.transactions?.length
@@ -2662,7 +2672,8 @@ const BillingDetailsV2 = memo(({
             <Box sx={{ textAlign: { xs: 'left', md: 'right' }, color: '#6B7280', fontWeight: 700, fontSize: 13 }}>
               <div>Created on {formatDate(item.date)}</div>
               <div>Due on {formatDate(item.dueDate || item.date)}</div>
-              {item.paid > 0 && <div>Payment received: {money(item.paid)}</div>}
+              {paidBeforeRefunds > 0 && <div>Payment received: {money(paidBeforeRefunds)}</div>}
+              {Number(item.refunded || 0) > 0 && <div>Refunded: {money(item.refunded)}</div>}
             </Box>
           </Box>
 
@@ -2724,6 +2735,15 @@ const BillingDetailsV2 = memo(({
                   <TableCell colSpan={3} align="right" sx={{ fontWeight: 600, fontSize: 16 }}>Total</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600, fontSize: 16 }}>{money(item.amount)}</TableCell>
                 </TableRow>
+                {Number(item.refunded || 0) > 0 && [
+                  ['Paid', money(paidBeforeRefunds)],
+                  ...refundLines({ ...(item.raw as InvoiceRefunds), amount_paid: paidBeforeRefunds }, money),
+                ].map(([label, amount], index) => (
+                  <TableRow key={`${label}-${index}`}>
+                    <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>{label}</TableCell>
+                    <TableCell align="right">{amount}</TableCell>
+                  </TableRow>
+                ))}
                 <TableRow>
                   <TableCell colSpan={3} align="right" sx={{ fontWeight: 600 }}>Balance Due</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600, color: item.balance > 0 ? '#DC2626' : '#047857' }}>{money(item.balance)}</TableCell>
@@ -2734,7 +2754,7 @@ const BillingDetailsV2 = memo(({
             <Box sx={{ mt: 2 }}>
               {currentTransactions.filter(transaction => transaction.transaction_type === 'payment' || transaction.transaction_type === 'refund').map((transaction, index) => (
                 <Typography key={`${transaction.reference_number}-${index}`} sx={{ color: '#4B5563', fontSize: 13, textAlign: 'right' }}>
-                  {transaction.transaction_type === 'refund' ? 'Refund' : 'Payment'} {money(transaction.amount)} received {formatDate(transaction.created_at)} by {methodLabel(transaction.payment_method)}
+                  {transaction.transaction_type === 'refund' ? 'Refund' : 'Payment'} {money(transaction.amount)} {transaction.transaction_type === 'refund' ? 'sent' : 'received'} {formatDate(transaction.created_at)} by {methodLabel(transaction.payment_method)}
                   {transaction.reference_number ? ` - ${transaction.reference_number}` : ''}
                 </Typography>
               ))}

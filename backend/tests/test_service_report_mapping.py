@@ -114,6 +114,7 @@ def test_service_report_maps_request_equipment_and_invoice_values() -> None:
         "issue_date": "2026-08-03",
         "due_date": "2026-09-03",
         "payment_method": "ach",
+        "refunded_amount": 0, "net_paid": 100, "refund_status": "none", "refunds": [],
         # The invoice's own lines; $325.50 for 2.25 hrs at $144.67 does not
         # multiply out exactly, so the labor reads as adjusted.
         "charges": [{"label": "Labor", "amount": "325.50", "breakdown": "2.25 hrs, adjusted"}],

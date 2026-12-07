@@ -30,6 +30,7 @@ from app.main import app as api
 from app.models.invoice import Invoice, InvoiceStatus, InvoiceTransaction, InvoiceType
 from app.models.notification import Notification
 from app.models.rental import BillingFrequency, Rental
+from app.models.sales import SalesQuotation
 from app.models.user import User, UserRole, UserType
 from app.utils import square_payments
 from app.utils.invoice_ledger import add_invoice_transaction
@@ -171,6 +172,49 @@ class Ctx:
     def refunded(self, invoice):
         self.db.refresh(invoice)
         return D(str(invoice.refunded_amount)), invoice.refund_status
+
+
+def test_every_invoice_view_shows_the_refund(ctx):
+    """Total and balance stay as billed; paid, refunded and kept are shown apart, with nothing internal."""
+    from app.api.v1.endpoints import inspection_invoice_portal, inspections, rental_portal, sales, service_requests
+    from app.utils.lease_presenter import _invoice_brief
+    from app.utils.service_invoice_document import build_service_invoice_document
+
+    invoice = ctx.invoice(("square_card", 60, "PAYA"), ("bank_transfer", 40, None))
+    assert ctx.refund(invoice, 25, "credit_card", key="a", notes="internal note").status_code == 200
+    assert ctx.refund(invoice, 40, "bank_transfer", key="b").status_code == 200
+    ctx.db.refresh(invoice)
+    views = {
+        "sales": sales._invoice_response(invoice),
+        "rentals": rentals._invoice_response(invoice),
+        "rental link": rental_portal._invoice_view(invoice),
+        "service": service_requests._service_invoice_response(invoice),
+        "service document": build_service_invoice_document(invoice, []),
+        "inspection": inspections._invoice_response(invoice),
+    }
+    for name, view in views.items():
+        assert (D(str(view["total_amount"])), D(str(view["amount_paid"])), D(str(view["balance_due"]))) == (100, 100, 0), name
+        assert (view["refunded_amount"], view["refund_status"]) == (65, "partially_refunded"), name
+        assert [(r["amount"], r["method"]) for r in view["refunds"]] == [(25, "card"), (40, "bank transfer")], name
+        assert set(view["refunds"][0]) == {"refunded_at", "amount", "method"}, name
+    assert {"refunded_amount", "refund_status", "refunds"} <= set(inspection_invoice_portal.PUBLIC_DOCUMENT_FIELDS)
+    assert _invoice_brief(invoice)["refunded_amount"] == "65.00"
+
+
+def test_saving_an_invoice_after_a_refund_changes_no_money(ctx):
+    quotation = SalesQuotation(quotation_number="SQ-1", work_order="WO-1", created_by_id=ctx.boss.id,
+                               customer_name="C", status="completed", history=[])
+    ctx.db.add(quotation)
+    ctx.db.flush()
+    invoice = ctx.invoice(("cheque", 100, None), sales_quotation_id=quotation.id)
+    shown = ctx.refund(invoice, 30, "cheque").json()
+    # What Billing's editor sends back: the recorded amount paid and status.
+    answer = ctx.client.put(f"/api/v1/sales/invoices/{invoice.id}",
+                            json={"amount_paid": shown["amount_paid"], "status": shown["status"], "notes": "Edited"})
+    assert answer.status_code == 200, answer.text
+    assert ctx.refunded(invoice) == (D(30), "partially_refunded")
+    assert (invoice.amount_paid, invoice.balance_due, invoice.status) == (100, 0, InvoiceStatus.PAID)
+    assert ctx.db.query(InvoiceTransaction).filter_by(invoice_id=invoice.id, transaction_type="refund").count() == 1
 
 
 KINDS = pytest.mark.parametrize("kind", [InvoiceType.SALES, InvoiceType.RENTAL])

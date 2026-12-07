@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui'
+import { invoiceStatus, refundedAmount, refundLines } from '@/utils/invoiceRefunds'
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { NumericField } from '../../components/NumericField'
@@ -911,11 +912,12 @@ const buildInvoiceSheetHtml = (invoice: InspectionInvoice, pageBreak = false): s
           <tfoot>
             <tr class="total-row"><td colspan="2" class="right">Total</td><td class="right">${escapeHtml(money(invoice.total_amount))}</td></tr>
             <tr><td colspan="2" class="right" style="color:#64748B">Amount Paid</td><td class="right" style="color:#2563EB;font-weight:900">${escapeHtml(money(invoice.amount_paid))}</td></tr>
+            ${refundLines(invoice, money).map(([label, amount]) => `<tr><td colspan="2" class="right" style="color:#64748B">${escapeHtml(label)}</td><td class="right">${escapeHtml(amount)}</td></tr>`).join('')}
             <tr class="bal-row"><td colspan="2" class="right">Balance Due</td><td class="right">${escapeHtml(money(invoice.balance_due))}</td></tr>
           </tfoot>
         </table>
         <div style="margin-top:20px;display:flex;gap:12px;align-items:center">
-          <span class="status ${escapeHtml(invoice.status)}">${escapeHtml(invoice.status)}</span>
+          <span class="status ${escapeHtml(invoice.status)}">${escapeHtml(invoiceStatus(invoice).replace(/_/g, ' '))}</span>
           ${invoice.notes ? `<span style="color:#64748B;font-size:13px">${escapeHtml(invoice.notes)}</span>` : ''}
         </div>
         <div class="footer">
@@ -952,6 +954,7 @@ const printBatchSummaryInvoice = (batch: InspectionBatch) => {
   const discount = invoices.reduce((s, inv) => s + Number(inv.discount_amount || 0), 0)
   const total    = subtotal + travel + service + tax - discount
   const paid     = invoices.reduce((s, inv) => s + Number(inv.amount_paid || 0), 0)
+  const refunded = invoices.reduce((s, inv) => s + refundedAmount(inv), 0)
   const balance  = total - paid
 
   const lineRows = invoices.map(inv => {
@@ -994,6 +997,7 @@ const printBatchSummaryInvoice = (batch: InspectionBatch) => {
           <tfoot>
             <tr class="total-row"><td colspan="2" class="right">Total</td><td class="right">${esc(fmt(total))}</td></tr>
             <tr><td colspan="2" class="right" style="color:#64748B">Amount Paid</td><td class="right" style="color:#2563EB;font-weight:900">${esc(fmt(paid))}</td></tr>
+            ${refundLines({ amount_paid: paid, refunded_amount: refunded }, money).map(([label, amount]) => `<tr><td colspan="2" class="right" style="color:#64748B">${escapeHtml(label)}</td><td class="right">${escapeHtml(amount)}</td></tr>`).join('')}
             <tr class="bal-row"><td colspan="2" class="right">Balance Due</td><td class="right">${esc(fmt(balance))}</td></tr>
           </tfoot>
         </table>

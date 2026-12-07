@@ -50,6 +50,29 @@ def transaction_response(transaction: InvoiceTransaction) -> dict[str, Any]:
     }
 
 
+def refund_response(invoice: Optional[Invoice]) -> dict[str, Any]:
+    """What was refunded, for every screen and document that shows an invoice. Safe for
+    customers: no references, notes or names. The total and balance are not changed by a refund."""
+    refunded = _money(getattr(invoice, "refunded_amount", None))
+    refunds = [item for item in invoice.transactions or [] if item.transaction_type == "refund"] if refunded > 0 else []
+    # Lowering the amount paid by hand also leaves a "refund" row; list refunds only when they add up.
+    if sum((_money(item.amount) for item in refunds), Decimal("0")) != refunded:
+        refunds = []
+    return {
+        "refunded_amount": refunded,
+        "net_paid": max(_money(getattr(invoice, "amount_paid", None)) - refunded, Decimal("0")),
+        "refund_status": getattr(invoice, "refund_status", None) or "none",
+        "refunds": [
+            {
+                "refunded_at": item.created_at,
+                "amount": item.amount,
+                "method": "card" if is_square_transaction(item) else (item.payment_method or "manual").replace("_", " "),
+            }
+            for item in sorted(refunds, key=lambda item: item.id or 0)
+        ],
+    }
+
+
 def add_invoice_transaction(
     db: Session,
     invoice: Invoice,

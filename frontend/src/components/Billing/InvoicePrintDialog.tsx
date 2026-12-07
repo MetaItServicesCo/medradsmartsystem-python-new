@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
+import { invoiceStatus, refundLines, type InvoiceRefunds } from '@/utils/invoiceRefunds'
 import {
   Box,
   Button,
@@ -64,7 +65,7 @@ export interface PrintableInvoiceLabels {
   notes?: string
 }
 
-export interface PrintableInvoice {
+export interface PrintableInvoice extends InvoiceRefunds {
   invoice_number: string
   invoice_type?: string | null
   reference_number?: string | null
@@ -492,7 +493,7 @@ export const buildPrintableHtml = (
           </div>
         </div>
         <div class="head-right">
-          <span class="status-pill">${escapeHtml(invoice.status)}</span>
+          <span class="status-pill">${escapeHtml(invoiceStatus(invoice).replace(/_/g, ' '))}</span>
         </div>
       </section>
       <div class="accent-bar"></div>
@@ -562,6 +563,7 @@ export const buildPrintableHtml = (
           ${Number(invoice.card_fee_amount || 0) > 0 ? `<div><span>${escapeHtml(invoice.card_fee_label || 'Card processing fee')}</span><strong>${escapeHtml(money(invoice.card_fee_amount))}</strong></div>` : ''}
           <div class="grand"><span>${escapeHtml(labels.total)}</span><span>${escapeHtml(money(invoice.total_amount))}</span></div>
           <div><span>${escapeHtml(labels.paid)}</span><strong>${escapeHtml(money(invoice.amount_paid))}</strong></div>
+          ${refundLines(invoice, money).map(([label, amount]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></div>`).join('')}
           <div><span>${escapeHtml(labels.balanceDue)}</span><strong class="balance">${escapeHtml(money(invoice.balance_due))}</strong></div>
         </section>
       ` : ''}
@@ -870,7 +872,7 @@ const InvoicePrintDialog = ({
                 </TextField>
               )}
               <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Chip label={displayInvoice.status.replace(/_/g, ' ')} sx={{ bgcolor: `${accent}18`, color: accent, fontWeight: 900, textTransform: 'uppercase' }} />
+                <Chip label={invoiceStatus(displayInvoice).replace(/_/g, ' ')} sx={{ bgcolor: `${accent}18`, color: accent, fontWeight: 900, textTransform: 'uppercase' }} />
                 <Chip label={`Balance ${money(displayInvoice.balance_due)}`} sx={{ bgcolor: '#fff', fontWeight: 900 }} />
               </Box>
             </Box>
@@ -891,7 +893,7 @@ const InvoicePrintDialog = ({
                     </Box>
                   </Box>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Chip label={displayInvoice.status.replace(/_/g, ' ')} sx={{ bgcolor: `${accent}18`, color: accent, fontWeight: 900, textTransform: 'uppercase' }} />
+                    <Chip label={invoiceStatus(displayInvoice).replace(/_/g, ' ')} sx={{ bgcolor: `${accent}18`, color: accent, fontWeight: 900, textTransform: 'uppercase' }} />
                     <Typography sx={{ color: '#64748B', fontWeight: 800, fontSize: 13, mt: 0.6 }}>{displayInvoice.invoice_number}</Typography>
                   </Box>
                 </Box>
@@ -1090,6 +1092,13 @@ const InvoicePrintDialog = ({
                     return (
                       <Fragment key={config.valueKey}>
                       {cardFeeRow}
+                      {config.valueKey === 'balance_due' && refundLines(displayInvoice, money).map(([label, amount], index) => (
+                        <Box key={index} sx={{ display: 'grid', gridTemplateColumns: '1fr auto auto', alignItems: 'center', gap: 1, minHeight: 38, px: 1.2, fontWeight: 800 }}>
+                          <span>{label}</span>
+                          <span>{amount}</span>
+                          {isEditMode && <span />}
+                        </Box>
+                      ))}
                       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto auto', alignItems: 'center', gap: 1, minHeight: 38, px: 1.2, borderRadius: '10px', bgcolor: config.valueKey === 'total_amount' ? `${accent}0F` : 'transparent', fontWeight: config.valueKey === 'total_amount' ? 950 : 800 }}>
                         <span>{displayLabels[config.labelKey]}</span>
                         <span>{money(value)}</span>

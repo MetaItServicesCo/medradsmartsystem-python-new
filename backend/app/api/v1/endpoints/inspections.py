@@ -25,7 +25,7 @@ from app.models.user import User, UserRole
 from app.utils.inspection_schedule import canonical_inspection_frequency, inspection_frequency_from_schedule, next_inspection_date
 from app.utils.modality_forms import form_for_new_asset, require_type
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
-from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
+from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.tax_exemption import is_tax_exempt
 from app.utils.invoice_approval import (
     BILLING_APPROVAL_APPROVED,
@@ -599,6 +599,7 @@ def _invoice_response(invoice: Optional[Invoice]) -> Optional[dict[str, Any]]:
     data["labels"] = editable_labels(invoice.notes)
     data["summary_rows"] = editable_summary_rows(invoice.notes)
     data["transactions"] = [transaction_response(item) for item in invoice.transactions or []]
+    data.update(refund_response(invoice))
     travel, service = _parse_inspection_fees(invoice.notes)
     data["travel_charges"] = travel
     data["service_charges"] = service

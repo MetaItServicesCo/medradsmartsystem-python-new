@@ -1,4 +1,5 @@
 import { PageHeader } from '@/components/ui'
+import { invoiceStatus, netPaid, refundedAmount, refundLines } from '@/utils/invoiceRefunds'
 import RentalsHeaderIcon from '@mui/icons-material/EventRepeatOutlined'
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -220,6 +221,8 @@ const statusChip = (value: string) => {
     paid: { bg: '#D1FAE5', color: '#047857' },
     unpaid: { bg: '#FEE2E2', color: '#DC2626' },
     partially_paid: { bg: '#FEF3C7', color: '#B45309' },
+    partially_refunded: { bg: '#FFEDD5', color: '#C2410C' },
+    refunded: { bg: '#FCE7F3', color: '#BE185D' },
     overdue: { bg: '#FEE2E2', color: '#DC2626' },
   }
   return map[value] || { bg: '#F3F4F6', color: '#374151' }
@@ -1204,7 +1207,7 @@ const Rentals = () => {
     Math.max(0, Number(invoice?.amount_paid || 0) - Number(invoice?.refunded_amount || 0))
 
   const openInvoiceRefund = (invoice: RentalInvoice) => {
-    setRefundForm({ amount: refundableOf(invoice), payment_method: invoice.payment_method || '', notes: '' })
+    setRefundForm({ amount: refundableOf(invoice), payment_method: /card/i.test(invoice.payment_method || '') ? 'credit_card' : invoice.payment_method || '', notes: '' })
     setRefundInvoice(invoice)
   }
 
@@ -2290,9 +2293,9 @@ const Rentals = () => {
                 }} /></TableCell>
                 <TableCell><RentalCellStack primary={invoice.customer_name} secondary={invoice.facility_name || 'Independent customer'} /></TableCell>
                 <TableCell>
-                  <RentalCellStack primary={money(invoice.total_amount)} primaryColor="#059669" secondary={`Paid ${money(invoice.amount_paid)}`} />
+                  <RentalCellStack primary={money(invoice.total_amount)} primaryColor="#059669" secondary={<>Paid {money(netPaid(invoice))}{refundedAmount(invoice) > 0 && <div>{money(refundedAmount(invoice))} refunded</div>}</>} />
                 </TableCell>
-                <TableCell><RentalStatusChip value={invoice.status} /></TableCell>
+                <TableCell><RentalStatusChip value={invoiceStatus(invoice)} /></TableCell>
                 <TableCell>{formatDate(invoice.due_date)}</TableCell>
                 <TableCell align="right">
                   {highlighted && (
@@ -2726,6 +2729,7 @@ const Rentals = () => {
           discount_amount: 0,
           total_amount: agreementLineItems(printAgreement).reduce((sum, item) => sum + item.total_amount, 0),
           amount_paid: Number(printAgreement.converted_invoice_amount_paid || 0),
+          ...printAgreement.converted_invoice_refund,
           balance_due: Number(printAgreement.converted_invoice_balance_due || 0),
           status: String(printAgreement.status || ''),
           issue_date: printAgreement.created_at,
@@ -2762,6 +2766,9 @@ const Rentals = () => {
             discount_amount: Number(printInvoice.discount_amount || 0),
             total_amount: Number(printInvoice.total_amount || 0),
             amount_paid: Number(printInvoice.amount_paid || 0),
+            refunded_amount: printInvoice.refunded_amount,
+            refund_status: printInvoice.refund_status,
+            refunds: printInvoice.refunds,
             balance_due: Number(printInvoice.balance_due || 0),
             status: String(printInvoice.status || ''),
             issue_date: printInvoice.issue_date,
@@ -3689,6 +3696,7 @@ const Rentals = () => {
               <Typography><strong>Facility:</strong> {viewInvoice.facility_name || '-'}</Typography>
               <Typography><strong>Total:</strong> {money(viewInvoice.total_amount)}</Typography>
               <Typography><strong>Paid:</strong> {money(viewInvoice.amount_paid)}</Typography>
+              {refundLines(viewInvoice, money).map(([label, amount], index) => <Typography key={index}><strong>{label}:</strong> {amount}</Typography>)}
               <Typography><strong>Balance:</strong> {money(viewInvoice.balance_due)}</Typography>
               <Typography><strong>Payment:</strong> {paymentMethodLabel(viewInvoice.payment_method)}</Typography>
               <Typography sx={{ gridColumn: '1 / -1' }}><strong>Notes:</strong> {viewInvoice.notes || '-'}</Typography>
@@ -3717,7 +3725,7 @@ const Rentals = () => {
                   onChange={e => setRefundForm(p => ({ ...p, amount: Number(e.target.value) }))}
                   inputProps={{ min: 0, max: refundable, step: '0.01' }}
                 />
-                <TextField select label="Refund method" size="small"
+                {!refundGoesToCard(refundInvoice.transactions, 'cheque') && <TextField select label="Refund method" size="small"
                   value={refundForm.payment_method}
                   onChange={e => setRefundForm(p => ({ ...p, payment_method: e.target.value }))}
                 >
@@ -3725,7 +3733,7 @@ const Rentals = () => {
                   <MenuItem value="cheque">Cheque</MenuItem>
                   <MenuItem value="bank_transfer">Bank Transfer</MenuItem>
                   <MenuItem value="cash">Cash</MenuItem>
-                </TextField>
+                </TextField>}
                 <TextField label="Notes" size="small" multiline rows={2}
                   value={refundForm.notes}
                   onChange={e => setRefundForm(p => ({ ...p, notes: e.target.value }))}
@@ -3747,7 +3755,7 @@ const Rentals = () => {
             onClick={() => refundInvoice && refundMut.mutate({ id: refundInvoice.id, data: { amount: refundForm.amount, payment_method: refundForm.payment_method || undefined, notes: refundForm.notes || undefined } })}
             sx={{ borderRadius: '12px', fontWeight: 600 }}
           >
-            {refundMut.isPending ? 'Processing…' : 'Record Refund'}
+            {refundMut.isPending ? 'Processing…' : refundInvoice && refundGoesToCard(refundInvoice.transactions, refundForm.payment_method) ? 'Refund to card' : 'Record Refund'}
           </Button>
         </DialogActions>
       </Dialog>

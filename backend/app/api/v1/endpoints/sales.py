@@ -30,7 +30,7 @@ from app.models.user_facility import UserFacility
 from app.utils.tax_exemption import is_tax_exempt, tax_label
 from app.utils.facility_access import require_facility_access, scope_query_to_user_facilities
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
-from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
+from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.invoice_refunds import issue_invoice_refund, mark_refund_failed
 from app.utils.square_payments import SquareRequestError
 from app.utils.invoice_approval import (
@@ -497,7 +497,6 @@ def _recipient_response(recipient: SalesQuotationRecipient) -> dict[str, Any]:
 
 
 def _invoice_response(invoice: Invoice) -> dict[str, Any]:
-    refunded_amount = _money(invoice.refunded_amount)
     return {
         "id": invoice.id,
         "invoice_number": invoice.invoice_number,
@@ -524,9 +523,7 @@ def _invoice_response(invoice: Invoice) -> dict[str, Any]:
         # Added when paid by card; part of the total.
         "card_fee_amount": invoice.card_fee_amount,
         "amount_paid": invoice.amount_paid,
-        "refunded_amount": refunded_amount,
-        "net_paid": max(_money(invoice.amount_paid) - refunded_amount, Decimal("0")),
-        "refund_status": invoice.refund_status or "none",
+        **refund_response(invoice),
         "balance_due": invoice.balance_due,
         "status": invoice.status.value if hasattr(invoice.status, "value") else invoice.status,
         "issue_date": invoice.issue_date,
@@ -597,6 +594,7 @@ def _quotation_response(quotation: SalesQuotation) -> dict[str, Any]:
             else None
         ),
         "converted_invoice_amount_paid": quotation.converted_invoice.amount_paid if quotation.converted_invoice else None,
+        "converted_invoice_refund": refund_response(quotation.converted_invoice),
         "converted_invoice_balance_due": quotation.converted_invoice.balance_due if quotation.converted_invoice else None,
         "converted_invoice_due_date": quotation.converted_invoice.due_date if quotation.converted_invoice else None,
         "converted_invoice_payment_method": quotation.converted_invoice.payment_method if quotation.converted_invoice else quotation.payment_method,

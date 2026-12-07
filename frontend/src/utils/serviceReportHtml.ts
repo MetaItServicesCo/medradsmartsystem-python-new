@@ -1,4 +1,5 @@
 import { fetchFacility, type Facility } from '@/api/facilities'
+import { invoiceStatus, refundLines } from '@/utils/invoiceRefunds'
 import { buildInspectionReportDocumentHtml, INSPECTION_REPORT_CSS } from '@/utils/inspectionReportHtml'
 import { facilityAddressLines } from '@/utils/facilityAddress'
 
@@ -333,11 +334,12 @@ const serviceBillingPageHtml = (sr: any) => {
     ['Invoice #', invoice.invoice_number],
     ['Issue Date', fmtDate(invoice.issue_date)],
     ['Due Date', fmtDate(invoice.due_date)],
-    ['Status', displayStatus(invoice.status)],
+    ['Status', displayStatus(invoiceStatus(invoice))],
     ['Subtotal', money(invoice.subtotal)],
     ['Tax', money(invoice.tax_amount)],
     ['Discount', money(invoice.discount_amount)],
     ['Amount Paid', money(paid)],
+    ...refundLines(invoice, money),
     ['Balance Due', money(invoice.balance_due)],
     ['Payment Method', displayStatus(invoice.payment_method, '')],
   ] : [

@@ -7,6 +7,7 @@
  * through a quotation. Test equipment appears only if some was used.
  */
 import type { ServiceInvoiceDocument } from '@/api/serviceRequests'
+import { invoiceStatus, refundLines } from '@/utils/invoiceRefunds'
 import { printStyles } from '@/utils/invoiceDocumentStyles'
 import { facilityAddressLines } from '@/utils/facilityAddress'
 
@@ -162,7 +163,7 @@ export const buildServiceInvoiceHtml = async (doc: ServiceInvoiceDocument): Prom
         </div>
       </div>
       <div class="head-right">
-        <span class="status-pill">${esc(statusLabel(doc.status))}</span>
+        <span class="status-pill">${esc(statusLabel(invoiceStatus(doc)))}</span>
       </div>
     </section>
     <div class="accent-bar"></div>
@@ -246,6 +247,7 @@ export const buildServiceInvoiceHtml = async (doc: ServiceInvoiceDocument): Prom
           ${cardFee ? charge(doc.card_fee_label || 'Card processing fee', cardFee) : ''}
           <div class="grand"><span>Grand Total</span><span>${esc(money(doc.total_amount))}</span></div>
           ${paid ? charge('Paid', paid) : ''}
+          ${refundLines(doc, money).map(([label, amount]) => `<div><span>${esc(label)}</span><strong>${esc(amount)}</strong></div>`).join('')}
           <div><span>Balance</span><strong class="balance">${esc(money(doc.balance_due))}</strong></div>
         </section>
       </div>

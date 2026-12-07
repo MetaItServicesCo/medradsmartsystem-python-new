@@ -42,7 +42,7 @@ from app.utils.facility_access import (
     get_user_facility_ids,
 )
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
-from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
+from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.payment_receipts import deliver_payment_receipt, queue_rental_payment_receipt
 from app.utils.invoice_refunds import execute_square_invoice_refund, issue_invoice_refund, mark_refund_failed
 from app.utils.invoice_approval import (
@@ -493,8 +493,7 @@ def _invoice_response(invoice: Invoice) -> dict[str, Any]:
         "card_fee_amount": invoice.card_fee_amount,
         "amount_paid": invoice.amount_paid,
         "balance_due": invoice.balance_due,
-        "refunded_amount": invoice.refunded_amount,
-        "refund_status": invoice.refund_status,
+        **refund_response(invoice),
         "status": invoice.status.value if hasattr(invoice.status, "value") else invoice.status,
         "issue_date": invoice.issue_date,
         "due_date": invoice.due_date,
@@ -655,6 +654,7 @@ def _rental_response(rental: Rental) -> dict[str, Any]:
             else None
         ),
         "converted_invoice_amount_paid": rental.converted_invoice.amount_paid if rental.converted_invoice else None,
+        "converted_invoice_refund": refund_response(rental.converted_invoice),
         "converted_invoice_balance_due": rental.converted_invoice.balance_due if rental.converted_invoice else None,
         "converted_invoice_payment_method": rental.converted_invoice.payment_method if rental.converted_invoice else None,
         "created_by_id": rental.created_by_id,

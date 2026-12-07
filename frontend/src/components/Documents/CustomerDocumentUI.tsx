@@ -71,6 +71,8 @@ const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   declined: { bg: '#FEE2E2', color: '#B91C1C' },
   cancelled: { bg: '#FEE2E2', color: '#B91C1C' },
   overdue: { bg: '#FEE2E2', color: '#B91C1C' },
+  partially_refunded: { bg: '#FFEDD5', color: '#C2410C' },
+  refunded: { bg: '#FFEDD5', color: '#C2410C' },
   pending: { bg: '#F1F5F9', color: '#475569' },
 }
 

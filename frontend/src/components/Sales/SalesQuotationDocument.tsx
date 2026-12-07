@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material'
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline'
+import { refundLines, type InvoiceRefunds } from '@/utils/invoiceRefunds'
 import PrintIcon from '@mui/icons-material/Print'
 
 import type { SalesQuotationLineItem } from '@/api/sales'
@@ -68,6 +69,7 @@ interface SalesQuotationDocumentProps {
   invoiceNumber?: string | null
   invoicePaid?: boolean
   invoiceAmountPaid?: number | string | null
+  invoiceRefund?: InvoiceRefunds | null
   invoiceBalanceDue?: number | string | null
   // Internal surfaces (the admin View dialog) set this to surface the revision
   // number; the customer-facing document leaves it off so revisions stay internal.
@@ -87,6 +89,7 @@ const SalesQuotationDocument = ({
   invoiceNumber,
   invoicePaid = false,
   invoiceAmountPaid,
+  invoiceRefund,
   invoiceBalanceDue,
   showRevision = false,
 }: SalesQuotationDocumentProps) => {
@@ -300,6 +303,12 @@ const SalesQuotationDocument = ({
                   <TableCell align="right" sx={{ ...numSx, color: '#059669', fontWeight: 800 }}>{money(invoiceAmountPaid)}</TableCell>
                 </TableRow>
               )}
+              {isInvoice && invoiceRefund && refundLines({ ...invoiceRefund, amount_paid: invoiceAmountPaid }, money).map(([label, amount], index) => (
+                <TableRow key={`refund-${index}`}>
+                  <TableCell sx={{ fontWeight: 800 }}>{label}</TableCell>
+                  <TableCell align="right" sx={numSx}>{amount}</TableCell>
+                </TableRow>
+              ))}
               {isInvoice && invoiceBalanceDue !== undefined && invoiceBalanceDue !== null && (
                 <TableRow sx={{ bgcolor: '#EEF2FF' }}>
                   <TableCell sx={{ fontWeight: 950 }}>Balance Due</TableCell>

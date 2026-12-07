@@ -28,7 +28,7 @@ from app.models.user import User, UserRole
 from app.utils.facility_access import get_user_facility_ids
 from app.utils.other_charges import other_charges_response
 from app.utils.invoice_editing import editable_line_items, strip_invoice_edit_metadata
-from app.utils.invoice_ledger import add_invoice_transaction, record_payment_delta
+from app.utils.invoice_ledger import add_invoice_transaction, record_payment_delta, refund_response
 from app.utils.rental_billing import (
     _initial_invoice_amounts, advance_billing_date, billing_period_date,
     effective_period_count, projected_billing_schedule,
@@ -186,6 +186,7 @@ def _invoice_view(invoice: Invoice) -> dict[str, Any]:
         "discount_amount": invoice.discount_amount,
         "total_amount": invoice.total_amount,
         "amount_paid": invoice.amount_paid,
+        **refund_response(invoice),
         "balance_due": invoice.balance_due,
         "card_fee_amount": invoice.card_fee_amount,
         "card_charge": card_charge(invoice.balance_due).as_dict(),

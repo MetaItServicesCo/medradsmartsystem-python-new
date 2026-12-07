@@ -1,4 +1,5 @@
 import type { OtherCharge } from '@/utils/otherCharges'
+import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 import apiClient from './client'
 import type { CardCharge } from './cardPayments'
 
@@ -204,6 +205,7 @@ export interface SalesQuotation {
   converted_invoice_number: string | null
   converted_invoice_status: SalesInvoiceStatus | string | null
   converted_invoice_amount_paid: number | null
+  converted_invoice_refund?: InvoiceRefunds
   converted_invoice_balance_due: number | null
   converted_invoice_due_date: string | null
   converted_invoice_payment_method: string | null
@@ -218,7 +220,7 @@ export interface SalesQuotation {
   payment_authorizations?: SalesPaymentAuthorization[]
 }
 
-export interface SalesInvoice {
+export interface SalesInvoice extends InvoiceRefunds {
   id: number
   invoice_number: string
   invoice_type: string
@@ -402,7 +404,7 @@ export interface SalesQuotationPortal {
     card_fee_amount?: number | string
     /** What a card payment charges now: the balance, the card processing fee, and both. */
     card_charge?: CardCharge
-  } | null
+  } & InvoiceRefunds | null
 }
 
 export interface SalesPublicPaymentAuthorization {

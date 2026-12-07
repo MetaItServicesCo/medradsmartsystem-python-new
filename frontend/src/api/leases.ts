@@ -19,6 +19,7 @@ export interface LeaseInvoiceBrief {
   status: string
   total_amount: string
   amount_paid: string
+  refunded_amount?: string
   balance_due: string
   due_date: string | null
   payable: boolean

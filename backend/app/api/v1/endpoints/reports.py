@@ -18,6 +18,7 @@ from app.models.invoice import Invoice, InvoiceStatus, InvoiceType
 from app.models.service_request import ServiceRequest, ServiceRequestStatus
 from app.models.user import User, UserRole
 from app.utils.facility_access import scope_query_to_user_facilities
+from app.utils.invoice_ledger import refund_response
 from app.utils.permission_deps import require_module_access
 from app.utils.permissions import also_assigned, assigned_only
 from app.utils.invoice_approval import scope_invoice_approval_visibility
@@ -180,6 +181,7 @@ def _service_report_row(sr: ServiceRequest, invoice: Optional[Invoice] = None) -
             "discount_amount": _money(invoice.discount_amount),
             "total_amount": _money(invoice.total_amount),
             "amount_paid": _money(invoice.amount_paid),
+            **refund_response(invoice),
             "balance_due": _money(invoice.balance_due),
             "issue_date": _dt(invoice.issue_date),
             "due_date": _dt(invoice.due_date),

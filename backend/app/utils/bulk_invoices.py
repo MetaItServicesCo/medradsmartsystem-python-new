@@ -39,6 +39,7 @@ from app.models.invoice import Invoice, InvoiceStatus, InvoiceType, PaymentProof
 from app.models.payment_operation import PaymentOperation
 from app.models.user import User
 from app.utils.bulk_invoice_lock import locking_bulk
+from app.utils.invoice_ledger import refund_response
 from app.utils.card_fee import card_charge, card_fee_label, remember_card_charge, remembered_card_fee, succeeded_response
 from app.utils.email import send_html_email
 from app.utils.invoice_approval import BILLING_APPROVAL_APPROVED, invoice_requires_billing_approval
@@ -397,6 +398,7 @@ def _generic_document(invoice: Invoice) -> dict[str, Any]:
         "total_amount": f"{money(invoice.total_amount):.2f}",
         "card_fee_amount": f"{money(invoice.card_fee_amount):.2f}",
         "amount_paid": f"{money(invoice.amount_paid):.2f}",
+        **refund_response(invoice),
         "balance_due": f"{money(invoice.balance_due):.2f}",
         "status": _status_value(invoice.status),
         "issue_date": invoice.issue_date,

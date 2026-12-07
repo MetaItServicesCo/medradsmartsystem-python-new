@@ -11,9 +11,10 @@ import {
   type PrintableLineItem,
 } from '@/components/Billing/InvoicePrintDialog'
 import { printStyles } from '@/utils/invoiceDocumentStyles'
+import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 
 /** What the link page receives: the invoice's own fields, nothing internal. */
-export interface InspectionInvoiceDocument {
+export interface InspectionInvoiceDocument extends InvoiceRefunds {
   invoice_number: string
   invoice_type?: string | null
   customer_name: string
@@ -73,6 +74,9 @@ export const inspectionPrintableInvoice = (invoice: InspectionInvoiceDocument): 
     discount_amount: Number(invoice.discount_amount || 0),
     total_amount: amount,
     amount_paid: Number(invoice.amount_paid || 0),
+    refunded_amount: invoice.refunded_amount,
+    refund_status: invoice.refund_status,
+    refunds: invoice.refunds,
     balance_due: Number(invoice.balance_due || 0),
     status: String(invoice.status || ''),
     issue_date: invoice.issue_date || invoice.created_at,

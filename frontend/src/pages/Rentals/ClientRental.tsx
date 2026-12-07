@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { invoiceStatus, refundLines } from '@/utils/invoiceRefunds'
 import { useParams } from 'react-router-dom'
 import {
   Alert, Box, Button, Card, Checkbox, Chip, CircularProgress, Divider,
@@ -100,6 +101,9 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
         {Number(invoice.amount_paid || 0) > 0 && (
           <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600, color: '#059669' }}>Paid</TableCell><TableCell align="right" sx={{ color: '#059669' }}>{money(invoice.amount_paid)}</TableCell></TableRow>
         )}
+        {refundLines(invoice, money).map(([label, amount], index) => (
+          <TableRow key={`refund-${index}`}><TableCell colSpan={3} sx={{ fontWeight: 600 }}>{label}</TableCell><TableCell align="right">{amount}</TableCell></TableRow>
+        ))}
         <TableRow sx={{ bgcolor: '#EEF2FF' }}><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Balance Due</TableCell><TableCell align="right" sx={{ fontWeight: 600 }}>{money(invoice.balance_due)}</TableCell></TableRow>
       </TableBody>
     </Table>
@@ -690,7 +694,8 @@ const ClientRental = () => {
             {invoices.length === 0 ? <Typography sx={{ color: '#6B7280', fontWeight: 700 }}>No invoices yet.</Typography> : (
           <Box sx={{ display: 'grid', gap: 1.5 }}>
             {invoices.map(invoice => {
-              const style = customerDocumentStatusStyle(invoice.status)
+              const status = invoiceStatus(invoice)
+              const style = customerDocumentStatusStyle(status)
               const unpaid = Number(invoice.balance_due || 0) > 0 && invoice.status !== 'paid'
               return (
                 <Card
@@ -706,7 +711,7 @@ const ClientRental = () => {
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                     <Box><Typography sx={{ fontWeight: 600, color: '#1E3A8A' }}>{invoice.invoice_number}</Typography><Typography sx={{ color: '#6B7280', fontSize: 13 }}>{invoice.id === initialInvoiceId ? 'Initial rental invoice' : invoice.notes || 'Recurring rental invoice'} · due {dateLabel(invoice.due_date)}</Typography></Box>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                      <Box sx={{ textAlign: 'right' }}><Typography sx={{ fontWeight: 600, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.total_amount)}</Typography><Chip size="small" label={invoice.status.replace('_', ' ')} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} /></Box>
+                      <Box sx={{ textAlign: 'right' }}><Typography sx={{ fontWeight: 600, color: '#1E3A8A', fontSize: 18 }}>{money(invoice.total_amount)}</Typography><Chip size="small" label={status.replace('_', ' ')} sx={{ fontWeight: 600, textTransform: 'none', bgcolor: style.bg, color: style.color }} /></Box>
                       <Button
                         className="rental-screen-only"
                         variant="outlined"

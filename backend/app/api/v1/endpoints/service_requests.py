@@ -61,7 +61,7 @@ from app.utils.service_tax import (
     tax_on,
 )
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
-from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
+from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.invoice_approval import (
     approval_response,
     approve_invoice_for_billing,
@@ -908,6 +908,7 @@ def _service_invoice_response(invoice: Invoice) -> dict[str, Any]:
         # Added when paid by card; part of the total.
         "card_fee_amount": invoice.card_fee_amount,
         "amount_paid": invoice.amount_paid,
+        **refund_response(invoice),
         "balance_due": invoice.balance_due,
         "status": invoice.status.value if hasattr(invoice.status, "value") else invoice.status,
         "issue_date": invoice.issue_date,

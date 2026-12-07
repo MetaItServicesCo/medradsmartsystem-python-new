@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { invoiceStatus, refundedAmount } from '@/utils/invoiceRefunds'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useParams } from 'react-router-dom'
 import {
@@ -317,6 +318,7 @@ const ClientQuotation = () => {
           invoiceNumber={isDirectInvoice || quotation.selection_status === 'accepted' ? data.invoice?.invoice_number : undefined}
           invoicePaid={data.invoice?.status === 'paid'}
           invoiceAmountPaid={data.invoice?.amount_paid}
+          invoiceRefund={data.invoice}
           invoiceBalanceDue={data.invoice?.balance_due}
         />
 
@@ -362,8 +364,9 @@ const ClientQuotation = () => {
                       Thank you for your payment
                     </Typography>
                     <Typography sx={{ mt: 0.7, color: '#047857', lineHeight: 1.6 }}>
-                      Your payment has been received successfully. Invoice {data.invoice.invoice_number} is fully paid,
-                      and no further payment is due.
+                      {refundedAmount(data.invoice) > 0
+                        ? `Invoice ${data.invoice.invoice_number} was paid, and ${money(refundedAmount(data.invoice))} of it has been refunded. No further payment is due.`
+                        : `Your payment has been received successfully. Invoice ${data.invoice.invoice_number} is fully paid, and no further payment is due.`}
                     </Typography>
                   </Box>
                 </Box>
@@ -378,7 +381,7 @@ const ClientQuotation = () => {
                   {[
                     ['Invoice', data.invoice.invoice_number],
                     ['Amount received', money(data.invoice.amount_paid)],
-                    ['Payment status', 'Paid'],
+                    ['Payment status', { refunded: 'Refunded', partially_refunded: 'Partially refunded' }[invoiceStatus(data.invoice)] || 'Paid'],
                   ].map(([label, value], index) => (
                     <Box
                       key={label}
