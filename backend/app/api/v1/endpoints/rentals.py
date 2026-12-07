@@ -44,7 +44,7 @@ from app.utils.facility_access import (
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
 from app.utils.payment_receipts import deliver_payment_receipt, queue_rental_payment_receipt
-from app.utils.invoice_refunds import execute_square_invoice_refund, issue_invoice_refund
+from app.utils.invoice_refunds import execute_square_invoice_refund, issue_invoice_refund, mark_refund_failed
 from app.utils.invoice_approval import (
     approval_response,
     ensure_financial_edit_allowed,
@@ -907,11 +907,15 @@ def _settle_deposit_refund(
         result["method"] = "none"
         return result
 
-    # The deposit is always the first invoice raised for the agreement.
+    # The deposit is always the first invoice raised for the agreement. Locked, and
+    # re-read, so a refund made at the same moment is counted.
+    db.flush()
     deposit_invoice = (
         db.query(Invoice)
         .filter(Invoice.rental_id == rental.id)
         .order_by(Invoice.id.asc())
+        .populate_existing()
+        .with_for_update()
         .first()
     )
     if deposit_invoice is None:
@@ -923,8 +927,7 @@ def _settle_deposit_refund(
             deposit_invoice,
             refund_amount,
             user=user,
-            reason=f"Security deposit settlement · {rental.rental_number}",
-            description="Security deposit refund",
+            description=f"Security deposit refund · {rental.rental_number}",
         )
     except SquareRequestError as exc:
         result["error"] = str(exc)
@@ -3439,7 +3442,7 @@ def refund_rental_invoice(
     require_invoice_approved(invoice)
 
     from uuid import uuid4
-    from app.utils.payment_idempotency import get_or_create_operation, mark_operation_failed, mark_operation_succeeded, payment_fingerprint, replay_or_raise
+    from app.utils.payment_idempotency import get_or_create_operation, mark_operation_succeeded, payment_fingerprint, replay_or_raise
     operation_key = payload.idempotency_key or f"legacy-rental-refund-{invoice.id}-{uuid4()}"
     operation, replay = get_or_create_operation(
         db,
@@ -3456,8 +3459,8 @@ def refund_rental_invoice(
         provider="square" if invoice.payment_method == "square_card" else "manual",
         created_by_id=current_user.id,
     )
-    if replay:
-        replay_or_raise(operation)
+    # Already done: answer as before. A refund that failed is tried again.
+    if replay and replay_or_raise(operation) is not None:
         db.refresh(invoice)
         return _invoice_response(invoice)
 
@@ -3473,10 +3476,9 @@ def refund_rental_invoice(
             payment_method=payload.payment_method,
             notes=payload.notes,
             user=current_user,
-            idempotency_key=operation_key,
         )
     except SquareRequestError as exc:
-        mark_operation_failed(operation, str(exc), unknown=exc.indeterminate)
+        mark_refund_failed(operation, exc)
         db.commit()
         raise HTTPException(status_code=exc.status_code, detail=str(exc))
 

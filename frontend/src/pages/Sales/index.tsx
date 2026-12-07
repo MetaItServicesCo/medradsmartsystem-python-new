@@ -35,6 +35,7 @@ import ClippedTooltipText from '@/components/ClippedTooltipText'
 import { NumericField } from '@/components/NumericField'
 import { OtherChargesField } from '@/components/OtherCharges/OtherChargesField'
 import { otherChargeCells, otherChargesFrom, otherChargesPayload } from '@/utils/otherCharges'
+import { refundGoesToCard } from '@/utils/refundDestination'
 import DateRangeFilter from '@/components/DateRangeFilter'
 import DeliveryLinkDialog, { type DeliveryLink } from '@/components/DeliveryLinkDialog'
 import PartSearchAutocomplete from '@/components/PartSearchAutocomplete'
@@ -927,7 +928,8 @@ const Sales = () => {
   const refundMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: { amount: number; payment_method?: string; notes?: string } }) => refundSalesInvoice(id, data),
     onSuccess: invoice => {
-      toast.success('Refund recorded in the invoice ledger')
+      const refunded = (invoice.transactions || []).find(t => t.transaction_type === 'refund')
+      toast.success(refunded?.is_square ? 'Refund issued to card and recorded' : 'Refund recorded in the invoice ledger')
       setRefundInvoice(null)
       invalidateSales()
       locateSalesRecord('/sales/invoices', `sales-invoice-${invoice.id}`, invoice.invoice_number, 'Refunded invoice located')
@@ -3459,13 +3461,13 @@ const Sales = () => {
                 <Typography sx={{ color: '#6B7280', fontSize: 12 }}>
                   Refunds do not automatically restock a sold part.
                 </Typography>
-                {(refundInvoice.transactions || []).some(t => t.transaction_type === 'payment' && Boolean(t.reference_number)) ? (
+                {refundGoesToCard(refundInvoice.transactions, refundForm.payment_method) ? (
                   <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
                     This will refund the amount to the customer's card through Square.
                   </Typography>
                 ) : (
                   <Typography sx={{ color: '#92400E', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
-                    Paid offline — recorded as a manual refund (return the money via the original method).
+                    Recorded as a manual refund (return the money via the original method).
                   </Typography>
                 )}
               </Card>

@@ -218,6 +218,22 @@ def disable_square_card(card_id: str) -> dict[str, Any]:
     )
 
 
+def get_square_payment(payment_id: str) -> dict[str, Any]:
+    """Read a payment from Square, including how much of it was already refunded."""
+    try:
+        response = httpx.get(
+            f"{_square_base_url()}/payments/{quote(payment_id, safe='')}", headers=_headers(), timeout=25,
+        )
+        payload = response.json()
+    except (httpx.RequestError, ValueError) as exc:
+        raise SquareRequestError("Square could not be reached. Please try again.") from exc
+    payment = payload.get("payment") if isinstance(payload, dict) else None
+    if response.status_code >= 400 or not isinstance(payment, dict):
+        message, errors = _error_message(payload, "Square could not find the card payment")
+        raise SquareRequestError(message, status_code=400 if response.status_code < 500 else 502, errors=errors)
+    return payment
+
+
 def create_square_refund(
     *,
     payment_id: str,
@@ -225,7 +241,9 @@ def create_square_refund(
     amount: Any,
     reason: str | None = None,
 ) -> dict[str, Any]:
-    """Refund `amount` against a completed Square payment (partial refunds allowed)."""
+    """Refund `amount` against a completed Square payment (partial refunds allowed).
+
+    An error marked ``indeterminate`` means the refund may have gone through."""
     body: dict[str, Any] = {
         "idempotency_key": idempotency_key,
         "payment_id": payment_id,
@@ -236,10 +254,22 @@ def create_square_refund(
     }
     if reason:
         body["reason"] = reason[:192]
-    payload = _square_post("/refunds", body, "Square could not process the refund")
-    refund = payload.get("refund")
-    if not isinstance(refund, dict) or not refund.get("id"):
-        raise SquareRequestError("Square returned an invalid refund response")
+    try:
+        payload = _square_post("/refunds", body, "Square could not process the refund")
+        refund = payload.get("refund")
+        if not isinstance(refund, dict) or not refund.get("id"):
+            raise SquareRequestError("Square returned an invalid refund response")
+    except SquareRequestError as exc:
+        if exc.status_code < 500:
+            raise
+        raise SquareRequestError(
+            "Square did not confirm the refund. Check the Square Dashboard before returning the money another way. "
+            "Trying the same refund again here will not refund it twice.",
+            errors=exc.errors,
+            indeterminate=True,
+        ) from exc
+    if str(refund.get("status") or "").upper() in {"FAILED", "REJECTED"}:
+        raise SquareRequestError("Square declined the refund", status_code=400)
     return refund
 
 

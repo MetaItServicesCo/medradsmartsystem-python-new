@@ -37,6 +37,7 @@ import { NumericField } from '@/components/NumericField'
 import { OtherChargesField } from '@/components/OtherCharges/OtherChargesField'
 import { OtherChargesList } from '@/components/OtherCharges/OtherChargesList'
 import { otherChargesFrom, otherChargesPayload, otherChargesTotal, rentalChargesForPeriod, type OtherCharge } from '@/utils/otherCharges'
+import { refundGoesToCard } from '@/utils/refundDestination'
 import DeliveryLinkDialog, { type DeliveryLink } from '@/components/DeliveryLinkDialog'
 import DateRangeFilter from '@/components/DateRangeFilter'
 import FacilitySearchAutocomplete from '@/components/FacilitySearchAutocomplete'
@@ -1185,8 +1186,8 @@ const Rentals = () => {
   const refundMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: { amount: number; payment_method?: string; notes?: string } }) => refundRentalInvoice(id, data),
     onSuccess: (invoice) => {
-      const refunded = (invoice.transactions || []).filter(t => t.transaction_type === 'refund').slice(-1)[0]
-      toast.success(refunded?.payment_method === 'square_card' ? 'Refund issued to card and recorded' : 'Refund recorded in the invoice ledger')
+      const refunded = (invoice.transactions || []).find(t => t.transaction_type === 'refund')
+      toast.success(refunded?.is_square ? 'Refund issued to card and recorded' : 'Refund recorded in the invoice ledger')
       setRefundInvoice(null)
       invalidateRentals()
       focusRecord(`rental-invoice-${invoice.id}`, invoice.invoice_number, {
@@ -3705,7 +3706,7 @@ const Rentals = () => {
         <DialogContent dividers>
           {refundInvoice && (() => {
             const refundable = refundableOf(refundInvoice)
-            const cardPaid = (refundInvoice.transactions || []).some(t => t.transaction_type === 'payment' && Boolean(t.reference_number))
+            const cardPaid = refundGoesToCard(refundInvoice.transactions, refundForm.payment_method)
             return (
               <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
                 <Typography sx={{ fontWeight: 600 }}>Invoice #: {refundInvoice.invoice_number}</Typography>
@@ -3732,7 +3733,7 @@ const Rentals = () => {
                 <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: cardPaid ? '#047857' : '#92400E' }}>
                   {cardPaid
                     ? `${money(refundForm.amount)} will be refunded to the customer's card through Square.`
-                    : `This invoice was paid offline — ${money(refundForm.amount)} is recorded as a manual refund (return the money via the original method).`}
+                    : `${money(refundForm.amount)} is recorded as a manual refund (return the money via the original method).`}
                 </Typography>
               </Box>
             )

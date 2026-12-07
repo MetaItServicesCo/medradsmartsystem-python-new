@@ -266,6 +266,7 @@ export interface InvoiceTransaction {
   invoice_id: number
   facility_id: number | null
   transaction_type: string
+  is_square?: boolean
   amount: number
   payment_method: string | null
   reference_number: string | null

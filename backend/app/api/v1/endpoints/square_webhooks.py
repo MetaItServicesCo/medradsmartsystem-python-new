@@ -19,6 +19,8 @@ from app.utils.invoice_ledger import (
     record_payment_delta,
     record_status_change,
 )
+from app.utils.invoice_refunds import set_refunded_amount
+from app.utils.notifications import notify_admins
 from app.utils.payment_receipts import queue_rental_payment_receipt, queue_sales_payment_receipt
 from app.utils.square_payments import minor_units_to_amount, verify_square_webhook_signature
 from app.utils.card_fee import apply_card_fee, remembered_card_fee, succeeded_response
@@ -287,18 +289,8 @@ def _sync_completed_quotation_payment(db: Session, payment: dict[str, Any], refe
     return "processed" if recorded else "duplicate"
 
 
-def _sync_completed_refund(db: Session, refund: dict[str, Any]) -> str:
-    refund_id = str(refund.get("id") or "").strip()
-    payment_id = str(refund.get("payment_id") or "").strip()
-    if not refund_id or not payment_id:
-        return "ignored"
-    if (
-        db.query(InvoiceTransaction.id)
-        .filter(InvoiceTransaction.reference_number == refund_id)
-        .first()
-    ):
-        return "duplicate"
-
+def _lock_refunded_invoice(db: Session, payment_id: str) -> Invoice | None:
+    """The invoice a Square payment paid, locked: a refund being recorded by the app finishes first."""
     source_payment = (
         db.query(InvoiceTransaction)
         .filter(
@@ -308,15 +300,63 @@ def _sync_completed_refund(db: Session, refund: dict[str, Any]) -> str:
         .first()
     )
     if not source_payment:
-        return "ignored"
-    invoice = (
+        return None
+    return (
         db.query(Invoice)
         .filter(Invoice.id == source_payment.invoice_id)
         .with_for_update()
         .first()
     )
+
+
+def _sync_failed_refund(db: Session, refund: dict[str, Any]) -> str:
+    """Square accepted a refund, then could not complete it: the money never reached the customer."""
+    refund_id = str(refund.get("id") or "").strip()
+    invoice = _lock_refunded_invoice(db, str(refund.get("payment_id") or "").strip())
+    if not refund_id or not invoice:
+        return "ignored"
+    transaction = (
+        db.query(InvoiceTransaction)
+        .filter(
+            InvoiceTransaction.invoice_id == invoice.id,
+            InvoiceTransaction.reference_number == refund_id,
+            InvoiceTransaction.transaction_type == "refund",
+        )
+        .first()
+    )
+    if not transaction:
+        return "ignored"
+    transaction.transaction_type = "refund_failed"
+    transaction.description = f"{transaction.description} - Square could not complete this refund"
+    set_refunded_amount(invoice, _money(invoice.refunded_amount) - _money(transaction.amount))
+    notify_admins(
+        db,
+        title="Refund failed",
+        message=(
+            f"Square could not complete the ${_money(transaction.amount):.2f} refund for {invoice.invoice_number}. "
+            "The customer has not received the money."
+        ),
+        notification_type="billing",
+        link_url=f"/billing?search={invoice.invoice_number}",
+    )
+    db.commit()
+    return "processed"
+
+
+def _sync_completed_refund(db: Session, refund: dict[str, Any]) -> str:
+    refund_id = str(refund.get("id") or "").strip()
+    payment_id = str(refund.get("payment_id") or "").strip()
+    if not refund_id or not payment_id:
+        return "ignored"
+    invoice = _lock_refunded_invoice(db, payment_id)
     if not invoice:
         return "ignored"
+    if (
+        db.query(InvoiceTransaction.id)
+        .filter(InvoiceTransaction.reference_number == refund_id)
+        .first()
+    ):
+        return "duplicate"
     amount = minor_units_to_amount((refund.get("amount_money") or {}).get("amount"))
     currency = str((refund.get("amount_money") or {}).get("currency") or "").upper()
     expected_currency = settings.SQUARE_CURRENCY.strip().upper() or "USD"
@@ -335,9 +375,10 @@ def _sync_completed_refund(db: Session, refund: dict[str, Any]) -> str:
             .filter(
                 PaymentOperation.invoice_id == invoice.id,
                 PaymentOperation.operation_type == "invoice_refund",
-                PaymentOperation.status.in_(["processing", "unknown"]),
+                PaymentOperation.status.in_(["processing", "unknown", "unconfirmed"]),
                 PaymentOperation.amount == amount,
             )
+            .order_by(PaymentOperation.id.desc())
             .with_for_update()
             .first()
         )
@@ -358,13 +399,7 @@ def _sync_completed_refund(db: Session, refund: dict[str, Any]) -> str:
             provider="square",
         )
 
-    invoice.refunded_amount = _money(invoice.refunded_amount) + amount
-    invoice.refund_status = (
-        "refunded"
-        if _money(invoice.refunded_amount) >= _money(invoice.amount_paid)
-        else "partially_refunded"
-    )
-    invoice.updated_at = datetime.utcnow()
+    set_refunded_amount(invoice, _money(invoice.refunded_amount) + amount)
     transaction = add_invoice_transaction(
         db,
         invoice,
@@ -456,8 +491,11 @@ async def receive_square_webhook(
                 result = _sync_completed_payment(db, payment)
         elif event_type in {"refund.created", "refund.updated"}:
             refund = event_object.get("refund") or {}
-            if str(refund.get("status") or "").upper() == "COMPLETED":
+            refund_status = str(refund.get("status") or "").upper()
+            if refund_status == "COMPLETED":
                 result = _sync_completed_refund(db, refund)
+            elif refund_status in {"FAILED", "REJECTED"}:
+                result = _sync_failed_refund(db, refund)
     except Exception as exc:
         db.rollback()
         event = db.query(PaymentWebhookEvent).filter(PaymentWebhookEvent.event_id == event_id).with_for_update().first()

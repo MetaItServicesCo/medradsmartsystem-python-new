@@ -24,6 +24,13 @@ def _reference(db: Session, invoice: Invoice, prefix: str) -> str:
     return f"{prefix}-{invoice.invoice_number}-{count + pending + 1:02d}"
 
 
+def is_square_transaction(transaction: Any) -> bool:
+    """A payment or refund Square itself processed. Those rows carry Square's id as their
+    reference and name it in the description; manual and imported rows never do both."""
+    reference = str(transaction.reference_number or "").strip()
+    return bool(reference) and f"({reference})" in str(transaction.description or "")
+
+
 def transaction_response(transaction: InvoiceTransaction) -> dict[str, Any]:
     return {
         "id": transaction.id,
@@ -35,6 +42,7 @@ def transaction_response(transaction: InvoiceTransaction) -> dict[str, Any]:
         "card_brand": getattr(transaction, "card_brand", None),
         "card_last4": getattr(transaction, "card_last4", None),
         "reference_number": transaction.reference_number,
+        "is_square": is_square_transaction(transaction),
         "description": transaction.description,
         "created_by_id": transaction.created_by_id,
         "created_by_name": transaction.created_by.full_name if transaction.created_by else None,
