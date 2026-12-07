@@ -756,7 +756,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
               <Box data-quotation-draft-totals sx={{ display: 'grid', gap: 0.25, justifyContent: 'end', textAlign: 'right' }}>
                 <Typography sx={{ color: '#64748B', fontWeight: 700 }}>Subtotal: ${draft.subtotal.toFixed(2)}</Typography>
                 <Typography sx={{ color: '#64748B', fontWeight: 700 }}>
-                  Tax ({serviceTaxRate}% on parts and other items, labor not taxed): ${draft.tax.toFixed(2)}
+                  {serviceTaxRate === 0 ? 'Tax (Exempt)' : `Tax (${serviceTaxRate}% on parts and other items, labor not taxed)`}: ${draft.tax.toFixed(2)}
                 </Typography>
                 <Typography sx={{ fontWeight: 600, fontSize: '1.1rem' }}>Total: ${draft.total.toFixed(2)}</Typography>
               </Box>

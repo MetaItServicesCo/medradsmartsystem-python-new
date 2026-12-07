@@ -32,7 +32,7 @@ from app.utils.invoice_ledger import add_invoice_transaction, record_payment_del
 from app.utils.rental_billing import (
     _initial_invoice_amounts, advance_billing_date, billing_period_date,
     effective_period_count, projected_billing_schedule,
-    invoice_amounts_for_period, apply_projected_discount_to_unpaid_invoice,
+    issued_invoice_amounts, apply_projected_discount_to_unpaid_invoice,
     reprice_unpaid_rental_invoice,
 )
 from app.utils.rental_extensions import OPEN_EXTENSION_STATUSES, current_extension, extension_response
@@ -1059,8 +1059,7 @@ def _pay_rental_invoice(
     )
     payment_amount = Decimal(str(invoice.balance_due or 0))
     if conditional_discount:
-        period_index = max(1, int(invoice.rental_period_number or 1))
-        projected_amounts = invoice_amounts_for_period(rental, period_index, include_conditional=True)
+        projected_amounts = issued_invoice_amounts(invoice, rental, include_conditional=True)
         payment_amount = max(
             Decimal("0"),
             Decimal(str(projected_amounts["total"])) - Decimal(str(invoice.amount_paid or 0)),

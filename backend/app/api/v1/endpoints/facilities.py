@@ -25,6 +25,7 @@ from app.models.equipment import Equipment
 from app.models.audit_log import AuditLog
 from app.utils.logging import log_activity
 from app.utils.facility_access import require_facility_access, scope_query_to_user_facilities
+from app.utils.invoice_approval import is_invoice_approver
 from app.utils.permissions import require_module_permission
 from app.utils.list_search import contains_ci, normalize_list_search, predicates_for_field, value_contains_ci
 from app.utils.upload_security import protected_upload_path
@@ -773,6 +774,12 @@ def export_scoped_facility_data(
         )
 
 
+def _require_tax_exemption_editor(user: User, before: Optional[bool], after: Optional[bool]) -> None:
+    """It removes the tax from a facility's bills, so a facility's own administrator cannot set it."""
+    if bool(before) != bool(after) and not is_invoice_approver(user):
+        raise HTTPException(status_code=403, detail="Only an internal Admin or Super Admin can change tax exemption")
+
+
 @router.post("/", response_model=schemas.Facility, status_code=201)
 def create_facility(
     *,
@@ -782,6 +789,7 @@ def create_facility(
     current_user: User = Depends(get_current_user),
 ) -> Any:
     """Create a new facility — admin/superadmin only."""
+    _require_tax_exemption_editor(current_user, False, facility_in.tax_exemption)
     tier_ids = facility_in.tier_ids
     data = facility_in.model_dump(exclude={"tier_ids"})
     requested_name = _clean_facility_name(data.get("name"))
@@ -846,6 +854,8 @@ def update_facility(
     if tier_ids is None and facility_in.tier_id is not None:
         tier_ids = [facility_in.tier_id] if facility_in.tier_id else []
     update_data = facility_in.model_dump(exclude_unset=True)
+    if "tax_exemption" in update_data:
+        _require_tax_exemption_editor(current_user, facility.tax_exemption, update_data["tax_exemption"])
     if "name" in update_data:
         cleaned_name = _clean_facility_name(update_data.get("name"))
         _lock_facility_name(db, _facility_name_key(cleaned_name))

@@ -53,6 +53,7 @@ from app.utils.payment_idempotency import (
     replay_or_raise,
 )
 from app.utils.payment_receipts import queue_rental_payment_receipt
+from app.utils.tax_exemption import EXEMPT, is_tax_exempt, tax_label
 
 MAX_CHARGE_ATTEMPTS = 3
 
@@ -62,6 +63,23 @@ MAX_CHARGE_ATTEMPTS = 3
 # Tax rounds half a cent up, as the screens show it: 8.25% of $450 is $37.13.
 RENTAL_TAX_RATE = Decimal("8.25")
 RENTAL_TAX_FACTOR = RENTAL_TAX_RATE / Decimal("100")
+
+
+def rental_tax_on(taxable: Decimal, exempt: bool) -> Decimal:
+    """Tax on a rental's taxable charges; none for a tax exempt facility."""
+    if exempt:
+        return Decimal("0.00")
+    return (taxable * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def rental_tax_label(exempt: bool) -> str:
+    return tax_label("Tax", RENTAL_TAX_RATE, exempt)
+
+
+def _invoiced_without_tax(invoice: Invoice) -> bool:
+    """Whether an invoice was made for a tax exempt facility: its tax label says so."""
+    labels = parse_invoice_edit_metadata(invoice.notes).get("labels") or {}
+    return EXEMPT.lower() in str(labels.get("tax") or "").lower()
 
 _FIXED_PERIOD_DAYS = {"weekly": 7, "biweekly": 14, "daily": 1}
 _PERIOD_MONTHS = {"monthly": 1, "quarterly": 3}
@@ -244,8 +262,12 @@ def _period_amounts(
     return base, discount, conditional
 
 
-def _recurring_invoice_amounts(rental: Rental, period_index: int, *, include_conditional: bool = False) -> dict[str, Any]:
+def _recurring_invoice_amounts(
+    rental: Rental, period_index: int, *, include_conditional: bool = False, tax_exempt: Optional[bool] = None,
+) -> dict[str, Any]:
     """Calculate a recurring period with discount applied after tax.
+
+    ``tax_exempt`` left out follows the customer facility's setting now.
 
     Rental tax follows the Sales ordering rule: calculate tax from the full
     taxable rental charge, then subtract the applicable discount from the
@@ -257,7 +279,7 @@ def _recurring_invoice_amounts(rental: Rental, period_index: int, *, include_con
     # taxable ones are taxed with the rent. The discount stays on the rent.
     other, other_taxable = charge_totals(rental_charges_for_period(rental, period_index))
     taxable_rental = max(Decimal("0"), rental_total)
-    tax = ((taxable_rental + other_taxable) * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tax = rental_tax_on(taxable_rental + other_taxable, is_tax_exempt(rental) if tax_exempt is None else tax_exempt)
     subtotal = rental_total + other
     pre_discount_total = max(Decimal("0"), subtotal + tax)
     discount = min(max(Decimal("0"), discount), pre_discount_total)
@@ -343,8 +365,12 @@ def projected_period(rental: Rental, period_index: int) -> Optional[dict[str, An
     }
 
 
-def _initial_invoice_amounts(rental: Rental, *, include_conditional: bool = False) -> dict[str, Any]:
+def _initial_invoice_amounts(
+    rental: Rental, *, include_conditional: bool = False, tax_exempt: Optional[bool] = None,
+) -> dict[str, Any]:
     """Calculate the upfront invoice, including rental period one.
+
+    ``tax_exempt`` left out follows the customer facility's setting now.
 
     Rent, shipping, delivery/setup, and removal/pickup are taxable. The
     refundable deposit and labor are not. Tax is calculated before the rental
@@ -369,7 +395,7 @@ def _initial_invoice_amounts(rental: Rental, *, include_conditional: bool = Fals
     taxable_rental = max(Decimal("0"), rental_total)
     # Removal/pickup is a logistics charge and is taxed like shipping & delivery/setup.
     taxable_total = taxable_rental + shipping_total + setup_total + removal_total + other_taxable
-    tax = (taxable_total * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tax = rental_tax_on(taxable_total, is_tax_exempt(rental) if tax_exempt is None else tax_exempt)
     subtotal = rental_total + deposit + shipping_total + setup_total + labor_total + removal_total + other_total
     pre_discount_total = max(Decimal("0"), subtotal + tax)
     discount = min(max(Decimal("0"), discount), pre_discount_total)
@@ -395,11 +421,23 @@ def invoice_amounts_for_period(
     period_index: int,
     *,
     include_conditional: bool = False,
+    tax_exempt: Optional[bool] = None,
 ) -> dict[str, Any]:
     """Public, shared amount source for previews and payment-time repricing."""
     if period_index == 1:
-        return _initial_invoice_amounts(rental, include_conditional=include_conditional)
-    return _recurring_invoice_amounts(rental, period_index, include_conditional=include_conditional)
+        return _initial_invoice_amounts(rental, include_conditional=include_conditional, tax_exempt=tax_exempt)
+    return _recurring_invoice_amounts(rental, period_index, include_conditional=include_conditional, tax_exempt=tax_exempt)
+
+
+def issued_invoice_amounts(invoice: Invoice, rental: Rental, *, include_conditional: bool = False) -> dict[str, Any]:
+    """An issued invoice's amounts, taxed as it was issued: saving or removing a
+    card changes its discount, never whether it is taxed."""
+    return invoice_amounts_for_period(
+        rental,
+        max(1, int(invoice.rental_period_number or 1)),
+        include_conditional=include_conditional,
+        tax_exempt=_invoiced_without_tax(invoice),
+    )
 
 
 # Lines that are never taxed on a rental invoice: refundable deposits, labor,
@@ -446,10 +484,10 @@ def _line_total(line: dict[str, Any]) -> Decimal:
     )
 
 
-def rental_tax_for_lines(lines: list[dict[str, Any]]) -> Decimal:
+def rental_tax_for_lines(lines: list[dict[str, Any]], *, tax_exempt: bool = False) -> Decimal:
     """Tax for a rental invoice's lines, as it is calculated when the invoice is made."""
     taxable = sum((_line_total(line) for line in lines if rental_line_is_taxable(line.get("item_number"))), Decimal("0"))
-    return (taxable * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return rental_tax_on(taxable, tax_exempt)
 
 
 def _initial_invoice_line_items(rental: Rental) -> list[dict[str, Any]]:
@@ -500,19 +538,25 @@ def reprice_unpaid_rental_invoice(
     rental: Rental,
     *,
     include_conditional: bool = False,
+    tax_exempt: Optional[bool] = None,
 ) -> bool:
     """Recalculate an unsettled rental invoice from the authoritative agreement.
 
     Paid or partially paid invoices remain immutable. This is used when an
     unsigned agreement is edited and when a saved-card discount is activated.
+
+    ``tax_exempt`` left out keeps the tax treatment the invoice was issued with;
+    an agreement edit passes its facility's setting now.
     """
     if _money(invoice.amount_paid) > 0 or invoice.status == InvoiceStatus.PAID:
         return False
     period_index = max(1, int(invoice.rental_period_number or 1))
+    exempt = _invoiced_without_tax(invoice) if tax_exempt is None else tax_exempt
     amounts = invoice_amounts_for_period(
         rental,
         period_index,
         include_conditional=include_conditional,
+        tax_exempt=exempt,
     )
     invoice.subtotal = amounts.get("subtotal", amounts["rental"])
     invoice.tax_amount = amounts["tax"]
@@ -527,19 +571,23 @@ def reprice_unpaid_rental_invoice(
             f"Initial rental period, security deposit & one-time fees for rental {rental.rental_number}",
             {
                 "line_items": _initial_invoice_line_items(rental),
-                "labels": {"tax": f"Tax ({RENTAL_TAX_RATE}%)"},
+                "labels": {"tax": rental_tax_label(exempt)},
             },
         )
     else:
         # A later period's lines were never rewritten here; they are now only
         # when other charges are involved, so its lines match its new total.
+        if exempt != _invoiced_without_tax(invoice):
+            metadata = parse_invoice_edit_metadata(invoice.notes)
+            metadata["labels"] = {**(metadata.get("labels") or {}), "tax": rental_tax_label(exempt)}
+            invoice.notes = compose_invoice_edit_notes(invoice.notes, None, metadata)
         stored_lines = editable_line_items(invoice.notes)
         if rental_charges_for_period(rental, period_index) or any(
             charge_id_from_code(line.get("item_number")) for line in stored_lines if isinstance(line, dict)
         ):
             metadata = parse_invoice_edit_metadata(invoice.notes)
             metadata["line_items"] = _period_invoice_line_items(rental, period_index)
-            metadata.setdefault("labels", {"tax": f"Tax ({RENTAL_TAX_RATE}%)"})
+            metadata.setdefault("labels", {"tax": rental_tax_label(exempt)})
             invoice.notes = compose_invoice_edit_notes(invoice.notes, None, metadata)
     return True
 
@@ -598,7 +646,7 @@ def _generate_period_invoice(db: Session, rental: Rental) -> Invoice:
         due_date=due_date,
         payment_terms="Net 14",
         payment_method="credit_card" if rental.auto_charge else None,
-        notes=compose_invoice_edit_notes(None, visible, {"line_items": line_items, "labels": {"tax": f"Tax ({RENTAL_TAX_RATE}%)"}}),
+        notes=compose_invoice_edit_notes(None, visible, {"line_items": line_items, "labels": {"tax": rental_tax_label(is_tax_exempt(rental))}}),
     )
     db.add(invoice)
     db.flush()
@@ -860,7 +908,7 @@ def generate_deposit_invoice(db: Session, rental: Rental) -> Optional[Invoice]:
         due_date=date.today(),
         payment_terms="Due on receipt",
         payment_method="credit_card" if rental.auto_charge else None,
-        notes=compose_invoice_edit_notes(None, f"Initial rental period, security deposit & one-time fees for rental {rental.rental_number}", {"line_items": line_items, "labels": {"tax": f"Tax ({RENTAL_TAX_RATE}%)"}}),
+        notes=compose_invoice_edit_notes(None, f"Initial rental period, security deposit & one-time fees for rental {rental.rental_number}", {"line_items": line_items, "labels": {"tax": rental_tax_label(is_tax_exempt(rental))}}),
     )
     db.add(invoice)
     db.flush()

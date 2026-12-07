@@ -27,6 +27,7 @@ from app.models.sales import (
 )
 from app.models.user import User, UserRole
 from app.models.user_facility import UserFacility
+from app.utils.tax_exemption import is_tax_exempt, tax_label
 from app.utils.facility_access import require_facility_access, scope_query_to_user_facilities
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
@@ -578,6 +579,7 @@ def _quotation_response(quotation: SalesQuotation) -> dict[str, Any]:
         "shipping_fee": quotation.shipping_fee,
         "application_fee": quotation.application_fee,
         "tax_rate": quotation.tax_rate,
+        "tax_exempt": _quotation_tax_exempt(quotation),
         "payment_method": quotation.payment_method,
         "subtotal": quotation.subtotal,
         "tax_amount": quotation.tax_amount,
@@ -888,6 +890,8 @@ def _line_pricing(
 def _quotation_pricing(
     lines: list[SalesQuotationLineItem],
     discount_amount: Decimal | int | float | None = None,
+    *,
+    tax_exempt: bool = False,
 ) -> tuple[Decimal, Decimal, Decimal, Decimal]:
     """Calculate subtotal, taxable base, tax, and total authoritatively.
 
@@ -907,7 +911,7 @@ def _quotation_pricing(
     into Shipping & Packing or Delivery & Setup, which remain taxable.
 
     The discount is subtracted after tax, so discounting never reduces the
-    tax charged.
+    tax charged. A tax exempt facility is charged no tax at all.
     """
     subtotal = Decimal("0")
     taxable_merchandise = Decimal("0")
@@ -927,18 +931,37 @@ def _quotation_pricing(
     )
     taxable_base = _money(taxable_base)
     # Half a cent rounds up, as the screens show it: 8.25% of $450 is $37.13.
-    tax_amount = (taxable_base * SALES_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tax_amount = (
+        Decimal("0.00") if tax_exempt
+        else (taxable_base * SALES_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    )
     total_amount = subtotal + tax_amount - _money(discount_amount)
     return subtotal, taxable_base, tax_amount, _money(total_amount)
+
+
+def _priced_without_tax(quotation: SalesQuotation) -> bool:
+    """Whether it was last priced for a tax exempt facility (its rate is then 0)."""
+    return _money(quotation.tax_rate) == 0 and _money(quotation.tax_amount) == 0
+
+
+def _quotation_tax_exempt(quotation: SalesQuotation) -> bool:
+    """The facility's setting, until there is an invoice: from then on the
+    document keeps the tax the invoice was made with."""
+    if quotation.converted_invoice_id:
+        return _priced_without_tax(quotation)
+    return is_tax_exempt(quotation)
 
 
 def _apply_quotation_pricing(
     quotation: SalesQuotation,
     lines: list[SalesQuotationLineItem],
+    *,
+    tax_exempt: Optional[bool] = None,
 ) -> tuple[Decimal, Decimal, Decimal, Decimal]:
-    pricing = _quotation_pricing(lines, quotation.discount_amount)
+    exempt = _quotation_tax_exempt(quotation) if tax_exempt is None else tax_exempt
+    pricing = _quotation_pricing(lines, quotation.discount_amount, tax_exempt=exempt)
     quotation.subtotal = pricing[0]
-    quotation.tax_rate = SALES_TAX_RATE
+    quotation.tax_rate = Decimal("0") if exempt else SALES_TAX_RATE
     quotation.tax_amount = pricing[2]
     quotation.total_amount = pricing[3]
     return pricing
@@ -1269,7 +1292,7 @@ def _create_invoice_for_accepted_quotation(
                 "labels": {
                     "shipping": "Shipping & Packing",
                     "setup": "Delivery & Setup",
-                    "tax": "Sales Tax (8.25%)",
+                    "tax": tax_label("Sales Tax", SALES_TAX_RATE, _priced_without_tax(quotation)),
                 },
                 "selection_snapshot": quotation.selection_snapshot or [],
                 "quotation_revision": quotation.revision or 1,
@@ -1888,7 +1911,8 @@ def update_direct_invoice(
         )
 
     lines = _effective_quotation_lines(source)
-    subtotal, _, tax_amount, total_amount = _apply_quotation_pricing(source, lines)
+    # Staff are editing it, so it is priced by the facility's tax setting now.
+    subtotal, _, tax_amount, total_amount = _apply_quotation_pricing(source, lines, tax_exempt=is_tax_exempt(source))
     invoice.customer_name = source.customer_name
     invoice.customer_email = source.customer_email or "billing@example.com"
     invoice.customer_phone = source.customer_phone
@@ -1929,7 +1953,7 @@ def update_direct_invoice(
             "labels": {
                 "shipping": "Shipping & Packing",
                 "setup": "Delivery & Setup",
-                "tax": "Sales Tax (8.25%)",
+                "tax": tax_label("Sales Tax", SALES_TAX_RATE, _priced_without_tax(source)),
             },
         },
     )
@@ -2225,6 +2249,9 @@ def send_quotation(
         raise HTTPException(status_code=409, detail="This sales document can no longer be sent")
     _require_complete_draft(quotation, "sending")
     _validate_saved_quotation_stock(db, quotation)
+    if not is_direct_invoice and is_tax_exempt(quotation) != _priced_without_tax(quotation):
+        # Saved before the facility's tax setting changed: sent at the price it will be accepted at.
+        _apply_quotation_pricing(quotation, _effective_quotation_lines(quotation))
 
     if is_direct_invoice:
         if not quotation.converted_invoice:
@@ -2468,9 +2495,10 @@ def convert_to_invoice(
     parts_amount, _, line_tax_amount, _ = _quotation_pricing(
         accepted_lines,
         Decimal("0"),
+        tax_exempt=is_tax_exempt(quotation),
     )
     raw_discount = _money(payload.discount_amount if payload.discount_amount is not None else quotation.discount_amount)
-    tax_rate = SALES_TAX_RATE
+    tax_rate = Decimal("0") if is_tax_exempt(quotation) else SALES_TAX_RATE
     tax_amount = line_tax_amount
     subtotal = parts_amount + worked_hours + setup_fee + service_fee + shipping_fee + application_fee
     discount_amount = (subtotal * raw_discount / Decimal("100")).quantize(Decimal("0.01")) if payload.discount_type == "percent" else raw_discount
@@ -2526,7 +2554,7 @@ def convert_to_invoice(
             "labels": {
                 "shipping": "Shipping & Packing",
                 "setup": "Delivery & Setup",
-                "tax": "Sales Tax (8.25%)",
+                "tax": tax_label("Sales Tax", SALES_TAX_RATE, _priced_without_tax(quotation)),
             },
             "selection_snapshot": quotation.selection_snapshot or [],
         },

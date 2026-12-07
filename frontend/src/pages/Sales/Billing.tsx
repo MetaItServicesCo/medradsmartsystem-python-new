@@ -2100,7 +2100,7 @@ const Billing = () => {
         // A rental invoice made with its lines: changing them recalculates the
         // tax by the rental rule, as the server does when it is saved.
         recalculateTax={editItem?.source === 'rental' && (((editItem.raw as any).line_items || []) as unknown[]).length > 0
-          ? rentalTaxForLines
+          ? ((editItem.raw as any).tax_exempt ? () => 0 : rentalTaxForLines)
           : undefined}
       />
 

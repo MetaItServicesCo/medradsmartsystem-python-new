@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Optional
@@ -30,6 +30,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.facility import Facility
 from app.models.inventory import InventoryPart, InventoryTransaction
 from app.models.invoice import Invoice, InvoiceStatus, InvoiceType
 from app.models.lease import LeaseAgreement, LeaseInstallment, LeasePaymentAuthorization
@@ -284,6 +285,9 @@ def _missing_inputs(customer_name: Optional[str], customer_email: Optional[str],
 def _save_terms(db: Session, agreement: LeaseAgreement, data: LeaseInput) -> None:
     """Price the draft when it is complete, exactly as before; otherwise keep
     what was entered, unpriced, until it is."""
+    facility = db.get(Facility, data.facility_id) if data.facility_id else None
+    if facility is not None and facility.tax_exemption:
+        data = replace(data, tax_rate_percent=ZERO)
     part = leasable_part(db, data.part_id) if data.part_id else None
     if part is not None and not _missing_inputs(
         data.customer_name, data.customer_email, data.part_id, data.installment_count, data.first_due_date,

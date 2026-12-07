@@ -40,12 +40,13 @@ import { otherChargesFrom, otherChargesPayload, otherChargesTotal, rentalCharges
 import DeliveryLinkDialog, { type DeliveryLink } from '@/components/DeliveryLinkDialog'
 import DateRangeFilter from '@/components/DateRangeFilter'
 import FacilitySearchAutocomplete from '@/components/FacilitySearchAutocomplete'
+import { useFacilityTaxExempt } from '@/hooks/useFacilityTaxExempt'
 import PartSearchAutocomplete from '@/components/PartSearchAutocomplete'
 import SearchFieldSelect from '@/components/SearchFieldSelect'
 import DebouncedSearchField from '@/components/DebouncedSearchField'
 import ContextTableRow from '@/components/ContextTableRow'
 import { useListContext } from '@/contexts/ListContext'
-import { SALES_TAX_RATE, roundSalesMoney, salesTaxOn } from '@/utils/salesPricing'
+import { SALES_TAX_RATE, roundSalesMoney, salesTaxOn, taxLabel } from '@/utils/salesPricing'
 import {
   fetchRentalParts,
   fetchRentals,
@@ -528,6 +529,7 @@ const deriveRentalEndDate = (startISO: string, frequency: BillingFrequency, peri
 const calculateInitialRentalPricing = (
   agreement: RentalAgreementFormState,
   cardAuthorizedScenario: boolean,
+  taxExempt: boolean,
 ) => {
   const rental = roundRentalMoney(agreement.items.reduce(
     (sum, item) => sum + Number(item.rental_rate || 0) * Math.max(1, Number(item.quantity || 1)),
@@ -560,7 +562,7 @@ const calculateInitialRentalPricing = (
   const taxableRental = Math.max(0, rental)
   const taxableTotal = taxableRental + shipping + setup + removal + otherTaxable
   // Half a cent rounds up, as the server charges it: 8.25% of $450 is $37.13.
-  const tax = salesTaxOn(taxableTotal)
+  const tax = taxExempt ? 0 : salesTaxOn(taxableTotal)
   const rentalTax = taxableTotal > 0 ? roundRentalMoney(tax * taxableRental / taxableTotal) : 0
   const shippingTax = taxableTotal > 0 ? roundRentalMoney(tax * shipping / taxableTotal) : 0
   const removalTax = taxableTotal > 0 ? roundRentalMoney(tax * removal / taxableTotal) : 0
@@ -879,9 +881,10 @@ const Rentals = () => {
     history: historyQ.data?.total || 0,
   }), [totalRentals, activeRentalsCountQ.data?.total, totalInvoiced, summaryQ.data?.products, parts.length, historyQ.data?.total])
 
+  const formTaxExempt = useFacilityTaxExempt(agreementForm.facility_id, agreementDialog)
   const initialAgreementPricing = useMemo(
-    () => calculateInitialRentalPricing(agreementForm, previewCardAuthorized),
-    [agreementForm, previewCardAuthorized],
+    () => calculateInitialRentalPricing(agreementForm, previewCardAuthorized, formTaxExempt),
+    [agreementForm, previewCardAuthorized, formTaxExempt],
   )
 
   const invalidateRentals = () => {
@@ -976,6 +979,8 @@ const Rentals = () => {
       discountContinue: agreementForm.discount_continue,
       discountRequiresCard: agreementForm.discount_requires_card,
       cardAuthorizedScenario: previewCardAuthorized,
+      facilityId: agreementForm.facility_id,
+      taxExempt: formTaxExempt,
       items: buildAgreementItems(),
     }],
     queryFn: () => previewRentalSchedule({
@@ -990,6 +995,7 @@ const Rentals = () => {
       discount_continue: agreementForm.discount_continue,
       discount_requires_card: agreementForm.discount_requires_card,
       card_authorized_scenario: previewCardAuthorized,
+      facility_id: agreementForm.facility_id,
       items: buildAgreementItems(),
     }),
     enabled: Boolean(
@@ -1869,7 +1875,7 @@ const Rentals = () => {
   // Same tax rule as Sales: 8.25% on rent + shipping & packing + delivery & setup + removal.
   // Labor is non-taxable.
   const convertTaxableBase = calculatedBaseRental + convertShippingTotal + convertSetupTotal + itemsRemovalTotal + convertOtherTaxable
-  const convertTaxAmount = salesTaxOn(convertTaxableBase)
+  const convertTaxAmount = finalPreview?.tax_exempt ? 0 : salesTaxOn(convertTaxableBase)
   const convertSubtotal =
     calculatedBaseRental +
     Number(invoiceDetails.worked_hours || 0) +
@@ -2789,7 +2795,7 @@ const Rentals = () => {
               value={agreementForm.facility_id || ''}
               enabled={agreementDialog}
               allowClear
-              helperText="Leave empty for an independent customer"
+              helperText={formTaxExempt ? 'Tax exempt: no tax is charged' : 'Leave empty for an independent customer'}
               onChange={facilityId => setAgreementForm(previous => ({
                 ...previous,
                 facility_id: facilityId ? Number(facilityId) : null,
@@ -3282,7 +3288,7 @@ const Rentals = () => {
                 <TableRow sx={{ bgcolor: '#F8FAFC' }}>
                   <TableCell sx={{ fontWeight: 600 }}>Description</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600 }}>Cost</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: 600 }}>Tax {SALES_TAX_RATE}%</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 600 }}>{formTaxExempt ? 'Tax (Exempt)' : `Tax ${SALES_TAX_RATE}%`}</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 600 }}>Total</TableCell>
                 </TableRow>
               </TableHead>
@@ -3614,7 +3620,7 @@ const Rentals = () => {
                           `${charge.label}${charge.quantity > 1 ? ` × ${charge.quantity}` : ''}${charge.taxable ? '' : ' (not taxed)'}`,
                           charge.amount * charge.quantity,
                         ]),
-                        [`Tax (${SALES_TAX_RATE}%)`, convertTaxAmount],
+                        [taxLabel('Tax', finalPreview?.tax_exempt), convertTaxAmount],
                         ['Discount', -convertDiscountAmount],
                       ].map(([label, value]) => (
                         <TableRow key={String(label)}>
@@ -3651,7 +3657,7 @@ const Rentals = () => {
                 <NumericField showZero label="Setup Fee" size="small" value={invoiceDetails.setup_fee || 0} onChange={val => setInvoiceDetails(p => ({ ...p, setup_fee: val }))} />
                 <NumericField showZero label="Shipping / Delivery Fee" size="small" value={invoiceDetails.shipping_fee || 0} onChange={val => setInvoiceDetails(p => ({ ...p, shipping_fee: val }))} />
                 <NumericField showZero label="Application / Training Fee" size="small" value={invoiceDetails.application_fee || 0} onChange={val => setInvoiceDetails(p => ({ ...p, application_fee: val }))} />
-                <TextField label="Tax Rate" size="small" value={`${SALES_TAX_RATE}% (auto, taxes rent + shipping + setup)`} InputProps={{ readOnly: true }} disabled />
+                <TextField label="Tax Rate" size="small" value={finalPreview?.tax_exempt ? 'Tax exempt facility' : `${SALES_TAX_RATE}% (auto, taxes rent + shipping + setup)`} InputProps={{ readOnly: true }} disabled />
                 <TextField select label="Discount Type" size="small" value={invoiceDetails.discount_type || 'fixed'} onChange={e => setInvoiceDetails(p => ({ ...p, discount_type: e.target.value as 'fixed' | 'percent' }))}>
                   <MenuItem value="fixed">Fixed ($)</MenuItem>
                   <MenuItem value="percent">Percent (%)</MenuItem>

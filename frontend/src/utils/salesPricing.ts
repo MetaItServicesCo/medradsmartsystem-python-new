@@ -3,6 +3,9 @@ import { otherChargesTotal, type OtherCharge } from './otherCharges'
 export const SALES_TAX_RATE = 8.25
 export const SALES_TAX_FACTOR = SALES_TAX_RATE / 100
 
+/** "Tax (8.25%)", or "Tax (Exempt)" for a tax exempt facility. */
+export const taxLabel = (name: string, taxExempt?: boolean) => `${name} (${taxExempt ? 'Exempt' : `${SALES_TAX_RATE}%`})`
+
 export interface SalesPricingLine {
   item_kind?: 'product' | 'trade_in' | 'refund' | string
   quantity?: number | string | null
@@ -46,6 +49,7 @@ export const salesLineTotal = (line: SalesPricingLine) => {
 export const calculateSalesPricing = (
   lines: SalesPricingLine[],
   discountAmount = 0,
+  taxExempt = false,
 ) => {
   const products = lines.filter(line => (line.item_kind || 'product') === 'product')
   const tradeIns = lines.filter(line => line.item_kind === 'trade_in')
@@ -85,7 +89,8 @@ export const calculateSalesPricing = (
   // value must not reduce taxable Shipping & Packing or Delivery & Setup.
   const taxableMerchandise = Math.max(0, merchandise - tradeInCredit)
   const taxableBase = taxableMerchandise + shippingPacking + deliverySetup + otherTaxable
-  const taxAmount = salesTaxOn(taxableBase)
+  // A tax exempt facility is charged no tax at all.
+  const taxAmount = taxExempt ? 0 : salesTaxOn(taxableBase)
   const total = roundSalesMoney(subtotal + taxAmount - Number(discountAmount || 0))
 
   return {
@@ -100,6 +105,7 @@ export const calculateSalesPricing = (
     subtotal: roundSalesMoney(subtotal),
     taxableBase: roundSalesMoney(taxableBase),
     taxAmount,
+    taxExempt,
     discountAmount: roundSalesMoney(Number(discountAmount || 0)),
     total,
   }

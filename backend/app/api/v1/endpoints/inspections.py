@@ -26,6 +26,7 @@ from app.utils.inspection_schedule import canonical_inspection_frequency, inspec
 from app.utils.modality_forms import form_for_new_asset, require_type
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, transaction_response
+from app.utils.tax_exemption import is_tax_exempt
 from app.utils.invoice_approval import (
     BILLING_APPROVAL_APPROVED,
     approval_response,
@@ -1179,12 +1180,13 @@ def _inspection_invoice_amounts(
     other_charges = complete_in.other_charges if complete_in.other_charges is not None else _money(billing.get("others"))
     labor_amount = _money(complete_in.labor_hours) * labor_rate
     subtotal = parts_amount + inspection_charge + other_charges + labor_amount
-    total = subtotal + _money(complete_in.tax_amount) - _money(complete_in.discount_amount)
+    tax_amount = Decimal("0") if is_tax_exempt(inspection) else _money(complete_in.tax_amount)
+    total = subtotal + tax_amount - _money(complete_in.discount_amount)
     invoice_notes = (
         complete_in.notes
         or f"Inspection invoice for {_part_name(part) if part else _equipment_name(equipment)}. Tier: {tier.name if tier else 'No tier assigned'}."
     )
-    return subtotal, _money(complete_in.tax_amount), _money(complete_in.discount_amount), total, invoice_notes
+    return subtotal, tax_amount, _money(complete_in.discount_amount), total, invoice_notes
 
 
 def _create_inspection_invoice(
@@ -1316,7 +1318,7 @@ def _create_inspection_batch_invoice(
                 edited, line_items, _stored_batch_invoice_items(existing_batch_invoice.notes), travel_cost, batch.batch_number,
             )
             subtotal = sum((_money(row.get("total_amount")) for row in edited_rows), Decimal("0"))
-            tax = _money(existing_batch_invoice.tax_amount)
+            tax = Decimal("0") if is_tax_exempt(batch) else _money(existing_batch_invoice.tax_amount)
             discount = _money(existing_batch_invoice.discount_amount)
         total = subtotal + _summary_rows_total(existing_batch_invoice.notes) + tax - discount
         previous_notes = strip_invoice_edit_metadata(existing_batch_invoice.notes) or ""

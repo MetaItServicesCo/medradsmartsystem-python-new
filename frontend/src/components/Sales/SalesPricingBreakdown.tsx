@@ -29,10 +29,11 @@ const signedMoney = (value: number) => (
 
 const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
   const taxableParts = Math.max(0, pricing.merchandise - pricing.tradeInCredit)
-  let partsTax = roundSalesMoney(taxableParts * SALES_TAX_FACTOR)
-  let shippingTax = roundSalesMoney(pricing.shippingPacking * SALES_TAX_FACTOR)
-  let deliveryTax = roundSalesMoney(pricing.deliverySetup * SALES_TAX_FACTOR)
-  let otherTax = roundSalesMoney(pricing.otherTaxable * SALES_TAX_FACTOR)
+  const factor = pricing.taxExempt ? 0 : SALES_TAX_FACTOR
+  let partsTax = roundSalesMoney(taxableParts * factor)
+  let shippingTax = roundSalesMoney(pricing.shippingPacking * factor)
+  let deliveryTax = roundSalesMoney(pricing.deliverySetup * factor)
+  let otherTax = roundSalesMoney(pricing.otherTaxable * factor)
   // Allocate any one-cent rounding remainder to the final populated taxable
   // category so the visible component taxes reconcile to the authoritative total.
   const taxRemainder = roundSalesMoney(
@@ -69,7 +70,7 @@ const SalesPricingBreakdown = ({ pricing }: SalesPricingBreakdownProps) => {
           <TableRow sx={{ bgcolor: '#F8FAFC' }}>
             <TableCell sx={{ ...cellSx, fontWeight: 600 }}>Description</TableCell>
             <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>Cost</TableCell>
-            <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>Tax {SALES_TAX_RATE}%</TableCell>
+            <TableCell align="right" sx={{ ...cellSx, fontWeight: 600 }}>{pricing.taxExempt ? 'Tax (Exempt)' : `Tax ${SALES_TAX_RATE}%`}</TableCell>
             <TableCell align="right" sx={{ ...cellSx, borderRight: 0, fontWeight: 600 }}>Total</TableCell>
           </TableRow>
         </TableHead>

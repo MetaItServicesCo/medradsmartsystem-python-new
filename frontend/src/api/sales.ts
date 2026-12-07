@@ -191,6 +191,8 @@ export interface SalesQuotation {
   shipping_fee: number
   application_fee: number
   tax_rate: number
+  /** Its facility is tax exempt; once invoiced, whether the invoice was made without tax. */
+  tax_exempt?: boolean
   payment_method: string | null
   subtotal: number
   tax_amount: number
@@ -357,6 +359,7 @@ export interface SalesQuotationPortal {
     notes: string | null
     subtotal: number
     tax_amount: number
+    tax_exempt?: boolean
     discount_amount: number
     total_amount: number
     line_items: SalesQuotationLineItem[]

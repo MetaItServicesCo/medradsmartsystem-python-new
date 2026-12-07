@@ -52,6 +52,7 @@ from app.utils.facility_access import (
 )
 from app.utils.service_invoice_document import service_work_entries
 from app.utils.service_charges import labor_breakdown
+from app.utils.tax_exemption import is_tax_exempt
 from app.utils.service_tax import (
     SERVICE_TAX_RATE,
     quotation_amount_before_tax,
@@ -488,7 +489,8 @@ def _enrich(
     data["tier_labor_rate_per_hour"] = tier.labor_rate_per_hour if tier else None
     data["tier_mileage_rate"] = tier.mileage_rate if tier else None
     data["tier_service_call_fee"] = tier.service_call_fee if tier else None
-    data["service_tax_rate"] = SERVICE_TAX_RATE
+    # 0 for a tax exempt facility.
+    data["service_tax_rate"] = Decimal("0") if is_tax_exempt(sr) else SERVICE_TAX_RATE
     data["calculated_service_cost"] = _calculate_service_cost(sr)
     # How the recorded cost was worked out (4.00 hrs × $175.00/hr), when it adds up.
     data["service_cost_breakdown"] = labor_breakdown(
@@ -1932,6 +1934,13 @@ def generate_service_invoice(
         ]
 
     newly_selected = list(selected_quotations)
+    tax_exempt = is_tax_exempt(db_sr)
+    if tax_exempt:
+        # Quoted with tax before the facility was exempt: it goes on without it.
+        for quotation in newly_selected:
+            quotation.amount = quotation_amount_before_tax(quotation)
+            quotation.tax_amount = Decimal("0")
+            quotation.tax_rate = Decimal("0")
     if revising:
         # Quotations already on the invoice stay on it.
         selected_quotations = [
@@ -1962,6 +1971,10 @@ def generate_service_invoice(
     tax_amount = (
         _money(payload.tax_amount).quantize(Decimal("0.01")) if tax_entered else tax_on(taxable_amount)
     )
+    if tax_exempt:
+        # No tax, even typed in. Tax already paid on a reopened invoice stays: a paid invoice never goes down.
+        already_paid = revising and _has_payment(existing_invoice)
+        tax_amount = min(tax_amount, _money(existing_invoice.tax_amount)) if already_paid else Decimal("0.00")
     discount_amount = _money(payload.discount_amount).quantize(Decimal("0.01"))
     total_amount = max((subtotal + tax_amount - discount_amount).quantize(Decimal("0.01")), Decimal("0"))
 
@@ -2033,7 +2046,7 @@ def generate_service_invoice(
         "included_quotation_ids": [quotation.id for quotation in selected_quotations],
         "included_quotation_total": str(quotation_amount),
         "travel_charges": str(travel_charges),
-        "tax_rate": str(SERVICE_TAX_RATE),
+        "tax_rate": "0" if is_tax_exempt(db_sr) else str(SERVICE_TAX_RATE),
         "taxable_amount": str(taxable_amount),
         "tax_amount": str(tax_amount),
         "tax_entered": tax_entered,
@@ -2160,7 +2173,7 @@ def _revise_service_invoice(
         "included_quotation_ids": [quotation.id for quotation in selected_quotations],
         "included_quotation_total": str(quotation_amount),
         "travel_charges": str(travel_charges),
-        "tax_rate": str(SERVICE_TAX_RATE),
+        "tax_rate": "0" if is_tax_exempt(db_sr) else str(SERVICE_TAX_RATE),
         "taxable_amount": str(taxable_amount),
         "tax_amount": str(tax_amount),
         "tax_entered": tax_entered,
@@ -2903,7 +2916,8 @@ def create_quotation(
     quotation_number = f"{db_sr.request_number}-Q{count + 1:02d}"
 
     # The lines' total plus sales tax on its part and other lines.
-    subtotal, _taxable, tax_amount = quotation_tax(quotation_in.line_items or [])
+    tax_exempt = is_tax_exempt(db_sr)
+    subtotal, _taxable, tax_amount = quotation_tax(quotation_in.line_items or [], tax_exempt=tax_exempt)
     total_amount = subtotal + tax_amount
 
     db_quotation = ServiceRequestQuotation(
@@ -2911,7 +2925,7 @@ def create_quotation(
         created_by_id=current_user.id,
         quotation_number=quotation_number,
         amount=total_amount,
-        tax_rate=SERVICE_TAX_RATE,
+        tax_rate=Decimal("0") if tax_exempt else SERVICE_TAX_RATE,
         tax_amount=tax_amount,
         description=quotation_in.description,
     )
@@ -3031,9 +3045,10 @@ def update_quotation(
             )
             db.add(db_item)
         # New lines are quoted with today's sales tax on the part and other lines.
-        subtotal, _taxable, tax_amount = quotation_tax(quotation_in.line_items)
+        tax_exempt = is_tax_exempt(db_quotation.service_request)
+        subtotal, _taxable, tax_amount = quotation_tax(quotation_in.line_items, tax_exempt=tax_exempt)
         total_amount = subtotal + tax_amount
-        db_quotation.tax_rate = SERVICE_TAX_RATE
+        db_quotation.tax_rate = Decimal("0") if tax_exempt else SERVICE_TAX_RATE
         db_quotation.tax_amount = tax_amount
 
         if total_amount != old_amount:

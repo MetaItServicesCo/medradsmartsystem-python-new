@@ -24,7 +24,7 @@ import {
   CustomerRecipientCard,
 } from '@/components/Documents/CustomerDocumentUI'
 import { otherChargesFrom } from '@/utils/otherCharges'
-import { calculateSalesPricing, SALES_TAX_RATE } from '@/utils/salesPricing'
+import { calculateSalesPricing, taxLabel } from '@/utils/salesPricing'
 
 const money = (value: number | string | null | undefined) => `$${Number(value || 0).toFixed(2)}`
 const dateLabel = (value?: string | null) => value
@@ -49,6 +49,7 @@ export interface SalesQuotationDocumentData {
   requested_date?: string | null
   notes?: string | null
   discount_amount?: number | string | null
+  tax_exempt?: boolean
   line_items: SalesQuotationLineItem[]
 }
 
@@ -98,7 +99,7 @@ const SalesQuotationDocument = ({
     ...productLines.filter(line => quotation.quotation_type === 'standard' || effectiveSelectedIds.includes(line.id)),
     ...creditLines,
   ]
-  const pricing = calculateSalesPricing(selectedLines, Number(quotation.discount_amount || 0))
+  const pricing = calculateSalesPricing(selectedLines, Number(quotation.discount_amount || 0), quotation.tax_exempt)
   const hasSelection = quotation.quotation_type !== 'standard'
   const isDirectInvoice = quotation.document_kind === 'direct_invoice'
   const isInvoice = isDirectInvoice || Boolean(invoiceNumber)
@@ -286,7 +287,7 @@ const SalesQuotationDocument = ({
                 </TableRow>
               )}
               <TableRow>
-                <TableCell sx={{ fontWeight: 800 }}>Tax ({SALES_TAX_RATE}%)</TableCell>
+                <TableCell sx={{ fontWeight: 800 }}>{taxLabel('Tax', quotation.tax_exempt)}</TableCell>
                 <TableCell align="right" sx={numSx}>{money(pricing.taxAmount)}</TableCell>
               </TableRow>
               <TableRow sx={{ bgcolor: '#F8FAFC' }}>

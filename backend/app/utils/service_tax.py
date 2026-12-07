@@ -40,10 +40,11 @@ def is_taxable_quotation_line(item_type: Any) -> bool:
     return str(item_type or "").strip().lower() not in UNTAXED_LINE_TYPES
 
 
-def quotation_tax(lines: Iterable[Any]) -> tuple[Decimal, Decimal, Decimal]:
+def quotation_tax(lines: Iterable[Any], *, tax_exempt: bool = False) -> tuple[Decimal, Decimal, Decimal]:
     """(subtotal, taxable amount, tax) for a quotation's lines.
 
-    Each line is an object or a dict with ``item_type`` and ``total``.
+    Each line is an object or a dict with ``item_type`` and ``total``. A tax
+    exempt facility is charged no tax.
     """
     subtotal = Decimal("0")
     taxable = Decimal("0")
@@ -56,7 +57,7 @@ def quotation_tax(lines: Iterable[Any]) -> tuple[Decimal, Decimal, Decimal]:
             taxable += total
     subtotal = subtotal.quantize(CENT, rounding=ROUND_HALF_UP)
     taxable = taxable.quantize(CENT, rounding=ROUND_HALF_UP)
-    return subtotal, taxable, tax_on(taxable)
+    return subtotal, taxable, Decimal("0.00") if tax_exempt else tax_on(taxable)
 
 
 def quotation_amount_before_tax(quotation: Any) -> Decimal:

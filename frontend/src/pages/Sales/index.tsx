@@ -46,6 +46,7 @@ import SearchFieldSelect from '@/components/SearchFieldSelect'
 import DebouncedSearchField from '@/components/DebouncedSearchField'
 import ContextTableRow from '@/components/ContextTableRow'
 import FacilitySearchAutocomplete from '@/components/FacilitySearchAutocomplete'
+import { useFacilityTaxExempt } from '@/hooks/useFacilityTaxExempt'
 import {
   completeSalesQuotation,
   convertSalesQuotationToInvoice,
@@ -85,6 +86,7 @@ import { formatUSPhone, formatUSPhoneInput } from '@/utils/formatters'
 import {
   calculateSalesPricing,
   SALES_TAX_RATE,
+  taxLabel,
   salesLineTotal,
 } from '@/utils/salesPricing'
 
@@ -934,6 +936,7 @@ const Sales = () => {
   })
 
   const selectedFacility = facilities.find(f => f.id === quotationForm.facility_id)
+  const formTaxExempt = useFacilityTaxExempt(quotationForm.facility_id, quotationDialog)
   const selectedPrimaryRecipient = recipientCandidates.find(
     candidate => candidate.id === quotationForm.primary_recipient_user_id,
   ) || null
@@ -1264,6 +1267,7 @@ const Sales = () => {
   const quotationPricing = calculateSalesPricing(
     pricingLines,
     Number(quotationForm.discount_amount || 0),
+    formTaxExempt,
   )
   const convertPricing = calculateSalesPricing(
     convertQuotation
@@ -1274,6 +1278,7 @@ const Sales = () => {
         ))
       : [],
     0,
+    convertQuotation?.tax_exempt,
   )
   const convertPartsTotal = convertPricing.subtotal
   const convertTaxAmount = convertPricing.taxAmount
@@ -2224,7 +2229,7 @@ const Sales = () => {
           labels: {
             shipping: 'Shipping & Packing',
             setup: 'Delivery & Setup',
-            tax: `Sales Tax (${SALES_TAX_RATE}%)`,
+            tax: taxLabel('Sales Tax', printQuotation.tax_exempt && Number(printQuotation.tax_amount || 0) === 0),
           },
         } : null}
         lineItems={quotationLineItems(printQuotation)}
@@ -2316,7 +2321,7 @@ const Sales = () => {
               enabled={quotationDialog}
               selectedFacility={selectedFacility}
               allowClear
-              helperText="Leave empty for an independent customer"
+              helperText={formTaxExempt ? 'Tax exempt: no tax is charged' : 'Leave empty for an independent customer'}
               onChange={facilityId => setQuotationForm(previous => ({
                 ...previous,
                 facility_id: facilityId ? Number(facilityId) : null,
@@ -3178,7 +3183,7 @@ const Sales = () => {
                         ['Service Fee', Number(invoiceDetails.service_fee || 0)],
                         ['Shipping Fee', Number(invoiceDetails.shipping_fee || 0)],
                         ['Application Fee', Number(invoiceDetails.application_fee || 0)],
-                        [`Sales Tax (${SALES_TAX_RATE}%)`, convertTaxAmount],
+                        [taxLabel('Sales Tax', convertQuotation?.tax_exempt), convertTaxAmount],
                       ].map(([label, value]) => (
                         <TableRow key={String(label)}>
                           <TableCell colSpan={8} align="right" sx={{ fontWeight: 600 }}>{label}</TableCell>
@@ -3217,7 +3222,7 @@ const Sales = () => {
                   <NumericField showZero size="small" label="Shipping / Delivery Fee" value={invoiceDetails.shipping_fee || 0} onChange={val => setInvoiceDetails(prev => ({ ...prev, shipping_fee: val }))} />
                   <NumericField showZero size="small" label="Application Fee" value={invoiceDetails.application_fee || 0} onChange={val => setInvoiceDetails(prev => ({ ...prev, application_fee: val }))} />
                   <TextField size="small" label="Parts Total" value={convertPartsTotal.toFixed(2)} InputProps={{ readOnly: true }} />
-                  <TextField size="small" label="Tax Rate (%)" value={SALES_TAX_RATE.toFixed(2)} InputProps={{ readOnly: true }} />
+                  <TextField size="small" label="Tax Rate (%)" value={convertQuotation?.tax_exempt ? '0.00 (exempt)' : SALES_TAX_RATE.toFixed(2)} InputProps={{ readOnly: true }} />
                   <TextField size="small" label="Tax Amount" value={convertTaxAmount.toFixed(2)} InputProps={{ readOnly: true }} />
                   <TextField size="small" select label="Discount Type" value={invoiceDetails.discount_type || 'fixed'} onChange={e => setInvoiceDetails(prev => ({ ...prev, discount_type: e.target.value as 'fixed' | 'percent' }))}>
                     <MenuItem value="fixed">Fixed ($)</MenuItem>

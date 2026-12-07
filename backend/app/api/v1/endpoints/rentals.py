@@ -35,6 +35,7 @@ from app.models.rental import (
 )
 from app.models.user import User, UserRole
 from app.models.user_facility import UserFacility
+from app.utils.tax_exemption import invoice_is_tax_exempt, is_tax_exempt
 from app.utils.facility_access import (
     require_facility_access,
     scope_query_to_user_facilities,
@@ -89,8 +90,8 @@ from app.utils.rental_billing import (
     effective_period_count,
     reprice_unpaid_rental_invoice,
     rental_tax_for_lines,
-    RENTAL_TAX_RATE,
-    RENTAL_TAX_FACTOR,
+    rental_tax_label,
+    rental_tax_on,
 )
 from app.utils.rental_billing_job import run_rental_billing_job
 from app.utils.rental_extensions import current_extension, extension_response
@@ -293,6 +294,8 @@ class RentalSchedulePreview(BaseModel):
     discount_continue: bool = False
     discount_requires_card: bool = True
     card_authorized_scenario: bool = False
+    # The customer's facility: a tax exempt one is billed no tax.
+    facility_id: Optional[int] = None
     items: list[RentalItemIn]
 
 
@@ -481,6 +484,7 @@ def _invoice_response(invoice: Invoice) -> dict[str, Any]:
         "customer_address": invoice.customer_address,
         "facility_id": invoice.facility_id,
         "facility_name": invoice.facility.name if invoice.facility else None,
+        "tax_exempt": invoice_is_tax_exempt(invoice),
         "subtotal": invoice.subtotal,
         "tax_amount": invoice.tax_amount,
         "discount_amount": invoice.discount_amount,
@@ -2123,6 +2127,7 @@ def list_rentals(
 @router.post("/preview-schedule")
 def preview_rental_schedule(
     payload: RentalSchedulePreview,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Any:
     """Preview the exact schedule the billing engine will persist and charge."""
@@ -2158,6 +2163,8 @@ def preview_rental_schedule(
         discount_requires_card=payload.discount_requires_card,
         auto_charge_authorized_at=(datetime.utcnow() if payload.card_authorized_scenario else None),
         security_deposit=Decimal("0"),
+        facility_id=payload.facility_id,
+        facility=db.get(Facility, payload.facility_id) if payload.facility_id else None,
         items=[SimpleNamespace(**item.model_dump()) for item in payload.items],
     )
     return {
@@ -2571,7 +2578,7 @@ def update_rental(
     )
     for invoice in unpaid_invoices:
         previous_total = _money(invoice.total_amount)
-        if reprice_unpaid_rental_invoice(invoice, rental):
+        if reprice_unpaid_rental_invoice(invoice, rental, tax_exempt=is_tax_exempt(rental)):
             invoice.customer_name = rental.customer_name
             invoice.customer_email = rental.customer_email
             invoice.customer_phone = rental.customer_phone
@@ -2941,6 +2948,7 @@ def final_invoice_preview(
     plan = _final_invoice_plan(db, rental)
     return {
         **plan,
+        "tax_exempt": is_tax_exempt(rental),
         "last_day": plan["last_day"].isoformat() if plan["last_day"] else None,
         "rent_per_period": str(plan["rent_per_period"]),
         "rent": str(plan["rent"]),
@@ -3026,7 +3034,7 @@ def convert_to_invoice(
     # removal/pickup (all logistics). Labor and other service fees are non-taxable.
     taxable_base = base_rental_amount + shipping_fee + setup_fee + removal_fee + other_taxable
     # Half a cent rounds up, as the screens show it: 8.25% of $450 is $37.13.
-    tax_amount = (taxable_base * RENTAL_TAX_FACTOR).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    tax_amount = rental_tax_on(taxable_base, is_tax_exempt(rental))
 
     subtotal = base_rental_amount + worked_hours + setup_fee + service_fee + shipping_fee + removal_fee + application_fee + items_labor + other_total
     discount_amount = (subtotal * raw_discount / Decimal("100")).quantize(Decimal("0.01")) if payload.discount_type == "percent" else raw_discount
@@ -3100,7 +3108,7 @@ def convert_to_invoice(
             compose_invoice_edit_notes(
                 None,
                 payload.notes or f"Final rental invoice for agreement {rental.rental_number}.",
-                {"line_items": final_lines, "labels": {"tax": f"Tax ({RENTAL_TAX_RATE}%)"}},
+                {"line_items": final_lines, "labels": {"tax": rental_tax_label(is_tax_exempt(rental))}},
             )
             if plan["scheduled"]
             else payload.notes or f"Rental invoice for agreement {rental.rental_number}."
@@ -3352,7 +3360,7 @@ def update_rental_invoice(
         and new_line_items is not None
         and _lines_changed(edit_before_line_items, new_line_items)
     ):
-        recalculated = rental_tax_for_lines(new_line_items)
+        recalculated = rental_tax_for_lines(new_line_items, tax_exempt=invoice_is_tax_exempt(invoice))
         difference = recalculated - _money(invoice.tax_amount)
         if difference != 0:
             invoice.tax_amount = recalculated

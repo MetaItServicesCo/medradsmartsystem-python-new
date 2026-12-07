@@ -63,7 +63,7 @@ import { fetchActiveTestEquipment, type TestEquipment } from '@/api/testEquipmen
 import { useAuthStore } from '@/stores/authStore'
 import { actsAsTechnician, hasPermission } from '@/config/permissions'
 import { isFacilityServiceUser, isInternalServiceAdmin } from '@/utils/serviceRolePolicy'
-import { DEFAULT_SERVICE_TAX_RATE, quotationInvoiceAmount, serviceInvoiceTaxable, serviceTaxOn } from '@/utils/serviceTax'
+import { DEFAULT_SERVICE_TAX_RATE, quotationBeforeTax, quotationInvoiceAmount as quotationFullAmount, serviceInvoiceTaxable, serviceTaxOn } from '@/utils/serviceTax'
 import { fetchServiceProgressReport } from '@/api/reports'
 import ReplayIcon from '@mui/icons-material/Replay'
 import { downloadServiceProgressReport } from '@/utils/serviceReportPdf'
@@ -1058,7 +1058,11 @@ const ServiceRequestDetail = () => {
   const selectedQuotations = includeQuotations
     ? billableQuotations.filter(q => selectedQuotationIds.includes(q.id))
     : []
-  // Included at their amount before their own tax: the invoice is taxed as a whole.
+  const serviceTaxRate = Number(sr.service_tax_rate ?? DEFAULT_SERVICE_TAX_RATE)
+  // The server sends a 0 rate for a tax exempt facility: a quotation made before
+  // it was exempt goes on without its tax, and no tax can be entered.
+  const taxExempt = serviceTaxRate === 0
+  const quotationInvoiceAmount = taxExempt ? quotationBeforeTax : quotationFullAmount
   // Each quotation at its full amount, its own tax included, as the customer accepted it.
   const selectedQuotationTotal = selectedQuotations.reduce((sum, q) => sum + quotationInvoiceAmount(q), 0)
   const invoiceLaborAmount = invoiceLaborFees.trim() === '' ? calculatedServiceCost : Number(invoiceLaborFees || 0)
@@ -1067,13 +1071,12 @@ const ServiceRequestDetail = () => {
   const invoiceTravelAmount = invoiceTravelMode === 'mileage'
     ? calculatedMileageTravelCharge
     : Number(invoiceTravelCharges || 0)
-  const serviceTaxRate = Number(sr.service_tax_rate ?? DEFAULT_SERVICE_TAX_RATE)
   // Taxed only with a quotation included, then on all of it but travel.
   const invoiceTaxableAmount = serviceInvoiceTaxable(
     invoiceServiceCallAmount, invoiceLaborAmount, selectedQuotationTotal, selectedQuotations.length > 0,
   )
   const calculatedInvoiceTax = serviceTaxOn(invoiceTaxableAmount, serviceTaxRate)
-  const invoiceTaxAmount = invoiceTaxOverride === null ? calculatedInvoiceTax : Math.max(Number(invoiceTaxOverride || 0), 0)
+  const invoiceTaxAmount = taxExempt || invoiceTaxOverride === null ? calculatedInvoiceTax : Math.max(Number(invoiceTaxOverride || 0), 0)
   const invoicePreviewTotal = Math.max(
     invoiceServiceCallAmount + invoiceLaborAmount + invoiceTravelAmount + selectedQuotationTotal + invoiceTaxAmount - Number(invoiceDiscountAmount || 0),
     0
@@ -2700,7 +2703,7 @@ const ServiceRequestDetail = () => {
                         />
                         <Box sx={{ textAlign: 'right' }}>
                           <Typography sx={{ fontWeight: 600, color: '#047857' }}>${quotationInvoiceAmount(q).toFixed(2)}</Typography>
-                          {Number(q.tax_amount || 0) > 0 && (
+                          {!taxExempt && Number(q.tax_amount || 0) > 0 && (
                             <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: '#64748B' }}>incl. ${Number(q.tax_amount).toFixed(2)} tax</Typography>
                           )}
                         </Box>
@@ -2734,12 +2737,13 @@ const ServiceRequestDetail = () => {
               <TextField
                 label="Tax Amount ($)"
                 type="number"
-                value={invoiceTaxOverride ?? calculatedInvoiceTax.toFixed(2)}
+                value={taxExempt ? '0.00' : invoiceTaxOverride ?? calculatedInvoiceTax.toFixed(2)}
+                disabled={taxExempt}
                 onChange={(e) => setInvoiceTaxOverride(e.target.value)}
                 fullWidth
                 sx={{ mb: 1.5 }}
                 inputProps={{ min: 0, step: 0.01, 'data-invoice-tax': '' }}
-                helperText={
+                helperText={taxExempt ? 'Tax exempt facility: no tax is charged' :
                   <Box component="span" sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
                     <span data-invoice-tax-basis>
                       {invoiceTaxOverride !== null

@@ -12,6 +12,7 @@ from app.models.user import User, UserRole
 from app.utils.bulk_invoice_lock import bulk_lock_message, locking_bulk
 from app.utils.invoice_editing import parse_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction
+from app.utils.tax_exemption import invoice_is_tax_exempt
 
 
 BILLING_APPROVAL_PENDING = "pending"
@@ -189,6 +190,12 @@ def ensure_financial_edit_allowed(invoice: Invoice, update_data: dict[str, Any])
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Financial details cannot be changed after a payment has been recorded",
+        )
+    # An invoice from before the exemption keeps its tax, or has it lowered.
+    if _money(update_data.get("tax_amount")) > _money(invoice.tax_amount) and invoice_is_tax_exempt(invoice):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This facility is tax exempt, so tax cannot be added to its invoice",
         )
 
 

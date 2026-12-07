@@ -92,7 +92,7 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
         {Number(invoice.discount_amount || 0) > 0 && (
           <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600, color: '#DC2626' }}>Discount</TableCell><TableCell align="right" sx={{ color: '#DC2626' }}>-{money(invoice.discount_amount)}</TableCell></TableRow>
         )}
-        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Tax (8.25%)</TableCell><TableCell align="right">{money(invoice.tax_amount)}</TableCell></TableRow>
+        <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>{Number(invoice.tax_amount || 0) > 0 ? 'Tax (8.25%)' : 'Tax'}</TableCell><TableCell align="right">{money(invoice.tax_amount)}</TableCell></TableRow>
         {Number(invoice.card_fee_amount || 0) > 0 && (
           <TableRow><TableCell colSpan={3} sx={{ fontWeight: 600 }}>Card processing fee</TableCell><TableCell align="right">{money(invoice.card_fee_amount)}</TableCell></TableRow>
         )}

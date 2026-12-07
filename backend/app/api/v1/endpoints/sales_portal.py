@@ -30,6 +30,7 @@ from app.utils.square_payments import (
 )
 from app.api.v1.endpoints.sales import (
     _accept_quotation_selection,
+    _quotation_tax_exempt,
     _append_history,
     _create_invoice_for_accepted_quotation,
     _line_response,
@@ -164,6 +165,7 @@ def _portal_response(recipient: SalesQuotationRecipient) -> dict[str, Any]:
             "notes": quotation.notes,
             "subtotal": quotation.subtotal,
             "tax_amount": quotation.tax_amount,
+            "tax_exempt": _quotation_tax_exempt(quotation),
             "discount_amount": quotation.discount_amount,
             "total_amount": quotation.total_amount,
             "line_items": [_line_response(line) for line in quotation.line_items or []],

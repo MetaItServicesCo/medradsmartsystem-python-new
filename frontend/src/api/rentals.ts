@@ -464,6 +464,8 @@ export const returnRental = async (
 
 /** What Convert to Invoice would bill now: only what no invoice has billed yet. */
 export interface RentalFinalInvoicePreview {
+  /** The customer's facility is tax exempt. */
+  tax_exempt?: boolean
   scheduled: boolean
   last_day: string | null
   periods_billed: number
@@ -560,6 +562,7 @@ export interface RentalSchedulePreviewPayload {
   discount_continue?: boolean
   discount_requires_card?: boolean
   card_authorized_scenario?: boolean
+  facility_id?: number | null
   items: RentalItemPayload[]
 }
 

@@ -24,6 +24,7 @@ import {
 } from '@/api/facilities'
 import { FACILITY_TIMEZONE_OPTIONS, formatUSPhoneInput, normalizeFacilityTimezone } from '@/utils/formatters'
 import { useListContext } from '@/contexts/ListContext'
+import { useAuthStore } from '@/stores/authStore'
 
 const schema = z.object({
   // General Info
@@ -107,6 +108,8 @@ function CustomTabPanel(props: TabPanelProps) {
 }
 
 const FacilityFormModal = ({ open, onClose, facility }: Props) => {
+  // It removes tax from the facility's bills, so only internal administrators set it (the server checks too).
+  const canSetTaxExemption = useAuthStore(state => state.user?.role === 'superadmin' || (state.user?.role === 'admin' && !state.user.facility_id))
   const queryClient = useQueryClient()
   const { focusRecord } = useListContext()
   const isEdit = !!facility && facility.id !== 0
@@ -442,8 +445,11 @@ const FacilityFormModal = ({ open, onClose, facility }: Props) => {
               <Grid container spacing={2.5}>
                 <Grid item xs={12}>
                   <Controller name="tax_exemption" control={control} render={({ field }) => (
-                    <FormControlLabel control={<Checkbox checked={field.value} onChange={e => field.onChange(e.target.checked)} color="primary" />} label="Tax Exempt Facility" />
+                    <FormControlLabel control={<Checkbox checked={field.value} onChange={e => field.onChange(e.target.checked)} color="primary" />} label="Tax Exempt Facility" disabled={!canSetTaxExemption} />
                   )} />
+                  <Typography variant="body2" sx={{ color: '#667085', ml: 4 }}>
+                    No tax on this facility's services, sales, rentals or inspections. Invoices already issued keep their tax.
+                  </Typography>
                 </Grid>
 
                 <Grid item xs={12} sm={6}>
