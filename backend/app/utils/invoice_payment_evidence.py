@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
+from app.utils.invoice_ledger import is_square_transaction
+
 if TYPE_CHECKING:
     from app.models.invoice import Invoice
 
@@ -183,7 +185,11 @@ def invoice_payment_evidence_response(
                 continue
         items.append({
             "id": f"ledger-{transaction.id}",
-            "evidence_type": "card_refund" if transaction.transaction_type == "refund" else "card_payment",
+            # Lowering the amount paid by hand also leaves a "refund" row; only Square's went to the card.
+            "evidence_type": (
+                "card_payment" if transaction.transaction_type == "payment"
+                else "card_refund" if is_square_transaction(transaction) else "recorded_refund"
+            ),
             "status": "recorded",
             "amount": transaction.amount,
             "currency": "USD",

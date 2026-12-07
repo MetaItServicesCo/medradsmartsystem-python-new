@@ -250,7 +250,13 @@ const paymentOptions = ['credit_card', 'ach', 'mbmts_ach', 'cheque', 'bank_trans
 
 const evidenceStatusLabel = (status?: string | null) => String(status || 'recorded').replace(/_/g, ' ')
 
+const isRefundEvidence = (evidence: PrintablePaymentEvidence) => evidence.evidence_type.endsWith('_refund')
+
+const evidenceAmount = (evidence: PrintablePaymentEvidence) => `${isRefundEvidence(evidence) ? '-' : ''}${money(evidence.amount)}`
+
 const evidenceMethodLabel = (evidence: PrintablePaymentEvidence) => {
+  if (evidence.evidence_type === 'card_refund') return 'Refund to card'
+  if (isRefundEvidence(evidence)) return 'Refund recorded'
   if (evidence.card_last4) {
     return `${evidence.card_brand || 'Card'} •••• ${evidence.card_last4}`
   }
@@ -476,7 +482,7 @@ export const buildPrintableHtml = (
       <td>${escapeHtml(evidenceStatusLabel(evidence.status))}</td>
       <td>${escapeHtml(formatDate(evidence.occurred_at))}</td>
       <td>${escapeHtml(evidence.reference_number || '-')}<br><small>${escapeHtml(evidenceAuditLabel(evidence))}</small></td>
-      <td class="right amount">${escapeHtml(money(evidence.amount))}</td>
+      <td class="right amount">${escapeHtml(evidenceAmount(evidence))}</td>
     </tr>
   `).join('')
 
@@ -1194,14 +1200,14 @@ const InvoicePrintDialog = ({
                               label={evidenceStatusLabel(evidence.status)}
                               sx={{
                                 justifySelf: { md: 'start' },
-                                bgcolor: rejected ? '#FEE2E2' : pending ? '#FEF3C7' : '#D1FAE5',
-                                color: rejected ? '#B91C1C' : pending ? '#B45309' : '#047857',
+                                bgcolor: rejected ? '#FEE2E2' : isRefundEvidence(evidence) ? '#FFEDD5' : pending ? '#FEF3C7' : '#D1FAE5',
+                                color: rejected ? '#B91C1C' : isRefundEvidence(evidence) ? '#C2410C' : pending ? '#B45309' : '#047857',
                                 fontWeight: 900,
                                 textTransform: 'capitalize',
                               }}
                             />
                             <Box>
-                              <Typography sx={{ fontWeight: 950, color: '#111827' }}>{money(evidence.amount)}</Typography>
+                              <Typography sx={{ fontWeight: 950, color: '#111827' }}>{evidenceAmount(evidence)}</Typography>
                               <Typography sx={{ color: '#94A3B8', fontSize: 11 }}>{formatDate(evidence.occurred_at)}</Typography>
                             </Box>
                             {evidence.proof_id && onOpenPaymentProof ? (

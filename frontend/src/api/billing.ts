@@ -64,7 +64,7 @@ export const isPendingCardClaim = (result: unknown): boolean =>
 
 export interface InvoicePaymentEvidenceItem {
   id: string
-  evidence_type: 'card_payment' | 'card_refund' | 'uploaded_proof' | 'recorded_payment' | string
+  evidence_type: 'card_payment' | 'card_refund' | 'recorded_refund' | 'uploaded_proof' | 'recorded_payment' | string
   status: string
   amount: number
   currency: string

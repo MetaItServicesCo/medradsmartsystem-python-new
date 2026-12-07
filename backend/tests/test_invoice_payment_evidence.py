@@ -232,3 +232,15 @@ def test_a_receipt_matching_its_ledger_number_is_unchanged():
     items = invoice_payment_evidence_response(_invoice(receipts=[receipt], transactions=[ledger, card]))["items"]
 
     assert {item["reference_number"] for item in items} == {"PAY-INV-RENTAL-000090-02", "sq-other"}
+
+
+def test_only_a_refund_square_processed_is_shown_as_sent_to_the_card():
+    def refund(reference, description):
+        return SimpleNamespace(id=9, transaction_type="refund", payment_method="square_card", reference_number=reference,
+                               description=description, amount=Decimal("226.88"), created_at=datetime(2026, 12, 7), created_by=None)
+
+    for row, kind in (
+        (refund("sq_refund", "Refunded to the card (sq_refund)"), "card_refund"),
+        (refund("REF-INV-01", "Payment adjusted"), "recorded_refund"),
+    ):
+        assert [i["evidence_type"] for i in invoice_payment_evidence_response(_invoice(transactions=[row]))["items"]] == [kind]
