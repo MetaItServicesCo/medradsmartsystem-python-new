@@ -53,7 +53,6 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .lp-accent { font-family: var(--font-serif); font-weight: 400; letter-spacing: -.02em; color: #c4bcff; padding-right: .06em; }
 .medrad-landing .lp-label { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--muted); }
 .medrad-landing .lp-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: var(--s-5); font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--faint); }
-.medrad-landing .lp-eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; }
 /* film grain over the whole page: kills banding on the dark grounds */
 .medrad-landing::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05; background-image: var(--noise); background-size: 240px 240px; }
 
