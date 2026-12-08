@@ -232,7 +232,7 @@ export const fetchPublicBulkInvoice = async (token: string): Promise<PublicBulkI
 
 export const payPublicBulkInvoice = async (
   token: string,
-  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string },
+  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string; amount?: string },
 ): Promise<PublicBulkInvoice> => {
   const res = await apiClient.post(`/public/bulk-invoices/${token}/square-payment`, data)
   return res.data

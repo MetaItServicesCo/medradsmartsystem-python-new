@@ -953,7 +953,7 @@ export const fetchPublicServiceInvoice = async (token: string): Promise<PublicSe
 
 export const payPublicServiceInvoice = async (
   token: string,
-  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string },
+  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string; amount?: string },
 ): Promise<PublicServiceInvoice> => {
   const res = await apiClient.post(`/public/service-invoices/${token}/square-payment`, data)
   return res.data

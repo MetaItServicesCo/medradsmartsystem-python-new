@@ -72,6 +72,7 @@ from app.models.service_request import Priority, ServiceRequest, ServiceRequestS
 from app.models.user import User, UserRole, UserType  # noqa: E402
 from app.utils import bulk_invoices as bulk_rules  # noqa: E402
 from app.utils import payment_receipts, read_cache, square_payments  # noqa: E402
+from app.utils.card_fee import card_charge  # noqa: E402
 from app.utils.invoice_approval import ensure_financial_edit_allowed  # noqa: E402
 
 read_cache.settings.READ_CACHE_ENABLED = False
@@ -611,8 +612,13 @@ ok("the Super Admin records $40 by MBMTS ACH: partially paid", r.status_code == 
    and r.json()["balance_due"] == "60.00", r.text)
 r = as_user("boss").post(f"{BULK}/{SECOND}/payments", json={"amount": "40", "payment_method": "mbmts_ach", "reference": "MB-7", "idempotency_key": manual_key})
 ok("  sent twice, recorded once", r.status_code == 200 and r.json()["amount_paid"] == "40.00", r.text)
+r = as_user("boss").post(f"{BULK}/{SECOND}/square-payment", json={"source_id": "cnon:card", "idempotency_key": key(), "charge_amount": "100.00", "amount": "60.01"})
+ok("a card payment over the $60 left is refused", r.status_code == 409 and "more than the balance" in r.text, r.text)
+r = as_user("boss").post(f"{BULK}/{SECOND}/square-payment", json={"source_id": "cnon:card", "idempotency_key": key(), "charge_amount": str(card_charge("20.00").total), "amount": "20.00"})
+ok("$20 of the $60 by card, with the fee: partially paid, $40 left", r.status_code == 200 and r.json()["status"] == "partially_paid"
+   and r.json()["balance_due"] == "40.00" and fresh(Invoice, SPARE).status != InvoiceStatus.PAID, r.text)
 card = as_user("boss").get(f"{BULK}/{SECOND}/card-payment").json()
-ok("the card form charges the $60 left plus the fee", card["base_amount"] == "60.00" and card["can_pay"] is True, card)
+ok("the card form charges the $40 left plus the fee", card["base_amount"] == "40.00" and card["can_pay"] is True, card)
 r = as_user("boss").post(f"{BULK}/{SECOND}/square-payment", json={"source_id": "cnon:card", "idempotency_key": key(), "charge_amount": card["charge_amount"]})
 ok("  paid by card in Billing: paid in full, its invoices paid", r.status_code == 200 and r.json()["status"] == "paid"
    and fresh(Invoice, SPARE).status == InvoiceStatus.PAID and fresh(Invoice, SPARE2).status == InvoiceStatus.PAID, r.text)

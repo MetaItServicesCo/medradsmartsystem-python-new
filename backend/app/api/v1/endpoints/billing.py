@@ -38,7 +38,7 @@ from app.utils.invoice_ledger import (
 )
 from app.utils.invoice_payment_evidence import invoice_payment_evidence_response
 from app.utils.payment_receipts import deliver_payment_receipt, queue_payment_receipt, queue_rental_payment_receipt
-from app.utils.card_fee import apply_card_fee, card_charge, card_fee_label, remember_card_charge, succeeded_response
+from app.utils.card_fee import apply_card_fee, card_charge, card_fee_label, remember_card_charge, requested_card_charge, succeeded_response
 from app.utils.square_payments import (
     SquareConfigurationError,
     SquareRequestError,
@@ -626,6 +626,8 @@ class InvoiceSquarePayment(BaseModel):
     idempotency_key: str = Field(min_length=16, max_length=64)
     # What the payer was shown. Charged only if it is still what is owed.
     charge_amount: Decimal
+    # Part of the balance, before the card fee; the whole balance when not given.
+    amount: Optional[Decimal] = None
 
 
 def _require_card_payer(user: User) -> None:
@@ -723,12 +725,7 @@ def pay_invoice_by_card(
         _require_invoice_facility_access(db, current_user, invoice)
         return _invoice_payment_response(invoice)
     invoice = _card_payable_invoice(db, invoice_id, current_user, for_update=True)
-    charge = card_charge(invoice.balance_due)
-    if _money(payload.charge_amount).quantize(Decimal("0.01")) != charge.total:
-        raise HTTPException(
-            status_code=409,
-            detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
-        )
+    charge = requested_card_charge(invoice.balance_due, payload.amount, payload.charge_amount)
     invoice = charge_invoice_by_card(
         db, invoice, charge,
         source_id=payload.source_id,

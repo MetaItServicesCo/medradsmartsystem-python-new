@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Optional
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -73,6 +74,39 @@ def card_charge(base: Any) -> CardCharge:
     amount = max(_money(base), ZERO)
     fee = (amount * card_fee_percent() / Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP)
     return CardCharge(base=amount, fee=fee, total=(amount + fee).quantize(CENT))
+
+
+# Square takes no card payment under $1 (US); a smaller balance is paid as it is.
+MINIMUM_CARD_PAYMENT = Decimal("1.00")
+
+
+def requested_card_charge(balance: Any, amount: Any = None, charge_amount: Any = None) -> CardCharge:
+    """The charge for paying `amount` of `balance` by card: all of it when not given, or
+    part of it, as with any other method. Refused unless its total is what the payer was shown."""
+    balance = max(_money(balance), ZERO)
+    if amount is None:
+        base = balance
+    elif charge_amount is None:
+        raise HTTPException(status_code=409, detail="Review the amount to pay and pay again.")
+    else:
+        try:
+            base = Decimal(str(amount))
+        except (InvalidOperation, ValueError):
+            raise HTTPException(status_code=400, detail="Enter the amount to pay") from None
+        if not base.is_finite() or base != base.quantize(CENT):
+            raise HTTPException(status_code=400, detail="Enter the amount to pay in dollars and cents")
+        if base > balance:
+            raise HTTPException(status_code=409, detail=f"The amount is more than the balance of ${balance:.2f}. Review it and pay again.")
+        if base < min(MINIMUM_CARD_PAYMENT, balance):
+            raise HTTPException(status_code=400, detail=f"A card payment must be at least ${min(MINIMUM_CARD_PAYMENT, balance):.2f}")
+    charge = card_charge(base)
+    if charge_amount is not None and _money(charge_amount) != charge.total:
+        raise HTTPException(
+            status_code=409,
+            detail=(f"The amount due has changed to ${charge.total:.2f}. Review it and pay again." if amount is None
+                    else f"Paying ${base:.2f} by card charges ${charge.total:.2f}. Review it and pay again."),
+        )
+    return charge
 
 
 # ── The charge's record ──────────────────────────────────────────────────────

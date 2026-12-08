@@ -1,6 +1,6 @@
 /**
  * What a customer sees through an invoice link, without signing in: the
- * invoice, paying its balance by card through Square, or reporting an ACH,
+ * invoice, paying its balance or part of it by card through Square, or reporting an ACH,
  * MBMTS ACH or cheque payment for Billing to check. Nothing else is offered.
  * Service, inspection, sales and rental invoices use it, each with its own document.
  */
@@ -17,6 +17,8 @@ import { toast } from 'react-toastify'
 import type { LinkPaymentReport, PublicServiceInvoice } from '@/api/serviceRequests'
 import SquareCardCheckout, { clearSquarePaymentKey } from '@/components/Billing/SquareCardCheckout'
 import CardChargeBreakdown from '@/components/Billing/CardChargeBreakdown'
+import CardAmountField from '@/components/Billing/CardAmountField'
+import { cardChargeFor } from '@/utils/cardCharge'
 import ServiceInvoiceFrame from '@/components/Billing/ServiceInvoiceFrame'
 import LinkPaymentReportDialog from '@/components/Billing/LinkPaymentReportDialog'
 
@@ -44,7 +46,7 @@ const Notice = ({ children }: { children: React.ReactNode }) => (
   </Box>
 )
 
-type CardPayment = { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string }
+type CardPayment = { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string; amount?: string }
 /** The link page's response, whichever invoice it is: only its document differs. */
 type PublicInvoice<D> = Omit<PublicServiceInvoice, 'document'> & { document: D | null }
 
@@ -67,6 +69,8 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
   const [payOpen, setPayOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [payerName, setPayerName] = useState('')
+  // null until edited: the whole balance, as it is now.
+  const [amount, setAmount] = useState<string | null>(null)
 
   // A private page: nothing should list it, even if a link gets shared somewhere public.
   useEffect(() => {
@@ -96,7 +100,11 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.payer_name])
 
-  const chargeAmount = data?.charge_amount || data?.balance_due || '0'
+  const typed = amount ?? data?.balance_due ?? ''
+  const part = data?.charge_amount
+    ? cardChargeFor(typed, data.balance_due || '0', data.card_fee_percent || '0', data.card_fee_label || 'Card processing fee')
+    : null
+  const chargeAmount = part?.charge.charge_amount || data?.balance_due || '0'
   const scope = data ? `${kind}-${data.invoice_number}-${Number(chargeAmount).toFixed(2)}` : ''
 
   const pay = useMutation({
@@ -104,11 +112,13 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
       source_id: sourceId,
       idempotency_key: idempotencyKey,
       payer_name: payerName.trim(),
-      charge_amount: data?.charge_amount,
+      charge_amount: part ? chargeAmount : data?.charge_amount,
+      ...(part?.partial ? { amount: typed.trim() } : {}),
     }),
     onSuccess: (response) => {
       queryClient.setQueryData(queryKey, response)
       setPayOpen(false)
+      setAmount(null)
       toast.success('Payment completed. Thank you.')
     },
     onError: (error: any) => {
@@ -234,14 +244,11 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
       <Dialog open={payOpen} onClose={() => !pay.isPending && setPayOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 600 }}>Pay invoice {data.invoice_number}</DialogTitle>
         <DialogContent dividers>
-          {data.charge_amount ? (
-            <CardChargeBreakdown charge={{
-              base_amount: data.base_amount || data.balance_due || '0',
-              card_fee: data.card_fee || '0',
-              card_fee_percent: data.card_fee_percent || '',
-              card_fee_label: data.card_fee_label || 'Card processing fee',
-              charge_amount: data.charge_amount,
-            }} />
+          {part ? (
+            <>
+              <CardAmountField value={typed} onChange={setAmount} balance={data.balance_due || '0'} problem={part.problem} disabled={pay.isPending} />
+              <CardChargeBreakdown charge={part.charge} baseLabel={part.partial ? 'Amount paid now' : undefined} />
+            </>
           ) : (
             <Typography sx={{ mb: 2, fontWeight: 600, color: '#475569' }}>Balance {money(data.balance_due)}</Typography>
           )}
@@ -265,6 +272,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
                 payerName={payerName.trim()}
                 payerEmail={data.payer_email}
                 processing={pay.isPending}
+                disabled={Boolean(part?.problem)}
                 idempotencyScope={scope}
                 onPaymentToken={(sourceId, idempotencyKey) => pay.mutate({ sourceId, idempotencyKey })}
               />

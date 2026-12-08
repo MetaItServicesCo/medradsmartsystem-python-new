@@ -5,12 +5,12 @@ const money = (value?: string | number | null) =>
   `$${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 /** What a card payment charges: the amount due, the card processing fee, and the total. */
-const CardChargeBreakdown = ({ charge }: { charge?: CardCharge | null }) => {
+const CardChargeBreakdown = ({ charge, baseLabel = 'Amount due' }: { charge?: CardCharge | null; baseLabel?: string }) => {
   if (!charge) return null
   return (
     <Box data-card-breakdown sx={{ p: 2, mb: 2, borderRadius: '14px', border: '1px solid #DBEAFE', bgcolor: '#F8FAFF', display: 'grid', gap: 0.75 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
-        <Typography sx={{ color: '#475569', fontWeight: 700 }}>Amount due</Typography>
+        <Typography sx={{ color: '#475569', fontWeight: 700 }}>{baseLabel}</Typography>
         <Typography sx={{ fontWeight: 600 }} data-card-base>{money(charge.base_amount)}</Typography>
       </Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>

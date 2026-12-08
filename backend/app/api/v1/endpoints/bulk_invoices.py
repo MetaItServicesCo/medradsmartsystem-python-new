@@ -662,6 +662,7 @@ class BulkCardPaymentIn(BaseModel):
     source_id: str = Field(min_length=8, max_length=500)
     idempotency_key: str = Field(min_length=16, max_length=64)
     charge_amount: Decimal
+    amount: Optional[Decimal] = None
 
 
 @router.post("/{bulk_id}/square-payment")
@@ -682,6 +683,7 @@ def pay_bulk_by_card(
         idempotency_key=payload.idempotency_key,
         payer_name=(current_user.full_name or current_user.username or "Super Admin"),
         charge_amount=payload.charge_amount,
+        amount=payload.amount,
         actor=current_user,
     )
     return _detail(db, _get_bulk(db, bulk.id), db.get(User, user_id))
@@ -759,6 +761,7 @@ class PublicBulkCardPaymentIn(BaseModel):
     idempotency_key: str = Field(min_length=16, max_length=45)
     payer_name: str = Field(min_length=2, max_length=200)
     charge_amount: Optional[Decimal] = None
+    amount: Optional[Decimal] = None
 
 
 @public_router.post("/public/bulk-invoices/{token}/square-payment")
@@ -782,6 +785,7 @@ def pay_public_bulk_invoice(
         idempotency_key=payload.idempotency_key,
         payer_name=payload.payer_name,
         charge_amount=payload.charge_amount,
+        amount=payload.amount,
         actor=None,
     )
     return _public_response(db, _get_bulk(db, bulk.id))

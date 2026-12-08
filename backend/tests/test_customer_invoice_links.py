@@ -515,8 +515,25 @@ r = pay("sales", changed_token, key_of("chg"), charge_amount="1.00")
 ok("a stale or made-up amount is refused, nothing charged", r.status_code == 409 and "has changed" in r.text and charges == [], r.text[:120])
 r = pay("sales", changed_token, key_of("chg2"), charge_amount=None)
 ok("no amount: refused, nothing charged", r.status_code == 409 and charges == [], r.status_code)
-r = pay("sales", changed_token, key_of("chg3"), amount="1.00", total_amount="1.00", balance_due="1.00")
+r = pay("sales", changed_token, key_of("chg3"), total_amount="1.00", balance_due="1.00")
 ok("extra fields change nothing", r.status_code == 200 and len(charges) == 1 and charges[0]["amount"] == card_charge(D("1000.00")).total, r.text[:120])
+
+part, _ = sales_invoice()
+part_token = link_for("sales", part)
+charges.clear()
+for amount, code in (("1000.01", 409), ("0.99", 400), ("10.005", 400)):
+    r = pay("sales", part_token, key_of(f"bad{amount}"), charge_amount=str(card_charge(D(amount)).total), amount=amount)
+    ok(f"  a card payment of ${amount} is refused, nothing charged", r.status_code == code and charges == [], (r.status_code, r.text[:120]))
+r = pay("sales", part_token, key_of("part-stale"), amount="400.00")
+ok("  part of it with the full balance's total is refused, nothing charged", r.status_code == 409 and charges == [], r.text[:120])
+r = pay("sales", part_token, key_of("part"), charge_amount=str(card_charge(D("400.00")).total), amount="400.00")
+row = row_of(Invoice, part)
+ok("the customer pays $400 of $1000 by card: $400 + fee charged, partially paid, $600 left",
+   r.status_code == 200 and [c["amount"] for c in charges] == [card_charge(D("400.00")).total]
+   and row.status == InvoiceStatus.PARTIALLY_PAID and row.balance_due == D("600.00") and r.json()["balance_due"] == "600.00", r.text[:160])
+r = pay("sales", part_token, key_of("part-rest"))
+ok("  then the rest: paid", r.status_code == 200 and row_of(Invoice, part).status == InvoiceStatus.PAID
+   and charges[-1]["amount"] == card_charge(D("600.00")).total, r.text[:160])
 
 declined, _ = sales_invoice()
 declined_token = link_for("sales", declined)

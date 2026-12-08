@@ -40,7 +40,7 @@ from app.models.payment_operation import PaymentOperation
 from app.models.user import User
 from app.utils.bulk_invoice_lock import locking_bulk
 from app.utils.invoice_ledger import refund_response
-from app.utils.card_fee import card_charge, card_fee_label, remember_card_charge, remembered_card_fee, succeeded_response
+from app.utils.card_fee import card_fee_label, remember_card_charge, remembered_card_fee, requested_card_charge, succeeded_response
 from app.utils.email import send_html_email
 from app.utils.invoice_approval import BILLING_APPROVAL_APPROVED, invoice_requires_billing_approval
 from app.utils.invoice_editing import editable_labels, editable_line_items, editable_summary_rows
@@ -682,8 +682,9 @@ def take_card_payment(
     payer_name: str,
     charge_amount: Optional[Decimal],
     actor: Optional[User],
+    amount: Optional[Decimal] = None,
 ) -> BulkInvoice:
-    """Charge the balance, plus the card fee, once; record it. The bulk invoice is locked by the caller."""
+    """Charge the balance or part of it, plus the card fee, once; record it. The bulk invoice is locked by the caller."""
     from app.utils.square_payments import (
         SquareConfigurationError,
         SquareRequestError,
@@ -693,10 +694,9 @@ def take_card_payment(
 
     if bulk.status == BulkInvoiceStatus.PAID:
         return bulk
-    balance = require_payable(db, bulk, amount=bulk_balance(bulk))
-    charge = card_charge(balance)
-    if charge_amount is not None and money(charge_amount) != charge.total:
-        raise HTTPException(status_code=409, detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.")
+    balance = bulk_balance(bulk)
+    charge = requested_card_charge(balance, amount, charge_amount)
+    require_payable(db, bulk, amount=charge.base)
     payer = (payer_name or "").strip()
     operation, replay = get_or_create_operation(
         db,

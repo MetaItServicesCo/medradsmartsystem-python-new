@@ -507,7 +507,11 @@ victim = approved_invoice()
 token_v = link_for(victim)
 total_before = invoice_row(victim).total_amount
 charges.clear()
-r = pay(token_v, key_of("tamper"), amount="0.01", balance_due="0.01", total_amount="0.01", invoice_id=invoice_a, status="paid", currency="XXX")
+for label, extra in (("a part payment under $1", {"amount": "0.01", "charge_amount": "0.01"}),
+                     ("a part payment with no total shown", {"amount": "5.00"})):
+    r = pay(token_v, key_of(f"part-{label[2:8]}"), **extra)
+    ok(f"{label} is refused, nothing charged", r.status_code in (400, 409) and charges == [], (r.status_code, r.text[:120]))
+r = pay(token_v, key_of("tamper"), balance_due="0.01", total_amount="0.01", invoice_id=invoice_a, status="paid", currency="XXX")
 row = invoice_row(victim)
 ok("extra fields cannot change what is charged", r.status_code == 200 and charges[0]["amount"] == CARD_1700
    and charges[0]["invoice"] == row.invoice_number and row.total_amount == total_before + card_charge(total_before).fee, charges)

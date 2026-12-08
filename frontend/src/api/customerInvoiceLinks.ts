@@ -32,7 +32,7 @@ export const fetchPublicCustomerInvoice = async (kind: CustomerInvoiceKind, toke
 export const payPublicCustomerInvoice = async (
   kind: CustomerInvoiceKind,
   token: string,
-  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string },
+  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string; amount?: string },
 ): Promise<PublicCustomerInvoice> => {
   const res = await apiClient.post(`/public/${kind}-invoices/${token}/square-payment`, data)
   return res.data

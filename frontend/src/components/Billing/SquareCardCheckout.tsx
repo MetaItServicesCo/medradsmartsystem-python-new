@@ -71,6 +71,8 @@ interface Props {
   payerName: string
   payerEmail?: string | null
   processing?: boolean
+  /** Not payable as it stands (an amount still to be corrected). */
+  disabled?: boolean
   // 'CHARGE' collects a one-time payment; 'STORE' vaults a card on file for later.
   intent?: 'CHARGE' | 'STORE'
   submitLabel?: string
@@ -87,6 +89,7 @@ const SquareCardCheckout = ({
   payerName,
   payerEmail,
   processing = false,
+  disabled = false,
   intent = 'CHARGE',
   submitLabel,
   idempotencyScope,
@@ -98,6 +101,8 @@ const SquareCardCheckout = ({
   const [tokenizing, setTokenizing] = useState(false)
   const [error, setError] = useState('')
   const paymentKeyRef = useRef<string>('')
+  // Another amount is another payment, with its own key.
+  useEffect(() => { paymentKeyRef.current = '' }, [idempotencyScope])
 
   const stablePaymentKey = () => {
     if (paymentKeyRef.current) return paymentKeyRef.current
@@ -142,7 +147,7 @@ const SquareCardCheckout = ({
   }, [applicationId, locationId, sdkUrl])
 
   const tokenize = async () => {
-    if (!cardRef.current || tokenizing || processing) return
+    if (!cardRef.current || tokenizing || processing || disabled) return
     setTokenizing(true)
     setError('')
     try {
@@ -201,7 +206,7 @@ const SquareCardCheckout = ({
         fullWidth
         variant="contained"
         startIcon={tokenizing || processing ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : <CreditCardIcon />}
-        disabled={loading || Boolean(error) || tokenizing || processing || !cardRef.current}
+        disabled={loading || Boolean(error) || tokenizing || processing || disabled || !cardRef.current}
         onClick={tokenize}
         sx={{ mt: 2, py: 1.4, fontWeight: 600 }}
       >

@@ -47,10 +47,10 @@ export const fetchCardPayment = async (target: CardPaymentTarget): Promise<CardP
   return res.data
 }
 
-/** Charge the card through Square: `charge_amount` is what the payer was shown. */
+/** Charge the card through Square: `charge_amount` is what the payer was shown; `amount` is part of the balance, when not all of it. */
 export const payByCard = async (
   target: CardPaymentTarget,
-  data: { source_id: string; idempotency_key: string; charge_amount: string },
+  data: { source_id: string; idempotency_key: string; charge_amount: string; amount?: string },
 ) => {
   const res = await apiClient.post(`${base(target)}/square-payment`, data)
   return res.data

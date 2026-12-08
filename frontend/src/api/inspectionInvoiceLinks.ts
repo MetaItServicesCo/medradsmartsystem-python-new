@@ -26,7 +26,7 @@ export const fetchPublicInspectionInvoice = async (token: string): Promise<Publi
 
 export const payPublicInspectionInvoice = async (
   token: string,
-  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string },
+  data: { source_id: string; idempotency_key: string; payer_name: string; charge_amount?: string; amount?: string },
 ): Promise<PublicInspectionInvoice> => {
   const res = await apiClient.post(`/public/inspection-invoices/${token}/square-payment`, data)
   return res.data

@@ -177,6 +177,8 @@ REVIEWING = invoice()
 DECLINED = invoice(total="50.00")
 LOST = invoice(total="200.00")
 MOVED = invoice(total="300.00")
+PART = invoice(total="500.00")
+SMALL = invoice(total="0.60")
 QUOTE = quotation("SQ-FEE-1")
 QUOTE_LOST = quotation("SQ-FEE-2", amount="400.00")
 seed.add(PaymentProof(invoice_id=REVIEWING, submitted_by_id=people["facadmin"].id, claimed_amount=D("300.00"),
@@ -266,9 +268,11 @@ def preview(invoice_id):
     return client.get(f"/api/v1/billing/invoices/{invoice_id}/card-payment")
 
 
-def pay(invoice_id, key, charge_amount):
-    return client.post(f"/api/v1/billing/invoices/{invoice_id}/square-payment",
-                       json={"source_id": "cnon:card-ok", "idempotency_key": key, "charge_amount": str(charge_amount)})
+def pay(invoice_id, key, charge_amount, amount=None):
+    body = {"source_id": "cnon:card-ok", "idempotency_key": key, "charge_amount": str(charge_amount)}
+    if amount is not None:
+        body["amount"] = amount
+    return client.post(f"/api/v1/billing/invoices/{invoice_id}/square-payment", json=body)
 
 
 print("The fee")
@@ -308,6 +312,24 @@ ok("$200 paid of $500: the card pays $300 + $10.50", (view["balance_due"], view[
 r = pay(PARTLY, "pay-partly-0001-cccc", "310.50")
 inv = row(PARTLY)
 ok("  charged $310.50; the invoice is $510.50, all paid", r.status_code == 200 and square.charges[-1][1] == D("310.50") and inv.total_amount == D("510.50") and inv.amount_paid == D("510.50") and inv.status == InvoiceStatus.PAID, (inv.total_amount, inv.amount_paid))
+
+print("\nPart of the balance, like any other method")
+before = len(square.charges)
+for amount, total, code in (("500.01", "517.51", 409), ("0.99", "1.02", 400), ("20.005", "20.71", 400), ("0", "0.00", 400), ("-5", "0.00", 400)):
+    r = pay(PART, f"pay-part-bad-{amount}-xxxx", total, amount)
+    ok(f"  ${amount} is refused, nothing charged", r.status_code == code and len(square.charges) == before, (r.status_code, r.text[:120]))
+r = pay(PART, "pay-part-stale-0001-xx", "517.50", "200.00")
+ok("  $200 with the full balance's total is refused, nothing charged", r.status_code == 409 and "charges $207.00" in r.text and len(square.charges) == before, r.text[:120])
+r = pay(PART, "pay-part-0001-jjjj", "207.00", "200.00")
+inv = row(PART)
+ok("$200 of $500: $207.00 charged once; the fee is on the $200 only", r.status_code == 200 and square.charges[before:] == [("pay-part-0001-jjjj", D("207.00"))] and inv.card_fee_amount == D("7.00"), (r.text[:120], square.charges[before:]))
+ok("  partially paid, $300 left", inv.status == InvoiceStatus.PARTIALLY_PAID and inv.total_amount == D("507.00") and inv.amount_paid == D("207.00") and inv.balance_due == D("300.00"), (inv.status, inv.total_amount, inv.amount_paid, inv.balance_due))
+view = preview(PART).json()
+ok("  the card window now offers the $300 left", (view["balance_due"], view["charge_amount"]) == ("300.00", "310.50"), view)
+r = pay(PART, "pay-part-0002-kkkk", "310.50")
+ok("  paying the rest settles it", r.status_code == 200 and row(PART).status == InvoiceStatus.PAID and row(PART).balance_due == 0)
+r = pay(SMALL, "pay-small-0001-llll", "0.62", "0.60")
+ok("a balance under $1 can be paid in full", r.status_code == 200 and row(SMALL).status == InvoiceStatus.PAID, r.text[:120])
 
 print("\nAny invoice: an inspection invoice")
 r = pay(INSPECTION, "pay-inspect-0001-dddd", "1035.00")

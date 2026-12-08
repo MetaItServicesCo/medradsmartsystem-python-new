@@ -73,7 +73,7 @@ from app.utils.service_invoice_document import (
     latest_hours_correction,
     service_work_entries,
 )
-from app.utils.card_fee import apply_card_fee, card_charge, remember_card_charge, succeeded_response
+from app.utils.card_fee import apply_card_fee, card_charge, remember_card_charge, requested_card_charge, succeeded_response
 from app.utils.square_payments import (
     SquareConfigurationError,
     SquareRequestError,
@@ -432,6 +432,8 @@ class PublicSquarePaymentIn(BaseModel):
     payer_name: str = Field(min_length=2, max_length=200)
     # What the payer was shown. When given, charged only if it is still what is owed.
     charge_amount: Optional[Decimal] = None
+    # Part of the balance, before the card fee; the whole balance when not given.
+    amount: Optional[Decimal] = None
 
 
 @router.post("/public/service-invoices/{token}/square-payment")
@@ -512,12 +514,7 @@ def _take_square_payment(
     if balance <= 0:
         raise HTTPException(status_code=409, detail="This invoice has no payable balance")
     payer = payload.payer_name.strip()
-    charge = card_charge(balance)
-    if payload.charge_amount is not None and _money(payload.charge_amount).quantize(Decimal("0.01")) != charge.total:
-        raise HTTPException(
-            status_code=409,
-            detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
-        )
+    charge = requested_card_charge(balance, payload.amount, payload.charge_amount)
 
     operation, replay = get_or_create_operation(
         db,

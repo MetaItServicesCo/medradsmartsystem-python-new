@@ -47,7 +47,7 @@ from app.models.invoice import Invoice, InvoiceStatus, InvoiceType
 from app.models.user import User
 from app.utils.bulk_invoice_lock import ensure_not_in_bulk
 from app.utils.bulk_invoices import _generic_document, is_auto_charge_rental, is_lease_invoice
-from app.utils.card_fee import card_charge
+from app.utils.card_fee import card_charge, requested_card_charge
 from app.utils.email import send_html_email
 from app.utils.facility_access import require_facility_access
 from app.utils.invoice_link_payments import link_payment_options, report_link_payment
@@ -320,12 +320,9 @@ def _pay(db: Session, kind: Kind, token: str, payload: PublicSquarePaymentIn, re
     _refuse_if_paid_another_way(invoice)
     ensure_not_in_bulk(invoice)
     require_no_other_service_payment(db, invoice)
-    charge = card_charge(invoice.balance_due)
-    if payload.charge_amount is None or _money(payload.charge_amount).quantize(Decimal("0.01")) != charge.total:
-        raise HTTPException(
-            status_code=409,
-            detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
-        )
+    charge = requested_card_charge(invoice.balance_due, payload.amount, payload.charge_amount)
+    if payload.charge_amount is None:
+        raise HTTPException(status_code=409, detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.")
     invoice = charge_invoice_by_card(
         db, invoice, charge,
         source_id=payload.source_id,
