@@ -3,7 +3,7 @@
   the signed-in app. Built from the MotionSites "Agent Wave" reference (black viewport, film hero,
   copy anchored low, chrome and frosted buttons, stat strip) with its technique library: pinned
   cinematic stage, sticky stacking cards, liquid glass, film grain. One family (Schibsted Grotesk)
-  with Instrument Serif italic for accent words, JetBrains Mono for labels; one soft blue accent
+  with Instrument Serif for accent words, JetBrains Mono for labels; one soft blue accent
   for small marks only.
 */
 html.lp-page, html.lp-page body { background: #0b0a1f; }
@@ -50,7 +50,7 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing :is(h1, h2) { font-family: var(--font-display); font-weight: 500; }
 .medrad-landing h2 { font-size: var(--t-h2); line-height: 1.06; letter-spacing: -.04em; }
 .medrad-landing h3 { font-size: 20px; line-height: 1.35; font-weight: 500; letter-spacing: -.015em; }
-.medrad-landing .lp-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -.02em; color: #c4bcff; padding-right: .06em; }
+.medrad-landing .lp-accent { font-family: var(--font-serif); font-weight: 400; letter-spacing: -.02em; color: #c4bcff; padding-right: .06em; }
 .medrad-landing .lp-label { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--muted); }
 .medrad-landing .lp-eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: var(--s-5); font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--faint); }
 .medrad-landing .lp-eyebrow::before { content: ""; width: 28px; height: 1px; background: currentColor; }
@@ -337,7 +337,7 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .ui-assignee { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .medrad-landing .ui-assignee .ui-label { margin: 0; }
 .medrad-landing .ui-fill p, .medrad-landing .ui-fill .ui-row strong { transition: color .35s var(--ease), opacity .35s var(--ease); }
-.medrad-landing .ui-fill:not(.is-on) p { color: #625c8a; font-style: italic; }
+.medrad-landing .ui-fill:not(.is-on) p { color: #625c8a; }
 .medrad-landing .ui-fill:not(.is-on) .ui-row strong { color: #625c8a; }
 .medrad-landing .ui-activity { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; color: rgba(245, 245, 246, .78); }
 .medrad-landing .ui-activity li { transition: opacity .35s var(--ease), transform .35s var(--ease); }
