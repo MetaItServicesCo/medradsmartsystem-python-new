@@ -144,8 +144,8 @@ ok("  an empty email box is no email, not an error", r.status_code == 201 and r.
 HALF = r.json()["id"]
 r = http.post(f"/sales/quotations/{empty['id']}/send", json={"expires_in_days": 30}, params={"email_customer": False})
 ok("it cannot be sent, and says everything it is missing", r.status_code == 400
-   and r.json()["detail"] == ("This draft is not complete. Before sending it, add the customer name, the customer phone, "
-                              "the customer address and at least one sales part."), r.text[:240])
+   and r.json()["detail"] == ("This draft is not complete. Before sending it, add the customer name, the customer phone "
+                              "and at least one sales part."), r.text[:240])
 r = http.post(f"/sales/quotations/{empty['id']}/convert-to-invoice", json={})
 ok("  nor converted to an invoice", r.status_code == 400 and "Before converting it" in r.json()["detail"], r.text[:200])
 

@@ -1379,7 +1379,7 @@ def _last_saved_as_draft(quotation: SalesQuotation) -> bool:
 def _require_complete_draft(quotation: SalesQuotation, doing: str) -> None:
     """A quotation last saved through "Save as Draft" may be incomplete. Before
     it is sent or converted it needs what the quotation form requires: the
-    customer, their phone and address, and at least one part. Any other
+    customer, their phone, and at least one part (the address is optional). Any other
     quotation is sent and converted exactly as before."""
     if quotation.status not in {"draft", "pending"} or (quotation.document_kind or "quotation") == "direct_invoice":
         return
@@ -1390,8 +1390,6 @@ def _require_complete_draft(quotation: SalesQuotation, doing: str) -> None:
         missing.append("the customer name")
     if not (quotation.customer_phone or "").strip():
         missing.append("the customer phone")
-    if not (quotation.customer_address or "").strip():
-        missing.append("the customer address")
     if not quotation.line_items:
         missing.append("at least one sales part")
     if missing:

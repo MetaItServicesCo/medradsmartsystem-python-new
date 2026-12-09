@@ -1163,9 +1163,6 @@ const Sales = () => {
       if (!(quotationForm.customer_email || '').trim()) return toast.error('Customer email is required')
     }
     if (!(quotationForm.customer_phone || '').trim()) return toast.error('Customer phone is required')
-    if (!addressParts.street.trim() || !addressParts.city.trim() || !addressParts.state.trim() || !addressParts.zip.trim()) {
-      return toast.error('Enter the full customer address — street, city, state, and ZIP')
-    }
     if (quotationForm.items.length === 0) return toast.error('Add at least one sales part')
     if (quotationStockIssues.length > 0) {
       return toast.error(quotationStockIssues[0].message)
@@ -2508,10 +2505,10 @@ const Sales = () => {
             {salesDocumentMode === 'invoice' && (
               <TextField label="Due Date" type="date" value={quotationForm.due_date || ''} onChange={e => setQuotationForm(prev => ({ ...prev, due_date: e.target.value }))} InputLabelProps={{ shrink: true }} />
             )}
-            <TextField label="Street Address *" value={addressParts.street} onChange={e => setCustomerAddressField('street', e.target.value)} sx={{ gridColumn: '1 / -1' }} />
-            <TextField label="City *" value={addressParts.city} onChange={e => setCustomerAddressField('city', e.target.value)} />
-            <TextField label="State *" value={addressParts.state} onChange={e => setCustomerAddressField('state', e.target.value)} />
-            <TextField label="ZIP Code *" value={addressParts.zip} onChange={e => setCustomerAddressField('zip', e.target.value)} />
+            <TextField label="Street Address" value={addressParts.street} onChange={e => setCustomerAddressField('street', e.target.value)} sx={{ gridColumn: '1 / -1' }} />
+            <TextField label="City" value={addressParts.city} onChange={e => setCustomerAddressField('city', e.target.value)} />
+            <TextField label="State" value={addressParts.state} onChange={e => setCustomerAddressField('state', e.target.value)} />
+            <TextField label="ZIP Code" value={addressParts.zip} onChange={e => setCustomerAddressField('zip', e.target.value)} />
           </Box>
 
           <Divider sx={{ my: 3 }} />
