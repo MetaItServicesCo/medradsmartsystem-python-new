@@ -26,6 +26,7 @@ import {
 import { fetchInspectionForms } from '@/api/inspections'
 import SearchableSelect from '@/components/SearchableSelect'
 import { hasOldList } from '@/utils/modalityList'
+import { useAuthStore } from '@/stores/authStore'
 
 const CATEGORIES = [
   { value: 'imaging', label: 'Imaging' },
@@ -107,6 +108,8 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
   // With the current list in place: the current list alphabetically on one tab,
   // the old list (view only) on the other. Before that, every modality as before.
   const viewingOld = listInPlace && tab === 'old'
+  // Only a Super Admin adds, edits or deletes modalities; everyone else views them.
+  const canManage = useAuthStore(state => state.user?.role === 'superadmin') && !viewingOld
   const modalities = listInPlace
     ? everyModality
       .filter(m => Boolean(m.is_legacy) === (tab === 'old'))
@@ -233,7 +236,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           <Typography variant="h6" sx={{ color: '#fff', fontWeight: 700 }}>Modalities</Typography>
           <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>Manage modalities and sub-modalities</Typography>
         </Box>
-        {!viewingOld && (
+        {canManage && (
           <Button size="small" startIcon={<AddIcon />} onClick={() => { resetForm(); setShowForm(true) }}
             sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', border: '1px solid', borderRadius: '10px', fontSize: '0.75rem' }}>
             Add Modality
@@ -258,7 +261,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           </Typography>
         )}
         {/* Form */}
-        {showForm && !viewingOld && (
+        {showForm && canManage && (
           <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
             <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700, mb: 1.5, display: 'block' }}>
               {editingId ? 'Edit Modality' : form.parent_id ? 'Add Sub-Modality' : 'New Modality'}
@@ -360,7 +363,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           <ListItemIcon><VisibilityOutlinedIcon sx={{ color: '#6550BD', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="View" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
         </MenuItem>
-        {!viewingOld && [
+        {canManage && [
         <MenuItem key="edit" onClick={() => menuMod && handleEdit(menuMod)} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px' }}>
           <ListItemIcon><EditOutlinedIcon sx={{ color: '#4E3D9E', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="Edit Modality" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
@@ -374,7 +377,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           <ListItemText primary="Duplicate" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600 }} />
         </MenuItem>,
         <Divider key="divider" sx={{ mx: 2, borderColor: 'rgba(101,80,189,0.08)' }} />,
-        <MenuItem key="delete" onClick={() => { menuMod && delMut.mutate(menuMod.id); closeMenu() }} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px', '&:hover': { backgroundColor: '#FEF2F2' } }}>
+        <MenuItem key="delete" onClick={() => { if (menuMod && window.confirm(`Delete ${menuMod.name}${menuMod.children?.length ? ' and its sub-modalities' : ''}?`)) delMut.mutate(menuMod.id); closeMenu() }} sx={{ py: 1.2, mx: 0.75, borderRadius: '8px', '&:hover': { backgroundColor: '#FEF2F2' } }}>
           <ListItemIcon><DeleteOutlineIcon sx={{ color: '#EF4444', fontSize: '1.1rem' }} /></ListItemIcon>
           <ListItemText primary="Delete" primaryTypographyProps={{ fontSize: '0.85rem', fontWeight: 600, color: '#EF4444' }} />
         </MenuItem>,

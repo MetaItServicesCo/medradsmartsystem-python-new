@@ -4,9 +4,11 @@ from sqlalchemy import String, cast, or_
 from sqlalchemy.orm import Session
 
 from app import crud
-from app.core.deps import get_current_user, get_admin_user
+from app.core.deps import get_current_user, get_superadmin_user
 from app.db.base import get_db
 from app.models.user import User
+from app.models.equipment import Equipment
+from app.models.inventory import InventoryPart
 from app.models.modality import Modality
 from app.models.inspection_form import InspectionForm
 from app.schemas.modality import (
@@ -115,7 +117,7 @@ def get_modality(
 def create_modality(
     modality_in: ModalityCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_admin_user),
+    current_user: User = Depends(get_superadmin_user),
 ) -> Any:
     """Create a modality or sub-modality."""
     parent = None
@@ -138,7 +140,7 @@ def update_modality(
     id: int,
     modality_in: ModalityUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_admin_user),
+    current_user: User = Depends(get_superadmin_user),
 ) -> Any:
     """Update a modality."""
     modality = db.query(Modality).filter(Modality.id == id).first()
@@ -155,7 +157,7 @@ def update_modality(
 def duplicate_modality(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_admin_user),
+    current_user: User = Depends(get_superadmin_user),
 ) -> Any:
     """Duplicate a modality (and optionally its children)."""
     original = db.query(Modality).filter(Modality.id == id).first()
@@ -188,12 +190,29 @@ def duplicate_modality(
 def delete_modality(
     id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_admin_user),
+    current_user: User = Depends(get_superadmin_user),
 ) -> Any:
     """Delete a modality and all its children."""
     modality = db.query(Modality).filter(Modality.id == id).first()
     if not modality:
         raise HTTPException(status_code=404, detail="Modality not found")
+    # Deleting would unlink (or fail on) what uses it, its sub-modalities included.
+    ids, stack = [], [modality]
+    while stack:
+        item = stack.pop()
+        ids.append(item.id)
+        stack.extend(item.children or [])
+    used = [
+        (db.query(Equipment.id).filter(Equipment.modality_id.in_(ids)).count(), "asset"),
+        (db.query(InventoryPart.id).filter(InventoryPart.modality_id.in_(ids)).count(), "inventory part"),
+        (db.query(InspectionForm.id).filter(InspectionForm.modality_id.in_(ids)).count(), "inspection form"),
+    ]
+    used = [f"{count} {name}{'' if count == 1 else 's'}" for count, name in used if count]
+    if used:
+        raise HTTPException(
+            status_code=409,
+            detail=f"{modality.name} cannot be deleted: {', '.join(used)} use it or its sub-modalities. Move them to another modality first.",
+        )
     db.delete(modality)
     db.commit()
     return {"detail": "Modality deleted"}
