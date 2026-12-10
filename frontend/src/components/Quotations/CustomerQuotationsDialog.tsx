@@ -7,7 +7,7 @@
 import { useDeferredValue, useMemo, useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, IconButton, ListItemIcon,
+  Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, FormControlLabel, IconButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -79,6 +79,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
     customer_address: quotation?.customer_address ?? '',
     notes: quotation?.notes ?? '',
     valid_until: quotation?.valid_until ?? '',
+    no_tax: quotation?.no_tax ?? false,
     line_items: quotation?.line_items.map(line => ({ ...line })) ?? [emptyLine()],
   }))
   const [exempt, setExempt] = useState(Boolean(quotation?.tax_exempt))
@@ -104,7 +105,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
     ...prev,
     line_items: prev.line_items.map((line, at) => (at === index ? { ...line, ...change } : line)),
   }))
-  const totals = quotationTotals(form.line_items, exempt)
+  const totals = quotationTotals(form.line_items, exempt || form.no_tax)
   // The usual types, then any of this quotation's own ("PM", "Test"), so another line can use them too.
   const typeOptions = [
     ...LINE_TYPES,
@@ -226,8 +227,13 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
       <TextField size="small" label="Notes" multiline minRows={2} value={form.notes ?? ''} onChange={e => set('notes', e.target.value)} inputProps={{ maxLength: 5000 }} />
 
       <Box sx={{ justifySelf: 'end', display: 'grid', gridTemplateColumns: 'auto auto', columnGap: 3, rowGap: 0.5, minWidth: 260 }}>
+        <FormControlLabel
+          sx={{ gridColumn: '1 / -1', justifySelf: 'end', mr: 0 }}
+          control={<Checkbox size="small" checked={form.no_tax} onChange={e => set('no_tax', e.target.checked)} />}
+          label="No tax on this quotation"
+        />
         <Typography sx={{ color: '#475569' }}>Subtotal</Typography><Typography sx={{ textAlign: 'right' }}>{money(totals.subtotal / 100)}</Typography>
-        <Typography sx={{ color: '#475569' }}>{exempt ? 'Tax (Exempt)' : 'Tax (8.25%, labor not taxed)'}</Typography>
+        <Typography sx={{ color: '#475569' }}>{form.no_tax ? 'No tax' : exempt ? 'Tax (Exempt)' : 'Tax (8.25%, labor not taxed)'}</Typography>
         <Typography sx={{ textAlign: 'right' }}>{money(totals.tax / 100)}</Typography>
         <Typography sx={{ fontWeight: 800 }}>Total</Typography><Typography sx={{ fontWeight: 800, textAlign: 'right' }}>{money(totals.total / 100)}</Typography>
       </Box>

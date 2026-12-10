@@ -6,7 +6,7 @@ nothing else and is paid for nowhere; the work it quotes is booked as usual.
 """
 from datetime import datetime
 
-from sqlalchemy import JSON, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import JSON, Boolean, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Text, false
 from sqlalchemy.orm import relationship
 
 from app.db.base import Base
@@ -32,6 +32,8 @@ class CustomerQuotation(Base):
     line_items = Column(JSON, nullable=False, default=list)
     subtotal = Column(Numeric(10, 2), nullable=False, default=0)
     tax_rate = Column(Numeric(5, 2), nullable=False, default=0)
+    # Staff took the tax off this quotation, whatever the facility.
+    no_tax = Column(Boolean, nullable=False, default=False, server_default=false())
     tax_amount = Column(Numeric(10, 2), nullable=False, default=0)
     total_amount = Column(Numeric(10, 2), nullable=False, default=0)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

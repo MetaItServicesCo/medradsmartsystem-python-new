@@ -3,7 +3,7 @@
 Made by staff before there is any request: a facility or an outside customer,
 lines typed as on a service request's quotation (part, labor or other, or a
 type staff name such as "PM" or "Test"), taxed the same way - 8.25% on every
-line but labor, none at all for a tax exempt facility. Who may list, add, edit, delete and send them is the
+line but labor, none at all for a tax exempt facility or when staff tick No tax. Who may list, add, edit, delete and send them is the
 "service-requests" or "inspections" row of the permission matrix, for staff
 only (a Super Admin, or an Admin not bound to a facility).
 
@@ -72,6 +72,7 @@ class QuotationIn(BaseModel):
     customer_address: Optional[str] = Field(default=None, max_length=2000)
     notes: Optional[str] = Field(default=None, max_length=5000)
     valid_until: Optional[date] = None
+    no_tax: bool = False
     line_items: list[LineIn] = Field(min_length=1, max_length=200)
 
 
@@ -152,8 +153,9 @@ def _apply(db: Session, quotation: CustomerQuotation, payload: QuotationIn) -> N
     quotation.notes = _clean(payload.notes)
     quotation.valid_until = payload.valid_until
     quotation.line_items = lines
+    quotation.no_tax = payload.no_tax
     # Read here, not through the quotation: a new one is not in the session yet.
-    exempt = bool(facility and facility.tax_exemption)
+    exempt = payload.no_tax or bool(facility and facility.tax_exemption)
     subtotal, _taxable, tax = quotation_tax(lines, tax_exempt=exempt)
     quotation.subtotal = subtotal
     quotation.tax_rate = Decimal("0") if exempt else SERVICE_TAX_RATE
@@ -178,6 +180,7 @@ def _document(quotation: CustomerQuotation) -> dict[str, Any]:
         "subtotal": f"{_money(quotation.subtotal):.2f}",
         "tax_rate": f"{_money(quotation.tax_rate):.2f}",
         "tax_exempt": quotation.facility is not None and bool(quotation.facility.tax_exemption),
+        "no_tax": bool(quotation.no_tax),
         "tax_amount": f"{_money(quotation.tax_amount):.2f}",
         "total_amount": f"{_money(quotation.total_amount):.2f}",
     }

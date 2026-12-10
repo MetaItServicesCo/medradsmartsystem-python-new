@@ -30,6 +30,8 @@ export interface QuotationDocument {
   subtotal: string
   tax_rate: string
   tax_exempt: boolean
+  /** Staff took the tax off this quotation. */
+  no_tax: boolean
   tax_amount: string
   total_amount: string
 }
@@ -53,6 +55,7 @@ export interface CustomerQuotationIn {
   customer_address: string | null
   notes: string | null
   valid_until: string | null
+  no_tax: boolean
   line_items: QuotationLine[]
 }
 

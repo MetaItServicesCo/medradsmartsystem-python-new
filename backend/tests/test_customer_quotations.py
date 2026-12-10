@@ -156,3 +156,16 @@ def test_a_type_of_its_own_is_kept_and_taxed_as_other(env):
     for blank in ("", "   "):
         answer = client.post(URL, json=body(line_items=[{**LINES[0], "item_type": blank}]))
         assert answer.status_code in (400, 422), blank
+
+
+def test_no_tax_takes_the_tax_off_and_is_kept(env):
+    db, people, who, (acme, exempt), sent, client = env
+    made = client.post(URL, json=body(facility=acme, no_tax=True))
+    assert made.status_code == 201, made.text
+    data = made.json()
+    assert (data["no_tax"], data["tax_rate"], data["tax_amount"], data["total_amount"]) == (True, "0.00", "0.00", "250.00")
+    token = client.post(f"{URL}{data['id']}/share", json={"channel": "link"}).json()["share_url"].rsplit("/", 1)[1]
+    assert client.get(f"/api/v1/public/customer-quotations/{token}").json()["no_tax"] is True, "the customer sees it too"
+    # Saved again without it, the tax is back; a quotation made before stays taxed.
+    back = client.put(f"{URL}{data['id']}", json=body(facility=acme)).json()
+    assert (back["no_tax"], back["tax_amount"], back["total_amount"]) == (False, "16.50", "266.50")

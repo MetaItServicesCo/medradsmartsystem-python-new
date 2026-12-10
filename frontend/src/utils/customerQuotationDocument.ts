@@ -47,7 +47,7 @@ export const quotationHtml = (quotation: QuotationDocument): string => {
         reference: 'Facility',
         issued: 'Date',
         due: 'Valid until',
-        tax: quotation.tax_exempt ? 'Tax (Exempt)' : `Tax (${Number(quotation.tax_rate || TAX_RATE_PERCENT)}%, labor not taxed)`,
+        tax: quotation.no_tax ? 'No tax' : quotation.tax_exempt ? 'Tax (Exempt)' : `Tax (${Number(quotation.tax_rate || TAX_RATE_PERCENT)}%, labor not taxed)`,
         condition: 'Type',
       },
     },
