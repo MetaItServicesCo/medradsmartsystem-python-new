@@ -629,6 +629,11 @@ export const updateSalesInvoice = async (
   return res.data
 }
 
+export const returnSalesInvoiceToQuotation = async (id: number): Promise<SalesQuotation> => {
+  const res = await apiClient.post(`/sales/invoices/${id}/return-to-quotation`)
+  return res.data
+}
+
 export const refundSalesInvoice = async (
   id: number,
   data: { amount: number; payment_method?: string | null; notes?: string | null },

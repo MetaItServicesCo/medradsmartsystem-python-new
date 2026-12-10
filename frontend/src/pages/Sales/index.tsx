@@ -65,6 +65,7 @@ import {
   requestSalesCardAuthorization,
   refundSalesInvoice,
   reviseSalesQuotation,
+  returnSalesInvoiceToQuotation,
   sendSalesQuotation,
   updateSalesInvoice,
   updateDirectSalesInvoice,
@@ -412,6 +413,7 @@ const Sales = () => {
   const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null)
   const [actionQuotation, setActionQuotation] = useState<SalesQuotation | null>(null)
   const [revisionQuotation, setRevisionQuotation] = useState<SalesQuotation | null>(null)
+  const [returnInvoice, setReturnInvoice] = useState<SalesInvoice | null>(null)
   const [invoiceActionAnchor, setInvoiceActionAnchor] = useState<HTMLElement | null>(null)
   const [actionInvoice, setActionInvoice] = useState<SalesInvoice | null>(null)
   const [viewInvoice, setViewInvoice] = useState<SalesInvoice | null>(null)
@@ -842,6 +844,17 @@ const Sales = () => {
     onError: (e: any) => toast.error(e.response?.data?.detail || 'Could not create quotation revision'),
   })
 
+  const returnMut = useMutation({
+    mutationFn: (id: number) => returnSalesInvoiceToQuotation(id),
+    onSuccess: quotation => {
+      setReturnInvoice(null)
+      invalidateSales()
+      toast.success(`${quotation.quotation_number} is back to a draft. Edit it, then convert it to a new invoice.`)
+      openEdit(quotation)
+    },
+    onError: (e: any) => toast.error(e.response?.data?.detail || 'Could not send the invoice back to its quotation'),
+  })
+
   const convertMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: SalesInvoiceCreatePayload }) => convertSalesQuotationToInvoice(id, data),
     onSuccess: invoice => {
@@ -1233,6 +1246,7 @@ const Sales = () => {
 
   const openConvertDialog = (quotation: SalesQuotation) => {
     closeActions()
+    const returnedFees = [...(quotation.history || [])].reverse().find(entry => entry.action === 'invoice_returned_to_quotation')?.details?.invoice_fees || {}
     setConvertQuotation(quotation)
     setSelectedQuoteOptions(
       quotation.line_items
@@ -1241,6 +1255,11 @@ const Sales = () => {
     )
     setInvoiceDetails({
       ...emptyInvoiceDetails(),
+      worked_hours: Number(returnedFees.worked_hours || 0),
+      setup_fee: Number(returnedFees.setup_fee || 0),
+      service_fee: Number(returnedFees.service_fee || 0),
+      shipping_fee: Number(returnedFees.shipping_fee || 0),
+      application_fee: Number(returnedFees.application_fee || 0),
       discount_amount: Number(quotation.discount_amount || 0),
       tax_rate: SALES_TAX_RATE,
       payment_method: quotation.converted_invoice_payment_method || quotation.payment_method || '',
@@ -2159,6 +2178,19 @@ const Sales = () => {
         </MenuItem>
         <MenuItem
           sx={ACTION_MENU_ITEM}
+          disabled={
+            !actionInvoice
+            || actionInvoice.source_document_kind !== 'quotation'
+            || Number(actionInvoice.amount_paid || 0) > 0
+            || ['paid', 'partially_paid', 'cancelled'].includes(String(actionInvoice.status))
+          }
+          onClick={() => { if (actionInvoice) setReturnInvoice(actionInvoice); closeInvoiceActions() }}
+        >
+          <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><HistoryIcon fontSize="small" /></ListItemIcon>
+          Back to Quotation
+        </MenuItem>
+        <MenuItem
+          sx={ACTION_MENU_ITEM}
           disabled={!actionInvoice || Number(actionInvoice.amount_paid || 0) - Number(actionInvoice.refunded_amount || 0) <= 0}
           onClick={() => {
             if (actionInvoice) {
@@ -2245,7 +2277,7 @@ const Sales = () => {
         open={Boolean(printInvoice)}
         onClose={() => setPrintInvoice(null)}
         invoice={printInvoice ? (() => {
-          const q = quotations.find(item => item.id === printInvoice.sales_quotation_id)
+          const q = quotations.find(item => item.id === printInvoice.sales_quotation_id && item.converted_invoice_id === printInvoice.id)
           const hasExtraFees = q && (Number(q.worked_hours) > 0 || Number(q.setup_fee) > 0 || Number(q.service_fee) > 0 || Number(q.shipping_fee) > 0 || Number(q.application_fee) > 0)
           return {
             invoice_number: printInvoice.invoice_number,
@@ -3537,6 +3569,47 @@ const Sales = () => {
             sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
           >
             Create Revision
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(returnInvoice)}
+        onClose={() => !returnMut.isPending && setReturnInvoice(null)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{ sx: { borderRadius: '22px' } }}
+      >
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Send Invoice Back to Quotation?</DialogTitle>
+        <DialogContent dividers>
+          <Box sx={{ display: 'grid', gap: 1.5 }}>
+            <Typography sx={{ color: '#1E1B4B', fontWeight: 600 }}>
+              {returnInvoice?.invoice_number} will be cancelled and {returnInvoice?.sales_quotation_number} opens as a draft with the same details.
+            </Typography>
+            <Typography sx={{ color: '#64748B' }}>
+              Add or change items, then convert it again: it gets a new invoice number. Reserved stock is released, the old customer links stop working, and the customer's signature stays in the history.
+            </Typography>
+            <Typography sx={{ color: '#B45309', fontWeight: 600 }}>
+              Only an unpaid invoice that was not changed in Billing can go back.
+            </Typography>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            onClick={() => setReturnInvoice(null)}
+            disabled={returnMut.isPending}
+            sx={{ fontWeight: 600, textTransform: 'none' }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={() => returnInvoice && returnMut.mutate(returnInvoice.id)}
+            disabled={!returnInvoice || returnMut.isPending}
+            variant="contained"
+            startIcon={returnMut.isPending ? <CircularProgress size={16} color="inherit" /> : <HistoryIcon />}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
+          >
+            Back to Quotation
           </Button>
         </DialogActions>
       </Dialog>

@@ -16,7 +16,8 @@ from app.core.config import settings
 from app.utils.permission_deps import require_module_access
 from app.models.facility import Facility
 from app.models.inventory import InventoryPart
-from app.models.invoice import Invoice, InvoiceStatus, InvoiceTransaction, InvoiceType
+from app.models.invoice import Invoice, InvoiceStatus, InvoiceTransaction, InvoiceType, PaymentProof
+from app.models.payment_operation import PaymentOperation
 from app.models.sales import (
     SalesInventoryReservation,
     SalesPaymentAuthorization,
@@ -45,6 +46,7 @@ from app.utils.invoice_approval import (
     scope_invoice_approval_visibility,
     validate_requested_payment_status,
 )
+from app.utils.bulk_invoice_lock import ensure_not_in_bulk
 from app.utils.logging import log_activity
 from app.utils.other_charges import (
     MAX_OTHER_CHARGES,
@@ -996,6 +998,37 @@ def _sales_line_item_number(line: SalesQuotationLineItem) -> str:
         inventory_part = (line.item_metadata or {}).get("inventory_part") or {}
         return str(inventory_part.get("part_number") or "TRADE-IN")
     return "SALES-ITEM"
+
+
+def _start_new_revision(quotation: SalesQuotation, *, reset_selection: bool) -> dict[str, Any]:
+    """Make the quotation an unsent draft of its next revision, and return what
+    the customer saw before. Earlier links stop working; it is sent (and
+    accepted) again from the start. ``reset_selection`` puts each choice back to
+    its default; without it the lines chosen last stay chosen."""
+    snapshot = _quotation_revision_snapshot(quotation)
+    now = datetime.utcnow()
+    quotation.revision = (quotation.revision or 1) + 1
+    quotation.status = "draft"
+    quotation.selection_status = "pending"
+    quotation.selection_channel = None
+    quotation.selection_snapshot = None
+    quotation.accepted_by_id = None
+    quotation.accepted_at = None
+    quotation.sent_at = None
+    quotation.expires_at = None
+    quotation.updated_at = now
+    if reset_selection:
+        for line in quotation.line_items or []:
+            line.is_selected = bool(line.is_default)
+    for recipient in quotation.recipients or []:
+        recipient.status = "draft"
+        recipient.access_token_hash = None
+        recipient.token_expires_at = None
+        recipient.sent_at = None
+        recipient.viewed_at = None
+        recipient.accepted_at = None
+        recipient.updated_at = now
+    return snapshot
 
 
 def _quotation_revision_snapshot(quotation: SalesQuotation) -> dict[str, Any]:
@@ -2156,28 +2189,7 @@ def revise_quotation(
         )
 
     previous_revision = quotation.revision or 1
-    previous_snapshot = _quotation_revision_snapshot(quotation)
-    now = datetime.utcnow()
-    quotation.revision = previous_revision + 1
-    quotation.status = "draft"
-    quotation.selection_status = "pending"
-    quotation.selection_channel = None
-    quotation.selection_snapshot = None
-    quotation.accepted_by_id = None
-    quotation.accepted_at = None
-    quotation.sent_at = None
-    quotation.expires_at = None
-    quotation.updated_at = now
-    for line in quotation.line_items or []:
-        line.is_selected = bool(line.is_default)
-    for recipient in quotation.recipients or []:
-        recipient.status = "draft"
-        recipient.access_token_hash = None
-        recipient.token_expires_at = None
-        recipient.sent_at = None
-        recipient.viewed_at = None
-        recipient.accepted_at = None
-        recipient.updated_at = now
+    previous_snapshot = _start_new_revision(quotation, reset_selection=True)
     _append_history(
         quotation,
         "revision_created",
@@ -3053,6 +3065,184 @@ def update_sales_invoice(
     db.commit()
     db.refresh(invoice)
     return _invoice_response(invoice)
+
+
+# What converting adds to the quotation's own price, for that invoice only.
+INVOICE_FEE_FIELDS = ("worked_hours", "setup_fee", "service_fee", "shipping_fee", "application_fee")
+
+
+def _invoice_as_converted(invoice: Invoice, quotation: SalesQuotation) -> bool:
+    """Whether the invoice still holds exactly what its quotation was converted
+    into: the same amounts and the same lines, nothing changed in Billing. Only
+    then does the quotation hold every detail of the invoice."""
+    for invoice_field, quotation_value in (
+        ("total_amount", quotation.total_amount),
+        ("tax_amount", quotation.tax_amount),
+        ("discount_amount", quotation.discount_amount),
+    ):
+        if _money(getattr(invoice, invoice_field)) != _money(quotation_value):
+            return False
+    fees = sum((_money(getattr(quotation, field)) for field in INVOICE_FEE_FIELDS), Decimal("0"))
+    if _money(invoice.subtotal) != _money(quotation.subtotal) + fees:
+        return False
+    if editable_summary_rows(invoice.notes):
+        return False
+    lines_by_id = {f"sales-line-{line.id}": line for line in quotation.line_items or []}
+    invoice_lines = editable_line_items(invoice.notes)
+    if not invoice_lines or len({str(row.get("id")) for row in invoice_lines}) != len(invoice_lines):
+        return False
+    for row in invoice_lines:
+        line = lines_by_id.get(str(row.get("id")))
+        if line is None or str(row.get("description") or "") != (line.description or ""):
+            return False
+        for key in ("quantity", "unit_price", "shipping_fee", "setup_fee", "labor_fee", "total"):
+            if _money(row.get(key)) != _money(getattr(line, key)):
+                return False
+    return True
+
+
+@router.post("/invoices/{invoice_id}/return-to-quotation")
+def return_invoice_to_quotation(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    """Send an unpaid Sales invoice back to its quotation, to change and invoice again.
+
+    The invoice is cancelled and kept, its link stops and its stock is released.
+    The quotation becomes the next revision, a draft with every detail the
+    invoice had, to edit and send to the customer (or convert) again; the
+    customer's earlier acceptance is kept in its history. Only an invoice with
+    nothing paid, reported, authorized or being charged, not in a bulk invoice
+    and not changed in Billing, goes back: nothing about money moves.
+    """
+    if current_user.role not in INTERNAL_SALES_ROLES or not has_module_permission(current_user, "sales", "edit"):
+        raise HTTPException(
+            status_code=403,
+            detail="Only an Admin or Super Admin with Sales edit permission can send an invoice back to its quotation",
+        )
+    invoice = (
+        db.query(Invoice)
+        .filter(Invoice.id == invoice_id, Invoice.invoice_type == InvoiceType.SALES)
+        .with_for_update(of=Invoice)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Sales invoice not found")
+    if invoice.facility_id is not None:
+        require_facility_access(db, current_user, invoice.facility_id)
+    quotation = (
+        db.query(SalesQuotation)
+        .options(
+            joinedload(SalesQuotation.line_items),
+            joinedload(SalesQuotation.acceptance),
+            selectinload(SalesQuotation.recipients),
+        )
+        .filter(SalesQuotation.id == invoice.sales_quotation_id)
+        .with_for_update(of=SalesQuotation)
+        .first()
+    ) if invoice.sales_quotation_id else None
+    if (
+        quotation is None
+        or (quotation.document_kind or "quotation") != "quotation"
+        or quotation.converted_invoice_id != invoice.id
+    ):
+        raise HTTPException(status_code=409, detail="Only an invoice made from a sales quotation can go back to it")
+    # In a bulk invoice it is sent and paid as part of it.
+    ensure_not_in_bulk(invoice)
+    if (
+        invoice.status in {InvoiceStatus.PAID, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.CANCELLED}
+        or _money(invoice.amount_paid) > 0
+        or _money(invoice.refunded_amount) > 0
+    ):
+        raise HTTPException(status_code=409, detail="Only an unpaid invoice can go back to its quotation")
+    if db.query(PaymentProof).filter(PaymentProof.invoice_id == invoice.id, PaymentProof.status == "pending_verification").count():
+        raise HTTPException(
+            status_code=409,
+            detail="A payment reported for this invoice is waiting to be checked. Approve or reject it in Billing first.",
+        )
+    if db.query(SalesPaymentAuthorization).filter(
+        SalesPaymentAuthorization.invoice_id == invoice.id, SalesPaymentAuthorization.status == "submitted",
+    ).count():
+        raise HTTPException(
+            status_code=409,
+            detail="The customer has submitted a card authorization for this invoice. Process or decline it first.",
+        )
+    if db.query(PaymentOperation).filter(PaymentOperation.invoice_id == invoice.id, PaymentOperation.status == "processing").count():
+        raise HTTPException(status_code=409, detail="A card payment for this invoice is being taken. Try again in a minute.")
+    if not _invoice_as_converted(invoice, quotation):
+        raise HTTPException(
+            status_code=409,
+            detail="This invoice was changed in Billing after it was made, so its quotation no longer holds the same details. Put it back as it was in Billing first.",
+        )
+
+    # A card authorization asked for but not given: for this invoice's amount only.
+    db.query(SalesPaymentAuthorization).filter(
+        SalesPaymentAuthorization.invoice_id == invoice.id, SalesPaymentAuthorization.status == "requested",
+    ).update(
+        {SalesPaymentAuthorization.status: "invalidated", SalesPaymentAuthorization.updated_at: datetime.utcnow()},
+        synchronize_session=False,
+    )
+    reason = f"Sent back to quotation {quotation.quotation_number}"
+    released = release_sales_inventory_reservations(db, invoice, reason, current_user)
+    previous_status = invoice.status
+    invoice.status = InvoiceStatus.CANCELLED
+    invoice.updated_at = datetime.utcnow()
+    record_status_change(db, invoice, previous_status, current_user)
+
+    acceptance = quotation.acceptance
+    previous_acceptance = None
+    if acceptance is not None:
+        # One acceptance per quotation: the new revision is accepted afresh, and
+        # this one is kept, as signed, in the history.
+        previous_acceptance = {
+            "accepted_by_name": acceptance.accepted_by_name,
+            "signature_name": acceptance.signature_name,
+            "terms_accepted": acceptance.terms_accepted,
+            "quotation_revision": acceptance.quotation_revision,
+            "accepted_at": acceptance.accepted_at,
+            "selection_snapshot": acceptance.selection_snapshot,
+            "pricing_snapshot": acceptance.pricing_snapshot,
+            "ip_address": acceptance.ip_address,
+            "user_agent": acceptance.user_agent,
+        }
+        quotation.acceptance = None
+    previous_revision = quotation.revision or 1
+    previous_snapshot = _start_new_revision(quotation, reset_selection=False)
+    quotation.converted_invoice_id = None
+    quotation.paid_status = "unpaid"
+    # The fees added when it was invoiced belong to that invoice: a quotation
+    # has none, so the next invoice (converted, or accepted by the customer) is
+    # priced from the quotation alone. They are kept below to offer again.
+    invoice_fees = {field: str(_money(getattr(quotation, field))) for field in INVOICE_FEE_FIELDS}
+    for field in INVOICE_FEE_FIELDS:
+        setattr(quotation, field, Decimal("0"))
+    # Its own price again, as pricing works it out: lines + tax - discount.
+    quotation.total_amount = _money(quotation.subtotal) + _money(quotation.tax_amount) - _money(quotation.discount_amount)
+    _append_history(
+        quotation,
+        "invoice_returned_to_quotation",
+        current_user,
+        {
+            "invoice_id": invoice.id,
+            "invoice_number": invoice.invoice_number,
+            "released_units": released,
+            "invoice_fees": invoice_fees,
+            "previous_revision": previous_revision,
+            "revision": quotation.revision,
+            "previous_revision_snapshot": previous_snapshot,
+            "previous_acceptance": previous_acceptance,
+            "previous_links_invalidated": True,
+        },
+    )
+    log_activity(db, "invoices", invoice.id, "RETURN_TO_QUOTATION", current_user, {
+        "invoice_number": invoice.invoice_number,
+        "quotation_number": quotation.quotation_number,
+        "released_units": released,
+    })
+    db.commit()
+    return get_quotation(quotation.id, db, current_user)
+
 
 
 @router.post("/invoices/{invoice_id}/refunds")

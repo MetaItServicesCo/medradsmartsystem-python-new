@@ -252,18 +252,33 @@ def reserve_sales_inventory(
             )
 
     now = datetime.utcnow()
+    # One row per quotation and part: a quotation invoiced again after its invoice was sent
+    # back reuses its released row (the release stays in the old invoice's transactions).
+    released = {
+        reservation.part_id: reservation
+        for reservation in (
+            db.query(SalesInventoryReservation)
+            .filter(
+                SalesInventoryReservation.quotation_id == quotation.id,
+                SalesInventoryReservation.part_id.in_(sorted(required)),
+                SalesInventoryReservation.status == "released",
+            )
+            .with_for_update()
+            .all()
+        )
+    }
     reservations: list[SalesInventoryReservation] = []
     for part_id, quantity in required.items():
-        reservation = SalesInventoryReservation(
-            quotation_id=quotation.id,
-            invoice_id=invoice.id,
-            part_id=part_id,
-            quantity=quantity,
-            status=ACTIVE_RESERVATION,
-            created_at=now,
-            updated_at=now,
-        )
-        db.add(reservation)
+        reservation = released.get(part_id)
+        if reservation is None:
+            reservation = SalesInventoryReservation(quotation_id=quotation.id, part_id=part_id, created_at=now)
+            db.add(reservation)
+        reservation.invoice_id = invoice.id
+        reservation.quantity = quantity
+        reservation.status = ACTIVE_RESERVATION
+        reservation.released_at = None
+        reservation.release_reason = None
+        reservation.updated_at = now
         reservations.append(reservation)
     db.flush()
     add_invoice_transaction(
