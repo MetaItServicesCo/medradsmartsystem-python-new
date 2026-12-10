@@ -1,9 +1,9 @@
 """Quotations for service and inspection work, sent to the customer by link.
 
 Made by staff before there is any request: a facility or an outside customer,
-lines typed as on a service request's quotation (part, labor or other), taxed
-the same way - 8.25% on the part and other lines, none on labor, none at all
-for a tax exempt facility. Who may list, add, edit, delete and send them is the
+lines typed as on a service request's quotation (part, labor or other, or a
+type staff name such as "PM" or "Test"), taxed the same way - 8.25% on every
+line but labor, none at all for a tax exempt facility. Who may list, add, edit, delete and send them is the
 "service-requests" or "inspections" row of the permission matrix, for staff
 only (a Super Admin, or an Admin not bound to a facility).
 
@@ -52,8 +52,12 @@ CENT = Decimal("0.01")
 # ---------------------------------------------------------------- payloads
 
 
+# The usual line types; any other is named by staff ("PM", "Test") and taxed as "other" is.
+LINE_TYPES = ("part", "labor", "other")
+
+
 class LineIn(BaseModel):
-    item_type: Literal["part", "labor", "other"] = "part"
+    item_type: str = Field(default="part", min_length=1, max_length=40)
     description: str = Field(min_length=1, max_length=500)
     quantity: Decimal = Field(gt=0, le=100000, decimal_places=2)
     unit_price: Decimal = Field(ge=0, le=10000000, decimal_places=2)
@@ -125,10 +129,16 @@ def _apply(db: Session, quotation: CustomerQuotation, payload: QuotationIn) -> N
         description = line.description.strip()
         if not description:
             raise HTTPException(status_code=400, detail="Every line needs a description")
+        item_type = " ".join(line.item_type.split())
+        if not item_type:
+            raise HTTPException(status_code=400, detail="Every line needs a type")
+        # "Labor" in any case is labor, so it is never taxed by a spelling.
+        if item_type.lower() in LINE_TYPES:
+            item_type = item_type.lower()
         quantity = line.quantity.quantize(CENT)
         unit_price = line.unit_price.quantize(CENT)
         lines.append({
-            "item_type": line.item_type,
+            "item_type": item_type,
             "description": description,
             "quantity": str(quantity),
             "unit_price": str(unit_price),

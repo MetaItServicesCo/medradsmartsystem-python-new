@@ -24,7 +24,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import { toast } from 'react-toastify'
 import {
   createCustomerQuotation, deleteCustomerQuotation, fetchCustomerQuotations, updateCustomerQuotation,
-  type CustomerQuotation, type CustomerQuotationIn, type QuotationKind, type QuotationLine, type QuotationLineType,
+  type CustomerQuotation, type CustomerQuotationIn, type QuotationKind, type QuotationLine,
 } from '@/api/customerQuotations'
 import { fetchFacilities, type Facility } from '@/api/facilities'
 import ServiceInvoiceFrame from '@/components/Billing/ServiceInvoiceFrame'
@@ -52,6 +52,7 @@ const problem = (error: any, fallback: string) => {
 }
 
 const emptyLine = (): QuotationLine => ({ item_type: 'part', description: '', quantity: '1', unit_price: '' })
+const LINE_TYPES = [{ value: 'part', label: 'Part' }, { value: 'labor', label: 'Labor' }, { value: 'other', label: 'Other' }]
 
 // The address as reports print it, on one line.
 const facilityAddress = (facility: Facility) => {
@@ -104,6 +105,13 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
     line_items: prev.line_items.map((line, at) => (at === index ? { ...line, ...change } : line)),
   }))
   const totals = quotationTotals(form.line_items, exempt)
+  // The usual types, then any of this quotation's own ("PM", "Test"), so another line can use them too.
+  const typeOptions = [
+    ...LINE_TYPES,
+    ...[...new Set(form.line_items.map(line => line.item_type))]
+      .filter(type => !LINE_TYPES.some(known => known.value === type.trim().toLowerCase()))
+      .map(type => ({ value: type, label: type, secondary: 'Taxed as Other' })),
+  ]
 
   const chooseFacility = (value: number | '') => {
     if (!value) {
@@ -188,12 +196,18 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
           {form.line_items.map((line, index) => {
             const lineTotal = quotationTotals([line], true).subtotal / 100
             return (
-              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '130px minmax(0,1fr) 100px 130px 110px 40px' }, gap: 1.5, alignItems: 'center' }}>
-                <TextField select size="small" label="Type" value={line.item_type} onChange={e => setLine(index, { item_type: e.target.value as QuotationLineType })}>
-                  <MenuItem value="part">Part</MenuItem>
-                  <MenuItem value="labor">Labor</MenuItem>
-                  <MenuItem value="other">Other</MenuItem>
-                </TextField>
+              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '170px minmax(0,1fr) 100px 130px 110px 40px' }, gap: 1.5, alignItems: 'center' }}>
+                <SearchableSelect<string>
+                  label="Type"
+                  value={line.item_type}
+                  options={typeOptions}
+                  allowClear={false}
+                  onChange={value => { if (value) setLine(index, { item_type: value }) }}
+                  // A type of its own, such as PM or Test: taxed as Other is.
+                  onCreate={text => setLine(index, { item_type: text.slice(0, 40) })}
+                  placeholder="Type or add one"
+                  noOptionsText="Type a name to add it"
+                />
                 <TextField size="small" required label="Description" value={line.description} onChange={e => setLine(index, { description: e.target.value })} inputProps={{ maxLength: 500 }} />
                 <TextField size="small" required type="number" label="Qty" value={line.quantity} onChange={e => setLine(index, { quantity: e.target.value })} inputProps={{ min: 0.01, step: 1 }} />
                 <TextField size="small" required type="number" label="Unit price" value={line.unit_price} onChange={e => setLine(index, { unit_price: e.target.value })} inputProps={{ min: 0, step: 0.01 }} />
@@ -213,7 +227,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
 
       <Box sx={{ justifySelf: 'end', display: 'grid', gridTemplateColumns: 'auto auto', columnGap: 3, rowGap: 0.5, minWidth: 260 }}>
         <Typography sx={{ color: '#475569' }}>Subtotal</Typography><Typography sx={{ textAlign: 'right' }}>{money(totals.subtotal / 100)}</Typography>
-        <Typography sx={{ color: '#475569' }}>{exempt ? 'Tax (Exempt)' : 'Tax (8.25% on parts and other)'}</Typography>
+        <Typography sx={{ color: '#475569' }}>{exempt ? 'Tax (Exempt)' : 'Tax (8.25%, labor not taxed)'}</Typography>
         <Typography sx={{ textAlign: 'right' }}>{money(totals.tax / 100)}</Typography>
         <Typography sx={{ fontWeight: 800 }}>Total</Typography><Typography sx={{ fontWeight: 800, textAlign: 'right' }}>{money(totals.total / 100)}</Typography>
       </Box>

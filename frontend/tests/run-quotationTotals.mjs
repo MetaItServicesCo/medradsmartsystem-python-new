@@ -30,6 +30,12 @@ assert.equal(quotationTotals([part('1.5', '33.33')], true).subtotal, 5000) // 49
 assert.equal(quotationTotals([part(1, '6.06')], false).tax, 50) // 0.49995 rounds half up
 assert.equal(quotationTotals([part(1, '0.06')], false).tax, 0) // 0.00495
 assert.equal(quotationTotals([{ item_type: 'other', quantity: 1, unit_price: '450' }], false).tax, 3713) // $37.13, as service_tax says
+// A type of its own is taxed as "other" is; "LABOR" in any case is labor (the server's test).
+assert.deepEqual(quotationTotals([
+  { item_type: 'PM', quantity: 1, unit_price: '100' },
+  { item_type: 'Test', quantity: 1, unit_price: '100' },
+  { item_type: ' LABOR', quantity: 1, unit_price: '100' },
+], false), { subtotal: 30000, tax: 1650, total: 31650 })
 
 const file = process.argv[2]
 if (file) {

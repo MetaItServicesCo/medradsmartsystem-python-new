@@ -140,3 +140,19 @@ def test_link_shows_the_quotation_only_until_deleted(env):
 
     assert client.delete(f"{URL}{quotation['id']}").status_code == 204
     assert client.get(f"/api/v1/public/customer-quotations/{fresh.rsplit('/', 1)[1]}").status_code == 404
+
+
+def test_a_type_of_its_own_is_kept_and_taxed_as_other(env):
+    *_, client = env
+    lines = [
+        {"item_type": "  PM ", "description": "Preventive maintenance", "quantity": 1, "unit_price": "100"},
+        {"item_type": "Test", "description": "Electrical safety test", "quantity": 1, "unit_price": "100"},
+        {"item_type": " LABOR", "description": "Labor", "quantity": 1, "unit_price": "100"},
+    ]
+    data = client.post(URL, json=body(line_items=lines)).json()
+    assert [line["item_type"] for line in data["line_items"]] == ["PM", "Test", "labor"]
+    # PM and Test are taxed as "other" is ($200 x 8.25%); labor, in any case, is not.
+    assert (data["subtotal"], data["tax_amount"], data["total_amount"]) == ("300.00", "16.50", "316.50")
+    for blank in ("", "   "):
+        answer = client.post(URL, json=body(line_items=[{**LINES[0], "item_type": blank}]))
+        assert answer.status_code in (400, 422), blank

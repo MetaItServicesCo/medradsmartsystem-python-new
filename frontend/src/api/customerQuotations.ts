@@ -3,7 +3,8 @@ import apiClient from './client'
 import type { ServiceInvoiceShareOptions, ServiceInvoiceShareResult } from './serviceRequests'
 
 export type QuotationKind = 'service' | 'inspection'
-export type QuotationLineType = 'part' | 'labor' | 'other'
+/** 'part', 'labor', 'other', or a type staff name, such as "PM" or "Test" (taxed as 'other'). */
+export type QuotationLineType = string
 
 export interface QuotationLine {
   item_type: QuotationLineType

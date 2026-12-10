@@ -12,7 +12,7 @@ export { quotationTotals } from '@/utils/quotationTotals'
 
 const ACCENT = { service: '#7C3AED', inspection: '#2563EB' }
 const MODULE = { service: 'Service', inspection: 'Inspection' }
-const TYPE_LABEL = { part: 'Part', labor: 'Labor', other: 'Other' }
+const TYPE_LABEL: Record<string, string> = { part: 'Part', labor: 'Labor', other: 'Other' }
 export const TAX_RATE_PERCENT = '8.25'
 
 // A date alone ("2026-12-31") read as local midnight, so it never shows the day before.
@@ -47,7 +47,7 @@ export const quotationHtml = (quotation: QuotationDocument): string => {
         reference: 'Facility',
         issued: 'Date',
         due: 'Valid until',
-        tax: quotation.tax_exempt ? 'Tax (Exempt)' : `Tax (${Number(quotation.tax_rate || TAX_RATE_PERCENT)}% on parts and other)`,
+        tax: quotation.tax_exempt ? 'Tax (Exempt)' : `Tax (${Number(quotation.tax_rate || TAX_RATE_PERCENT)}%, labor not taxed)`,
         condition: 'Type',
       },
     },
@@ -59,7 +59,7 @@ export const quotationHtml = (quotation: QuotationDocument): string => {
       unit_price: Number(line.unit_price),
       shipping_fee: 0,
       setup_fee: 0,
-      condition: TYPE_LABEL[line.item_type] || null,
+      condition: TYPE_LABEL[line.item_type] || line.item_type || null,
       total_amount: Number(line.total ?? 0),
     })),
     [],

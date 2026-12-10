@@ -1,7 +1,7 @@
 /**
  * A service or inspection quotation's subtotal, tax and total in cents, as the
  * server prices them (app/utils/service_tax.quotation_tax): each line to the
- * cent, 8.25% on the part and other lines rounded half up, none on labor, none
+ * cent, 8.25% on every line but labor (a type of its own, "PM", is taxed) rounded half up, none
  * at all for a tax exempt facility. Whole cents only, so nothing drifts.
  */
 export interface TotalsLine {
@@ -20,7 +20,8 @@ export const quotationTotals = (lines: TotalsLine[], exempt: boolean) => {
   for (const line of lines) {
     const total = divideHalfUp(cents(line.quantity) * cents(line.unit_price), 100)
     subtotal += total
-    if (line.item_type !== 'labor') taxable += total
+    // "Labor" in any case is labor, as the server reads it.
+    if (line.item_type.trim().toLowerCase() !== 'labor') taxable += total
   }
   const tax = exempt ? 0 : divideHalfUp(taxable * 825, 10000)
   return { subtotal, tax, total: subtotal + tax }
