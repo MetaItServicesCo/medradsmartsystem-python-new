@@ -1,4 +1,4 @@
-import { PageHeader } from '@/components/ui'
+import { PageHeader, primaryActionSx } from '@/components/ui'
 import { invoiceStatus, refundedAmount, refundLines } from '@/utils/invoiceRefunds'
 import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -109,6 +109,8 @@ import { choiceLabel, defaultFormFor, hasOldList, modalityChoices, subModalityCh
 import { fetchUsers, resolveUploadUrl, type UserData } from '@/api/users'
 import { fetchActiveTestEquipment, type TestEquipment } from '@/api/testEquipment'
 import { actsAsTechnician, hasPermission } from '@/config/permissions'
+import CustomerQuotationsDialog, { canSeeQuotations } from '@/components/Quotations/CustomerQuotationsDialog'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import { useAuthStore } from '@/stores/authStore'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import ContextTableRow from '@/components/ContextTableRow'
@@ -1155,6 +1157,8 @@ const Inspections = () => {
   const canAddInspections = hasPermission(currentUser, 'inspections', 'add')
   const canEditInspections = hasPermission(currentUser, 'inspections', 'edit')
   const canDeleteInspections = hasPermission(currentUser, 'inspections', 'delete')
+  const canQuote = canSeeQuotations(currentUser, 'inspection')
+  const [quotationsOpen, setQuotationsOpen] = useState(false)
   const canInitiateInspections = canAddInspections && canEditInspections
   const requestedTab = Number(searchParams.get('tab') || 0)
   const queryTab = Number.isInteger(requestedTab) && requestedTab >= 0 && requestedTab <= 5 ? requestedTab : 0
@@ -5292,7 +5296,11 @@ const Inspections = () => {
         title="Inspections"
         subtitle="Schedule compliance inspections, start on-demand checks, complete technician reports and prepare billing"
         icon={<AssignmentTurnedInIcon />}
+        actions={canQuote
+          ? <Button variant="outlined" startIcon={<DescriptionOutlinedIcon />} onClick={() => setQuotationsOpen(true)} sx={primaryActionSx}>Quotations</Button>
+          : undefined}
       />
+      {canQuote && <CustomerQuotationsDialog open={quotationsOpen} onClose={() => setQuotationsOpen(false)} kind="inspection" />}
 
       <Card sx={{ p: 2, mb: 2.5, borderRadius: '20px', border: '1px solid #EEF0F6', boxShadow: '0 12px 30px rgba(16,24,40,0.06)' }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flexWrap: 'wrap' }}>

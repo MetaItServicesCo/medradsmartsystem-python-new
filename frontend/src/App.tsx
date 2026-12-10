@@ -30,6 +30,7 @@ const MyTimesheets = lazyWithReload(() => import('./pages/MyTimesheets'))
 const MyAttendance = lazyWithReload(() => import('./pages/MyAttendance'))
 const PublicServiceInvoice = lazyWithReload(() => import('./pages/ServiceRequests/PublicServiceInvoice'))
 const PublicInspectionInvoice = lazyWithReload(() => import('./pages/Inspections/PublicInspectionInvoice'))
+const PublicQuotation = lazyWithReload(() => import('./pages/Quotations/PublicQuotation'))
 const PublicCustomerInvoice = lazyWithReload(() => import('./pages/Sales/PublicCustomerInvoice'))
 const PublicBulkInvoice = lazyWithReload(() => import('./pages/Sales/PublicBulkInvoice'))
 const CompanyNotices = lazyWithReload(() => import('./pages/CompanyNotices'))
@@ -134,6 +135,7 @@ function App() {
         <Route path="/invoice/sales/:token" element={<PublicCustomerInvoice kind="sales" />} />
         <Route path="/invoice/rental/:token" element={<PublicCustomerInvoice kind="rental" />} />
         <Route path="/invoice/bulk/:token" element={<PublicBulkInvoice />} />
+        <Route path="/quote/:token" element={<PublicQuotation />} />
         <Route path="/rental/:token" element={<ClientRental />} />
         <Route path="/lease/:token" element={<ClientLease />} />
         <Route path="/rental-extension/:extensionToken" element={<ClientRental />} />

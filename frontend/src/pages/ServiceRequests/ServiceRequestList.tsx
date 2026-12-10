@@ -29,6 +29,8 @@ import {
   type ServiceRequestStatus as SRStatus,
 } from '@/api/serviceRequests'
 import CreateServiceRequestModal from './CreateServiceRequestModal'
+import CustomerQuotationsDialog, { canSeeQuotations } from '@/components/Quotations/CustomerQuotationsDialog'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import ClippedTooltipText from '@/components/ClippedTooltipText'
 import SearchFieldSelect from '@/components/SearchFieldSelect'
 import ContextTableRow from '@/components/ContextTableRow'
@@ -116,6 +118,8 @@ const ServiceRequestList = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const user = useAuthStore(state => state.user)
   const canCreateServiceRequests = hasPermission(user, 'service-requests', 'add')
+  const canQuote = canSeeQuotations(user, 'service')
+  const [quotationsOpen, setQuotationsOpen] = useState(false)
   const canDeleteServiceRequests = isInternalServiceAdmin(user)
   const compact = useMediaQuery(COMPACT_LIST_QUERY)
     && hasPermission(user, 'service-requests', 'delete')
@@ -407,8 +411,13 @@ const ServiceRequestList = () => {
         title="Service requests"
         subtitle="Requests for service on facility equipment, from new to completed."
         icon={<BuildIcon />}
-        actions={canCreateServiceRequests
-          ? <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)} sx={primaryActionSx}>New request</Button>
+        actions={canCreateServiceRequests || canQuote
+          ? (
+            <>
+              {canQuote && <Button variant="outlined" startIcon={<DescriptionOutlinedIcon />} onClick={() => setQuotationsOpen(true)} sx={primaryActionSx}>Quotations</Button>}
+              {canCreateServiceRequests && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)} sx={primaryActionSx}>New request</Button>}
+            </>
+          )
           : undefined}
       />
 
@@ -571,6 +580,7 @@ const ServiceRequestList = () => {
       </Menu>
 
       {/* Create Modal */}
+      {canQuote && <CustomerQuotationsDialog open={quotationsOpen} onClose={() => setQuotationsOpen(false)} kind="service" />}
       <CreateServiceRequestModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}

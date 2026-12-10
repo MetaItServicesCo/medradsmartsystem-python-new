@@ -38,6 +38,7 @@ from app.api.v1.endpoints import (
     bulk_invoices,
     square_webhooks,
     leads,
+    customer_quotations,
 )
 
 api_router = APIRouter()
@@ -58,6 +59,8 @@ api_router.include_router(service_requests.router, prefix="/service-requests", t
 # Its own paths: the service invoice document, sending it, and paying through its link.
 api_router.include_router(service_invoice_portal.router, tags=["service-requests"])
 api_router.include_router(inspection_invoice_portal.router, tags=["inspections"])
+# Service and inspection quotations made before any request, and their customer link.
+api_router.include_router(customer_quotations.router, tags=["quotations"])
 # Sales and rental invoices: sending them, and paying through their own link.
 api_router.include_router(customer_invoice_portal.router, tags=["billing"])
 api_router.include_router(inventory.router, prefix="/inventory", tags=["inventory"])

@@ -8,13 +8,14 @@ import { toast } from 'react-toastify'
 import { fetchServiceInvoiceShareOptions, shareServiceInvoice } from '@/api/serviceRequests'
 import { fetchInspectionInvoiceShareOptions, shareInspectionInvoice } from '@/api/inspectionInvoiceLinks'
 import { fetchCustomerInvoiceShareOptions, shareCustomerInvoice } from '@/api/customerInvoiceLinks'
+import { fetchCustomerQuotationShareOptions, shareCustomerQuotation } from '@/api/customerQuotations'
 
 export interface ServiceInvoiceShareTarget {
   invoiceId: number
   invoiceNumber: string
   channel: 'email' | 'link'
-  /** Which invoice it is: a service invoice unless said otherwise. */
-  kind?: 'service' | 'inspection' | 'sales' | 'rental'
+  /** Which invoice it is: a service invoice unless said otherwise. A quotation is a service or inspection quotation. */
+  kind?: 'service' | 'inspection' | 'sales' | 'rental' | 'quotation'
 }
 
 const SHARE = {
@@ -28,6 +29,7 @@ const SHARE = {
     options: (id: number) => fetchCustomerInvoiceShareOptions('rental', id),
     share: (id: number, data: Parameters<typeof shareServiceInvoice>[1]) => shareCustomerInvoice('rental', id, data),
   },
+  quotation: { options: fetchCustomerQuotationShareOptions, share: shareCustomerQuotation },
 }
 /** Another address: a sales or rental invoice can go to the customer on its agreement or quotation, not only to a facility user. */
 const OTHER_ADDRESS = -1
@@ -55,7 +57,9 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
   const isEmail = target?.channel === 'email'
   const kind = target?.kind ?? 'service'
   const api = SHARE[kind]
-  const anyAddress = kind === 'sales' || kind === 'rental'
+  const anyAddress = kind === 'sales' || kind === 'rental' || kind === 'quotation'
+  const noun = kind === 'quotation' ? 'quotation' : 'invoice'
+  const Noun = kind === 'quotation' ? 'Quotation' : 'Invoice'
 
   const options = useQuery({
     queryKey: [`${kind}-invoice-share-options`, target?.invoiceId],
@@ -71,6 +75,10 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
 
   const refresh = () => {
     if (!target) return
+    if (kind === 'quotation') {
+      queryClient.invalidateQueries({ queryKey: ['customer-quotations'] })
+      return
+    }
     if (kind === 'inspection') {
       queryClient.invalidateQueries({ queryKey: ['billing-inspection-invoices'] })
       return
@@ -104,11 +112,11 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
       ? { channel: 'email', recipient_user_id: Number(userId) }
       : { channel: 'email', email: email.trim() }),
     onSuccess: (result) => {
-      toast.success(`Invoice ${target?.invoiceNumber} sent to ${result.email}`)
+      toast.success(`${Noun} ${target?.invoiceNumber} sent to ${result.email}`)
       refresh()
       onClose()
     },
-    onError: (error) => toast.error(problem(error, 'The invoice could not be sent')),
+    onError: (error) => toast.error(problem(error, `The ${noun} could not be sent`)),
   })
 
   useEffect(() => {
@@ -140,7 +148,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
   return (
     <Dialog open={Boolean(target)} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ fontWeight: 600 }}>
-        {isEmail ? 'Send Invoice via Email' : 'Copy Link'} · {target?.invoiceNumber}
+        {isEmail ? `Send ${Noun} via Email` : 'Copy Link'} · {target?.invoiceNumber}
       </DialogTitle>
       <DialogContent dividers>
         {!isEmail && (
@@ -151,9 +159,11 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
               <>
                 <Typography sx={{ color: '#475569' }}>
                   {copied ? 'The link is copied. Send it by text, chat or any other way.' : 'Copy this link and send it by text, chat or any other way.'}
-                  {' '}Anyone with it can view this invoice and pay the balance, by card, ACH, MBMTS ACH or cheque. Nobody was emailed.
+                  {' '}{kind === 'quotation'
+                    ? 'Anyone with it can view this quotation and save it as a PDF.'
+                    : 'Anyone with it can view this invoice and pay the balance, by card, ACH, MBMTS ACH or cheque.'} Nobody was emailed.
                 </Typography>
-                <TextField label="Payment link" value={link} fullWidth InputProps={{ readOnly: true }} onFocus={event => event.target.select()} />
+                <TextField label={kind === 'quotation' ? 'Quotation link' : 'Payment link'} value={link} fullWidth InputProps={{ readOnly: true }} onFocus={event => event.target.select()} />
               </>
             )}
           </Box>
@@ -177,14 +187,14 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
                   </TextField>
                 ) : null}
                 <Typography sx={{ fontWeight: 700 }}>
-                  Send this invoice to {chosen?.name} at {chosen?.email}?
+                  Send this {noun} to {chosen?.name} at {chosen?.email}?
                 </Typography>
               </>
             )}
             {options.data && !blocked && !hasUsers && (
               <>
                 <Typography sx={{ fontWeight: 700 }}>
-                  {anyAddress ? 'Enter the email address to send the invoice to.' : 'This facility has no user. Enter the email address to send the invoice to.'}
+                  {anyAddress ? `Enter the email address to send the ${noun} to.` : `This facility has no user. Enter the email address to send the ${noun} to.`}
                 </Typography>
                 <TextField
                   autoFocus
@@ -211,7 +221,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
             onClick={() => sendEmail.mutate()}
             sx={{ fontWeight: 600 }}
           >
-            {hasUsers ? 'Confirm and Send' : 'Send Invoice'}
+            {hasUsers ? 'Confirm and Send' : `Send ${Noun}`}
           </Button>
         )}
       </DialogActions>

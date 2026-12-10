@@ -25,7 +25,8 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { formatUSPhone, formatUSPhoneInput } from '@/utils/formatters'
 
-export type PrintDocumentType = 'invoice' | 'packing_slip' | 'ledger'
+/** A quotation: the invoice's sheet without what was paid or is owed. */
+export type PrintDocumentType = 'invoice' | 'packing_slip' | 'ledger' | 'quotation'
 
 export interface PrintableInvoiceLabels {
   billTo?: string
@@ -519,7 +520,7 @@ export const buildPrintableHtml = (
           <strong>${escapeHtml(labels.reference)}</strong><span>${escapeHtml(invoice.reference_number || '-')}</span>
           <strong>${escapeHtml(labels.issued)}</strong><span>${escapeHtml(formatDate(invoice.issue_date))}</span>
           <strong>${escapeHtml(labels.due)}</strong><span>${escapeHtml(formatDate(invoice.due_date))}</span>
-          <strong>${escapeHtml(labels.payment)}</strong><span>${escapeHtml(paymentMethodLabel(invoice.payment_method))}</span>
+          ${type === 'quotation' ? '' : `<strong>${escapeHtml(labels.payment)}</strong><span>${escapeHtml(paymentMethodLabel(invoice.payment_method))}</span>`}
         </div>
       </section>
 
@@ -540,7 +541,7 @@ export const buildPrintableHtml = (
         </table>
       `}
 
-      ${type === 'invoice' ? `
+      ${type === 'invoice' || type === 'quotation' ? `
         ${paidQuotationRows ? `
           <section class="paid-separate">
             <h2>Paid Service Quotations</h2>
@@ -568,9 +569,11 @@ export const buildPrintableHtml = (
           <div><span>${escapeHtml(labels.discount)}</span><strong>${escapeHtml(money(invoice.discount_amount))}</strong></div>
           ${Number(invoice.card_fee_amount || 0) > 0 ? `<div><span>${escapeHtml(invoice.card_fee_label || 'Card processing fee')}</span><strong>${escapeHtml(money(invoice.card_fee_amount))}</strong></div>` : ''}
           <div class="grand"><span>${escapeHtml(labels.total)}</span><span>${escapeHtml(money(invoice.total_amount))}</span></div>
+          ${type === 'quotation' ? '' : `
           <div><span>${escapeHtml(labels.paid)}</span><strong>${escapeHtml(money(invoice.amount_paid))}</strong></div>
           ${refundLines(invoice, money).map(([label, amount]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></div>`).join('')}
           <div><span>${escapeHtml(labels.balanceDue)}</span><strong class="balance">${escapeHtml(money(invoice.balance_due))}</strong></div>
+          `}
         </section>
       ` : ''}
 

@@ -1,0 +1,97 @@
+/** Service and inspection quotations made before any request, and their customer link. */
+import apiClient from './client'
+import type { ServiceInvoiceShareOptions, ServiceInvoiceShareResult } from './serviceRequests'
+
+export type QuotationKind = 'service' | 'inspection'
+export type QuotationLineType = 'part' | 'labor' | 'other'
+
+export interface QuotationLine {
+  item_type: QuotationLineType
+  description: string
+  quantity: string | number
+  unit_price: string | number
+  total?: string
+}
+
+/** What the customer's link shows: the quotation, nothing internal. */
+export interface QuotationDocument {
+  quotation_number: string
+  kind: QuotationKind
+  facility_name: string | null
+  customer_name: string
+  customer_email: string | null
+  customer_phone: string | null
+  customer_address: string | null
+  notes: string | null
+  valid_until: string | null
+  issue_date: string
+  line_items: QuotationLine[]
+  subtotal: string
+  tax_rate: string
+  tax_exempt: boolean
+  tax_amount: string
+  total_amount: string
+}
+
+export interface CustomerQuotation extends QuotationDocument {
+  id: number
+  facility_id: number | null
+  created_by_name: string | null
+  created_at: string
+  updated_at: string
+  link_sent_at: string | null
+  link_email: string | null
+}
+
+export interface CustomerQuotationIn {
+  kind: QuotationKind
+  facility_id: number | null
+  customer_name: string
+  customer_email: string | null
+  customer_phone: string | null
+  customer_address: string | null
+  notes: string | null
+  valid_until: string | null
+  line_items: QuotationLine[]
+}
+
+const URL = '/customer-quotations/'
+
+export const fetchCustomerQuotations = async (
+  params: { kind: QuotationKind; search?: string; skip?: number; limit?: number },
+): Promise<{ items: CustomerQuotation[]; total: number }> => {
+  const res = await apiClient.get(URL, { params: { ...params, search: params.search || undefined } })
+  return res.data
+}
+
+export const createCustomerQuotation = async (data: CustomerQuotationIn): Promise<CustomerQuotation> => {
+  const res = await apiClient.post(URL, data)
+  return res.data
+}
+
+export const updateCustomerQuotation = async (id: number, data: CustomerQuotationIn): Promise<CustomerQuotation> => {
+  const res = await apiClient.put(`${URL}${id}`, data)
+  return res.data
+}
+
+export const deleteCustomerQuotation = async (id: number): Promise<void> => {
+  await apiClient.delete(`${URL}${id}`)
+}
+
+export const fetchCustomerQuotationShareOptions = async (id: number): Promise<ServiceInvoiceShareOptions> => {
+  const res = await apiClient.get(`${URL}${id}/share-options`)
+  return res.data
+}
+
+export const shareCustomerQuotation = async (
+  id: number,
+  data: { channel: 'email' | 'link'; recipient_user_id?: number; email?: string },
+): Promise<ServiceInvoiceShareResult> => {
+  const res = await apiClient.post(`${URL}${id}/share`, data)
+  return res.data
+}
+
+export const fetchPublicCustomerQuotation = async (token: string): Promise<QuotationDocument> => {
+  const res = await apiClient.get(`/public/customer-quotations/${token}`)
+  return res.data
+}
