@@ -58,7 +58,8 @@ LINE_TYPES = ("part", "labor", "other")
 
 class LineIn(BaseModel):
     item_type: str = Field(default="part", min_length=1, max_length=40)
-    description: str = Field(min_length=1, max_length=500)
+    # A paragraph or a list, pasted as written: its line breaks are kept.
+    description: str = Field(min_length=1, max_length=5000)
     quantity: Decimal = Field(gt=0, le=100000, decimal_places=2)
     unit_price: Decimal = Field(ge=0, le=10000000, decimal_places=2)
 

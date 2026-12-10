@@ -67,7 +67,8 @@ export const quotationHtml = (quotation: QuotationDocument): string => {
     'Quotation',
     ACCENT[kind],
   )
-  return `${printStyles}${sheet}`
+  // A description or note pasted as paragraphs or a list keeps its line breaks.
+  return `${printStyles}<style>.sheet table td:nth-child(2),.sheet .note{white-space:pre-line;overflow-wrap:anywhere}</style>${sheet}`
 }
 
 /** Download the quotation as a PDF file: QT-SVC-000001.pdf. */

@@ -135,7 +135,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
   }
 
   const lineProblem = form.line_items.some(line => !String(line.description).trim()
-    || !(Number(line.quantity) > 0) || line.unit_price === '' || !(Number(line.unit_price) >= 0))
+    || !(Number(line.quantity) > 0) || !(Number(line.unit_price || 0) >= 0))
   const emailProblem = Boolean(form.customer_email?.trim()) && !EMAIL_PATTERN.test(form.customer_email!.trim())
   const ready = Boolean(form.customer_name.trim()) && form.line_items.length > 0 && !lineProblem && !emailProblem
 
@@ -153,7 +153,8 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
           item_type: line.item_type,
           description: String(line.description).trim(),
           quantity: Number(Number(line.quantity).toFixed(2)),
-          unit_price: Number(Number(line.unit_price).toFixed(2)),
+          // A line with no price, such as a note on the work, is $0.
+          unit_price: Number(Number(line.unit_price || 0).toFixed(2)),
         })),
       }
       return quotation ? updateCustomerQuotation(quotation.id, payload) : createCustomerQuotation(payload)
@@ -197,7 +198,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
           {form.line_items.map((line, index) => {
             const lineTotal = quotationTotals([line], true).subtotal / 100
             return (
-              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '170px minmax(0,1fr) 100px 130px 110px 40px' }, gap: 1.5, alignItems: 'center' }}>
+              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '170px minmax(0,1fr) 100px 130px 110px 40px' }, gap: 1.5, alignItems: 'start' }}>
                 <SearchableSelect<string>
                   label="Type"
                   value={line.item_type}
@@ -209,10 +210,10 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
                   placeholder="Type or add one"
                   noOptionsText="Type a name to add it"
                 />
-                <TextField size="small" required label="Description" value={line.description} onChange={e => setLine(index, { description: e.target.value })} inputProps={{ maxLength: 500 }} />
+                <TextField size="small" required multiline minRows={1} maxRows={12} label="Description" value={line.description} onChange={e => setLine(index, { description: e.target.value })} inputProps={{ maxLength: 5000 }} />
                 <TextField size="small" required type="number" label="Qty" value={line.quantity} onChange={e => setLine(index, { quantity: e.target.value })} inputProps={{ min: 0.01, step: 1 }} />
-                <TextField size="small" required type="number" label="Unit price" value={line.unit_price} onChange={e => setLine(index, { unit_price: e.target.value })} inputProps={{ min: 0, step: 0.01 }} />
-                <Typography sx={{ fontWeight: 700, textAlign: 'right', color: '#1E1B4B' }}>{money(lineTotal)}</Typography>
+                <TextField size="small" type="number" label="Unit price" placeholder="0.00" value={line.unit_price} onChange={e => setLine(index, { unit_price: e.target.value })} inputProps={{ min: 0, step: 0.01 }} />
+                <Typography sx={{ fontWeight: 700, textAlign: 'right', color: '#1E1B4B', pt: 1 }}>{money(lineTotal)}</Typography>
                 <IconButton aria-label="Remove line" disabled={form.line_items.length === 1}
                   onClick={() => setForm(prev => ({ ...prev, line_items: prev.line_items.filter((_, at) => at !== index) }))}>
                   <DeleteOutlineIcon fontSize="small" />

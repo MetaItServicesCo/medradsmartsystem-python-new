@@ -169,3 +169,12 @@ def test_no_tax_takes_the_tax_off_and_is_kept(env):
     # Saved again without it, the tax is back; a quotation made before stays taxed.
     back = client.put(f"{URL}{data['id']}", json=body(facility=acme)).json()
     assert (back["no_tax"], back["tax_amount"], back["total_amount"]) == (False, "16.50", "266.50")
+
+
+def test_a_pasted_paragraph_keeps_its_line_breaks(env):
+    *_, client = env
+    pasted = "Scope of work:\n- Add two breakers, one for each nurse call system.\n- Make the holes in the second bathroom.\n\n" + "Details. " * 120
+    made = client.post(URL, json=body(line_items=[{"item_type": "Description", "description": pasted, "quantity": 1, "unit_price": 0}]))
+    assert made.status_code == 201, made.text
+    assert made.json()["line_items"][0]["description"] == pasted.strip(), "kept as written, over 500 characters"
+    assert client.post(URL, json=body(line_items=[{**LINES[0], "description": "x" * 5001}])).status_code == 422
