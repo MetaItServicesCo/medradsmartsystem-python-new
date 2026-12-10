@@ -18,7 +18,7 @@ import ToggleOffOutlinedIcon from '@mui/icons-material/ToggleOffOutlined'
 import { toast } from 'react-toastify'
 import { fetchEquipment, createEquipment, updateEquipment, deleteEquipment, type EquipmentCreate, type EquipmentItem } from '@/api/equipment'
 import { fetchInspectionForms } from '@/api/inspections'
-import { fetchModalities } from '@/api/modalities'
+import { createModality, fetchModalities } from '@/api/modalities'
 import { choiceLabel, defaultFormFor, modalityChoices, onCurrentList, parentOf, subModalityChoices } from '@/utils/modalityList'
 import { fetchTiers } from '@/api/tiers'
 import { type Facility } from '@/api/facilities'
@@ -68,12 +68,16 @@ interface Props {
   mode: 'view' | 'add'
 }
 
+// The modality a Super Admin has typed, made when the item is saved.
+const NEW_MODALITY = -1
+
 const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const canAddInventory = hasPermission(user, 'facility-inventory', 'add')
   const canEditInventory = hasPermission(user, 'facility-inventory', 'edit')
   const canDeleteInventory = hasPermission(user, 'facility-inventory', 'delete')
+  const canAddModality = user?.role === 'superadmin'
   const [showForm, setShowForm] = useState(mode === 'add' && canAddInventory)
   const defaultForm: Partial<EquipmentCreate> = {
     asset_tag: '',
@@ -90,6 +94,9 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
   
   const [selectedParentMod, setSelectedParentMod] = useState<number | ''>('')
   const [selectedSubMod, setSelectedSubMod] = useState<number | ''>('')
+  const [newModalityName, setNewModalityName] = useState('')
+  const [newSubModalityName, setNewSubModalityName] = useState('')
+  const [savingModality, setSavingModality] = useState(false)
   const [editItemId, setEditItemId] = useState<number | null>(null)
   const [viewItem, setViewItem] = useState<EquipmentItem | null>(null)
   const [serviceRequestItem, setServiceRequestItem] = useState<EquipmentItem | null>(null)
@@ -184,7 +191,7 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
   const typeForm = defaultFormFor(modalities, selectedParent, selectedSub)
 
   const selectedAssetModalityId = useMemo(() => {
-    if (!selectedParentMod) return undefined
+    if (!selectedParentMod || selectedParentMod === NEW_MODALITY) return undefined
     if (subModalities.length > 0) return selectedSubMod ? Number(selectedSubMod) : undefined
     return Number(selectedParentMod)
   }, [selectedParentMod, selectedSubMod, subModalities.length])
@@ -212,6 +219,8 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
     setForm(defaultForm)
     setSelectedParentMod('')
     setSelectedSubMod('')
+    setNewModalityName('')
+    setNewSubModalityName('')
     setKeptOldModalityId(null)
     setEditItemId(null)
   }
@@ -271,6 +280,8 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
       status: item.status,
     })
     
+    setNewModalityName('')
+    setNewSubModalityName('')
     const assetParent = parentOf(modalities, item.modality_id)
     setKeptOldModalityId(assetParent?.is_legacy ? assetParent.id : null)
     const isParent = modalities.find(m => m.id === item.modality_id)
@@ -309,7 +320,7 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
     closeActionMenu()
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (editItemId ? !canEditInventory : !canAddInventory) {
       toast.error(`You do not have permission to ${editItemId ? 'edit' : 'add'} facility inventory`)
       return
@@ -327,6 +338,30 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
     if (!form.asset_tag || !form.make || !form.model || !form.serial_number || !finalModalityId || !form.description || !form.risk_priority || !form.location || !form.risk_name) {
       toast.error('Please fill all required equipment description fields')
       return
+    }
+
+    if (finalModalityId === NEW_MODALITY) {
+      // Made now, then picked like any other, so a failed save is not made twice.
+      setSavingModality(true)
+      try {
+        const created = await createModality({ name: newModalityName, category: 'imaging' })
+        setSelectedParentMod(created.id)
+        setNewModalityName('')
+        finalModalityId = created.id
+        const subName = newSubModalityName.trim()
+        if (subName) {
+          const sub = await createModality({ name: subName, category: created.category, parent_id: created.id })
+          setSelectedSubMod(sub.id)
+          setNewSubModalityName('')
+          finalModalityId = sub.id
+        }
+      } catch (e: any) {
+        toast.error(e.response?.data?.detail || 'Failed to add the modality')
+        return
+      } finally {
+        setSavingModality(false)
+        queryClient.invalidateQueries({ queryKey: ['modalities'] })
+      }
     }
 
     const payload = { 
@@ -385,14 +420,25 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                 label="Modality"
                 value={selectedParentMod}
                 required
-                options={modalityOptions.map(modality => ({
-                  value: modality.id,
-                  label: choiceLabel(modalities, modality),
-                  keywords: modality.description || '',
-                }))}
+                options={[
+                  ...modalityOptions.map(modality => ({
+                    value: modality.id,
+                    label: choiceLabel(modalities, modality),
+                    keywords: modality.description || '',
+                  })),
+                  ...(newModalityName ? [{ value: NEW_MODALITY, label: newModalityName, secondary: 'New, added on save' }] : []),
+                ]}
+                onCreate={canAddModality ? text => {
+                  setNewModalityName(text)
+                  setNewSubModalityName('')
+                  setSelectedParentMod(NEW_MODALITY)
+                  setSelectedSubMod('')
+                  setForm(prev => ({ ...prev, inspection_form_id: null }))
+                } : undefined}
                 onChange={value => {
                   setSelectedParentMod(value)
                   setSelectedSubMod('')
+                  if (value !== NEW_MODALITY) setNewModalityName('')
                   // A new type: the form it gives, or none until its sub-modality is chosen.
                   const parent = modalities.find(m => m.id === Number(value))
                   if (onCurrentList(modalities, parent)) {
@@ -426,6 +472,10 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                   }}
                   noOptionsText="No matching sub-modalities"
                 />
+              ) : selectedParentMod === NEW_MODALITY ? (
+                <TextField size="small" label="Sub-Modality" value={newSubModalityName}
+                  onChange={e => setNewSubModalityName(e.target.value)}
+                  helperText="Optional: leave empty for none" />
               ) : (
                 <Box /> // Empty placeholder to keep grid layout intact
               )}
@@ -533,7 +583,9 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                   }))}
                   onChange={value => setForm({ ...form, inspection_form_id: value ? Number(value) : null })}
                   disabled={!selectedAssetModalityId}
-                  helperText={!selectedAssetModalityId
+                  helperText={selectedParentMod === NEW_MODALITY
+                    ? 'Choose a form once the new modality is saved'
+                    : !selectedAssetModalityId
                     ? (currentListType && subModalities.length > 0 ? 'Select sub-modality first' : 'Select modality first')
                     : !currentListType
                       ? 'Forms tagged to this asset type'
@@ -557,8 +609,8 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
             </Box>
             <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
               <Button size="small" onClick={() => { setShowForm(false); resetForm() }} sx={{ color: '#6B7280' }}>Cancel</Button>
-              <Button size="small" variant="contained" onClick={handleSubmit} disabled={createMut.isPending || updateMut.isPending} sx={{ backgroundColor: '#6550BD', '&:hover': { backgroundColor: '#4E3D9E' } }}>
-                {(createMut.isPending || updateMut.isPending) ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : (editItemId ? 'Update Item' : 'Add Item')}
+              <Button size="small" variant="contained" onClick={handleSubmit} disabled={savingModality || createMut.isPending || updateMut.isPending} sx={{ backgroundColor: '#6550BD', '&:hover': { backgroundColor: '#4E3D9E' } }}>
+                {(savingModality || createMut.isPending || updateMut.isPending) ? <CircularProgress size={16} sx={{ color: '#fff' }} /> : (editItemId ? 'Update Item' : 'Add Item')}
               </Button>
             </Box>
           </Box>

@@ -35,7 +35,12 @@ interface SearchableSelectProps<T extends SearchableSelectValue = SearchableSele
    * the results and hides matches the server deliberately returned.
    */
   serverFiltered?: boolean
+  /** Offer 'Add "<typed text>"' when nothing matches it exactly; called with the trimmed text. */
+  onCreate?: (text: string) => void
 }
+
+// The 'Add "..."' choice, told apart from real options by this mark.
+const CREATE = Symbol('create')
 
 const normalize = (value: unknown) => String(value ?? '').trim().toLocaleLowerCase()
 
@@ -55,6 +60,7 @@ const SearchableSelect = <T extends SearchableSelectValue = SearchableSelectValu
   sx,
   onInputChange,
   serverFiltered = false,
+  onCreate,
 }: SearchableSelectProps<T>) => {
   const selected = options.find(option => String(option.value) === String(value)) || null
 
@@ -77,14 +83,19 @@ const SearchableSelect = <T extends SearchableSelectValue = SearchableSelectValu
       getOptionDisabled={option => Boolean(option.disabled)}
       getOptionLabel={option => option.label}
       filterOptions={(available, state) => {
-        if (serverFiltered) return available
         const query = normalize(state.inputValue)
-        if (!query) return available
-        return available.filter(option => normalize(
+        const shown = serverFiltered || !query ? available : available.filter(option => normalize(
           `${option.label} ${option.secondary || ''} ${option.keywords || ''}`,
         ).includes(query))
+        if (!onCreate || !query || options.some(option => normalize(option.label) === query)) return shown
+        const text = state.inputValue.trim()
+        return [...shown, { value: text as T, label: `Add "${text}"`, [CREATE]: text } as SearchableSelectOption<T>]
       }}
-      onChange={(_, option) => onChange(option?.value ?? '')}
+      onChange={(_, option) => {
+        const created = (option as any)?.[CREATE]
+        if (created) onCreate!(created)
+        else onChange(option?.value ?? '')
+      }}
       onInputChange={onInputChange
         ? (_, text, reason) => { if (reason === 'input') onInputChange(text) }
         : undefined}
