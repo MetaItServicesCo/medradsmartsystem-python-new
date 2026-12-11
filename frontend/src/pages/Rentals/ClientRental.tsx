@@ -328,7 +328,7 @@ const ClientRental = () => {
   const periodLabel = (n: number) => {
     if (!agreement.open_ended) return `${n} of ${agreement.effective_periods}`
     if (n <= committedPeriods) return `${n} of ${committedPeriods}`
-    return next_payment?.period === n ? `${n} · Next payment` : `${n} · Extended`
+    return next_payment?.period === n ? `${n} · Next payment, if extended` : `${n} · Extended`
   }
   // The Other charges column shows only when an item has one with a value.
   const hasOtherCharges = agreement.items.some(item => otherChargesFrom(item.other_charges).some(charge => charge.amount > 0))
