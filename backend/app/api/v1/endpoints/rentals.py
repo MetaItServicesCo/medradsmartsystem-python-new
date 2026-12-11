@@ -516,6 +516,7 @@ def _rental_item_response(item: RentalItem) -> dict[str, Any]:
         "equipment_id": item.equipment_id,
         "part_number": item.part_number or (item.part.part_number if item.part else None),
         "part_description": item.part_description or (item.part.description if item.part else None),
+        "serial_number": item.part.serial_number if item.part else None,
         "default_picture_url": item.part.default_picture_url if item.part else None,
         # Current on-hand stock for this line's part, so the edit form can cap quantities.
         "part_stock": item.part.quantity_on_hand if item.part else None,

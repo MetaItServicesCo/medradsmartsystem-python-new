@@ -76,6 +76,8 @@ export interface RentalItem {
   equipment_id: number | null
   part_number: string | null
   part_description: string | null
+  /** Live from the linked inventory part. */
+  serial_number?: string | null
   default_picture_url: string | null
   part_stock?: number | null
   quantity: number

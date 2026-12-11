@@ -701,6 +701,7 @@ const Inventory = () => {
                 <TextField label="Part Description *" placeholder="Part description" value={partForm.description} onChange={(e) => setPartForm({ ...partForm, description: e.target.value })} sx={{ gridColumn: { sm: '1 / -1', md: 'auto' } }} />
                 <TextField label="Make" placeholder="Make" value={partForm.make} onChange={(e) => setPartForm({ ...partForm, make: e.target.value })} />
                 <TextField label="Model" placeholder="Model" value={partForm.model} onChange={(e) => setPartForm({ ...partForm, model: e.target.value })} />
+                <TextField label="Serial Number" placeholder="Serial number" value={partForm.serial_number} onChange={(e) => setPartForm({ ...partForm, serial_number: e.target.value })} />
                 <TextField type="number" label="Amount" placeholder="Amount" value={partForm.unit_price} onChange={(e) => setPartForm({ ...partForm, unit_price: Number(e.target.value) })} />
                 <TextField select label="Part Condition *" value={partForm.condition} onChange={(e) => setPartForm({ ...partForm, condition: e.target.value })}>
                   <MenuItem value="">Select Condition</MenuItem>

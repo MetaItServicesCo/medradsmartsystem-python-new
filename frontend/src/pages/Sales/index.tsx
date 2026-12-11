@@ -2629,6 +2629,7 @@ const Sales = () => {
             <TextField select label="Condition" value={selectedPartCondition} onChange={e => setSelectedPartCondition(e.target.value)}>
               {PART_CONDITIONS.map(condition => <MenuItem key={condition} value={condition}>{condition}</MenuItem>)}
             </TextField>
+            <TextField label="Serial Number" value={selectedPart?.serial_number || ''} InputProps={{ readOnly: true }} helperText="From parts inventory" placeholder={selectedPart ? '—' : 'Select a part'} />
             </Box>
           </Box>
           {selectedPart && (
@@ -2752,7 +2753,10 @@ const Sales = () => {
                         </Avatar>
                       </TableCell>
                       <TableCell><Chip size="small" label={itemLabel} color={item.item_kind === 'refund' ? 'error' : item.item_kind === 'trade_in' ? 'warning' : 'primary'} /></TableCell>
-                      <TableCell><ClippedTooltipText value={itemNumber} monospace fontWeight={600} onClick={item.item_kind === 'product' ? () => openSalesPartInfo(part, item) : undefined} /></TableCell>
+                      <TableCell>
+                        <ClippedTooltipText value={itemNumber} monospace fontWeight={600} onClick={item.item_kind === 'product' ? () => openSalesPartInfo(part, item) : undefined} />
+                        {item.item_kind === 'product' && part?.serial_number && <ClippedTooltipText value={`S/N: ${part.serial_number}`} variant="caption" color="#6B7280" fontWeight={500} />}
+                      </TableCell>
                       <TableCell>
                         {item.item_kind !== 'product'
                           ? <TextField size="small" value={item.description || ''} onChange={e => setQuotationForm(prev => ({

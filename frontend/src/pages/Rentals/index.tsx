@@ -369,6 +369,7 @@ interface RentalItemForm {
   part_id: number | null
   part_number: string
   part_description: string
+  serial_number: string
   quantity: number
   available_on_hand: number
   rental_rate: number
@@ -448,6 +449,7 @@ const newRentalItem = (): RentalItemForm => ({
   part_id: null,
   part_number: '',
   part_description: '',
+  serial_number: '',
   quantity: 1,
   available_on_hand: 0,
   rental_rate: 0,
@@ -1262,6 +1264,7 @@ const Rentals = () => {
         part_id: item.part_id,
         part_number: item.part_number || '',
         part_description: item.part_description || '',
+        serial_number: item.serial_number || '',
         quantity: Number(item.quantity || 1),
         available_on_hand: Number(item.part_stock || 0),
         rental_rate: Number(item.rental_rate || 0),
@@ -1319,7 +1322,7 @@ const Rentals = () => {
   const handlePartSelect = async (part: RentalPart | null) => {
     setSelectedRentalPart(part)
     if (!part) {
-      setItemDraft(prev => ({ ...prev, part_id: null, part_number: '', part_description: '', item_condition: '' }))
+      setItemDraft(prev => ({ ...prev, part_id: null, part_number: '', part_description: '', serial_number: '', item_condition: '' }))
       return
     }
     setItemDraft(prev => ({
@@ -1327,6 +1330,7 @@ const Rentals = () => {
       part_id: part.id,
       part_number: part.part_number,
       part_description: part.description,
+      serial_number: part.serial_number || '',
       // Condition is sourced directly from parts/inventory, not entered by the operator.
       item_condition: part.condition || '',
       rental_rate: Number(part.unit_price || 0),
@@ -2958,6 +2962,7 @@ const Rentals = () => {
               placeholder="Select a product"
             />
             <TextField label="Condition" value={itemDraft.item_condition || ''} InputProps={{ readOnly: true }} helperText="From parts inventory" placeholder={selectedRentalPart ? '—' : 'Select a product'} />
+            <TextField label="Serial Number" value={itemDraft.serial_number || ''} InputProps={{ readOnly: true }} helperText="From parts inventory" placeholder={selectedRentalPart ? '—' : 'Select a product'} />
             <NumericField showZero label="Shipping & Packing" value={itemDraft.shipping_fee} onChange={val => setItemDraft(prev => ({ ...prev, shipping_fee: val }))} />
             <NumericField showZero label="Delivery & Setup" value={itemDraft.setup_fee} onChange={val => setItemDraft(prev => ({ ...prev, setup_fee: val }))} />
             <NumericField showZero label="Labor" value={itemDraft.labor_fee} onChange={val => setItemDraft(prev => ({ ...prev, labor_fee: val }))} />
@@ -2991,6 +2996,7 @@ const Rentals = () => {
                     <TableCell>
                       <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number}</Typography>
                       <Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography>
+                      {item.serial_number && <Typography sx={{ fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>S/N: {item.serial_number}</Typography>}
                     </TableCell>
                     <TableCell align="right">
                       <TextField
