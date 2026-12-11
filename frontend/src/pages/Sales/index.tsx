@@ -94,6 +94,10 @@ import {
 } from '@/utils/salesPricing'
 
 const ROUTE_TABS = ['/sales/quotations', '/sales/invoices', '/sales/in-progress', '/sales/completed']
+const PART_CONDITIONS = ['New', 'Used', 'Refurbished', 'Damaged']
+// A part's condition as kept in inventory ("refurbished"), shown as this form's choice ("Refurbished").
+const partConditionChoice = (condition?: string | null) =>
+  PART_CONDITIONS.find(choice => choice.toLowerCase() === (condition || '').trim().toLowerCase()) || 'New'
 const COMPLETED_PAYMENT_METHODS = ['credit_card', 'cheque', 'bank_transfer'] as const
 const PAGE_SIZE = 20
 const SALES_ORDER_SEARCH_FIELDS = [
@@ -2575,6 +2579,7 @@ const Sales = () => {
                 onChange={part => {
                   setSelectedPart(part)
                   setSelectedPartPrice(Number(part?.unit_price || 0))
+                  setSelectedPartCondition(partConditionChoice(part?.condition))
                 }}
                 fetchParts={fetchSalesParts}
                 queryKey="sales-parts-picker"
@@ -2622,7 +2627,7 @@ const Sales = () => {
             <NumericField showZero label="Delivery & Setup" value={selectedPartSetup} onChange={setSelectedPartSetup} />
             <NumericField showZero label="Labor" value={selectedPartLabor} onChange={setSelectedPartLabor} />
             <TextField select label="Condition" value={selectedPartCondition} onChange={e => setSelectedPartCondition(e.target.value)}>
-              {['New', 'Used', 'Refurbished', 'Damaged'].map(condition => <MenuItem key={condition} value={condition}>{condition}</MenuItem>)}
+              {PART_CONDITIONS.map(condition => <MenuItem key={condition} value={condition}>{condition}</MenuItem>)}
             </TextField>
             </Box>
           </Box>
