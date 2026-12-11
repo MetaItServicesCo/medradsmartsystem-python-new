@@ -48,6 +48,8 @@ export interface SalesQuotationLineItem {
   item_metadata?: Record<string, any>
   trade_in_part?: SalesTradeInPart | null
   part_number: string | null
+  /** Live from the linked inventory part. */
+  serial_number?: string | null
   part_description: string | null
   description: string
   quantity: number

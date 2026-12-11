@@ -39,7 +39,7 @@ from app.api.v1.endpoints.sales import (
     _selection_snapshot,
     _token_hash,
 )
-from app.utils.invoice_editing import editable_line_items
+from app.utils.invoice_editing import editable_line_items, with_sales_serials
 from app.utils.other_charges import other_charge_cells, other_charges_response
 from app.utils.invoice_approval import approval_response
 from app.utils.invoice_ledger import (
@@ -603,10 +603,11 @@ def _payment_authorization_response(authorization: SalesPaymentAuthorization) ->
     quotation = authorization.quotation
     acceptance = quotation.acceptance
     invoice_approval = approval_response(invoice)
-    stored_lines = editable_line_items(invoice.notes)
+    stored_lines = with_sales_serials(editable_line_items(invoice.notes), invoice)
     line_items = stored_lines or [
         {
             "item_number": line.part.part_number if line.part else line.item_kind.upper(),
+            "serial_number": line.part.serial_number if line.part else None,
             "description": line.description,
             "quantity": line.quantity,
             "unit_price": line.unit_price,

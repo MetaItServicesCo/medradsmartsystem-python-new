@@ -187,6 +187,7 @@ export const bulkFrontPageHtml = (doc: BulkInvoiceDocument): string => {
 const customLineItems = (rows: any[] | null | undefined, fallbackNumber: string): PrintableLineItem[] => (
   (rows || []).map((line, index) => ({
     item_number: line.item_number || line.part_number || fallbackNumber || `ITEM-${index + 1}`,
+    serial_number: line.serial_number || null,
     description: line.description || line.part_description || 'Invoice item',
     quantity: Number(line.quantity || 0),
     unit_price: Number(line.unit_price || 0),

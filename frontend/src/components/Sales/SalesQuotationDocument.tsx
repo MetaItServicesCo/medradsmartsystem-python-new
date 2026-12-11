@@ -234,6 +234,7 @@ const SalesQuotationDocument = ({
                       <Typography component="span" sx={{ fontWeight: 900, color: '#1E1B4B' }}>{itemName}</Typography>
                       {typeChip && <Chip size="small" label={typeChip.label} color={typeChip.color} sx={{ height: 20, fontWeight: 800 }} />}
                     </Box>
+                    {!isCredit && line.serial_number && <Typography sx={{ fontSize: 12.5, color: '#64748B', whiteSpace: 'nowrap' }}>S/N: {line.serial_number}</Typography>}
                   </TableCell>
                   <TableCell sx={{ color: '#475569' }}>
                     {line.description}

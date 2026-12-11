@@ -119,6 +119,7 @@ export interface PrintableInvoiceSummaryRow {
 
 export interface PrintableLineItem {
   item_number: string
+  serial_number?: string | null
   description: string
   quantity: number
   unit_price: number
@@ -436,7 +437,7 @@ export const buildPrintableHtml = (
       : ''
     return `
     <tr>
-      <td><span class="item-number">${escapeHtml(item.item_number)}</span><br><span class="item-condition">${escapeHtml(item.condition || '')}</span></td>
+      <td><span class="item-number">${escapeHtml(item.item_number)}</span>${item.serial_number ? `<br><span class="item-condition">S/N: ${escapeHtml(item.serial_number)}</span>` : ''}<br><span class="item-condition">${escapeHtml(item.condition || '')}</span></td>
       <td>${escapeHtml(item.description)}</td>
       <td class="right">${qtyCell}</td>
       ${type === 'packing_slip' ? '' : `<td class="right">${escapeHtml(money(item.unit_price))}</td><td class="right">${escapeHtml(money(item.shipping_fee))}</td><td class="right">${escapeHtml(money(item.setup_fee))}</td><td class="right amount">${escapeHtml(money(item.total_amount))}</td>`}
@@ -740,7 +741,7 @@ const InvoicePrintDialog = ({
     }
     const rows = isEditMode ? editRows : lineItems
     return rows.map(item => ({
-      first: item.item_number,
+      first: item.serial_number ? `${item.item_number} · S/N: ${item.serial_number}` : item.item_number,
       second: item.description,
       third: item.unitLabel ? `${item.quantity} ${item.unitLabel}` : `${displayLabels.quantity || quantityLabel} ${item.quantity}`,
       amount: activeDocumentType === 'packing_slip' ? item.condition || '-' : money(item.total_amount),

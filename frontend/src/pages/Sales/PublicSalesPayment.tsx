@@ -130,7 +130,10 @@ const PublicSalesPayment = () => {
               </Box>
               {invoice.line_items.map((item, index) => (
                 <Box key={String(item.id || index)} sx={{ display: 'grid', gridTemplateColumns: '130px 1fr 80px 110px 110px', gap: 1, p: 1.5, borderTop: '1px solid #E5E7EB', alignItems: 'center' }}>
-                  <Typography sx={{ fontWeight: 600 }}>{String(item.item_number || '-')}</Typography>
+                  <Box>
+                    <Typography sx={{ fontWeight: 600 }}>{String(item.item_number || '-')}</Typography>
+                    {item.serial_number && <Typography sx={{ fontSize: 12, color: '#64748B' }}>S/N: {String(item.serial_number)}</Typography>}
+                  </Box>
                   <Typography>{String(item.description || '-')}</Typography>
                   <Typography>{Number(item.quantity || 0)}</Typography>
                   <Typography>{money(item.unit_price)}</Typography>

@@ -54,6 +54,22 @@ def editable_line_items(notes: Optional[str]) -> list[dict[str, Any]]:
     return items if isinstance(items, list) else []
 
 
+def with_sales_serials(rows: list[dict[str, Any]], invoice: Any) -> list[dict[str, Any]]:
+    """Add each sales line's part serial, live from inventory, matched by the stored line id."""
+    quotation = getattr(invoice, "sales_quotation", None)
+    if quotation is None:
+        return rows
+    serials = {
+        f"sales-line-{line.id}": line.part.serial_number
+        for line in quotation.line_items or []
+        if line.part is not None and line.part.serial_number
+    }
+    return [
+        {**row, "serial_number": serials[str(row.get("id"))]} if str(row.get("id")) in serials else row
+        for row in rows
+    ]
+
+
 def editable_labels(notes: Optional[str]) -> dict[str, str]:
     metadata = parse_invoice_edit_metadata(notes)
     labels = metadata.get("labels")

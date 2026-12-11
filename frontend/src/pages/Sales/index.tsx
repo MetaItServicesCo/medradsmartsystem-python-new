@@ -1499,6 +1499,7 @@ const Sales = () => {
       return invoice.line_items.map((line: any) => ({
         item_number: line.item_number || line.part_number || (line.item_kind === 'refund' ? 'REFUND' : line.item_kind === 'trade_in' ? line.item_metadata?.inventory_part?.part_number || 'TRADE-IN' : String(line.part_id || '-')),
         description: line.description || line.part_description || 'Sales item',
+        serial_number: line.serial_number || null,
         quantity: Number(line.quantity || 1),
         unit_price: Number(line.unit_price || 0),
         shipping_fee: Number(line.shipping_fee || 0),
@@ -1516,6 +1517,7 @@ const Sales = () => {
       return quotation.line_items.map(line => ({
         item_number: line.part_number || (line.item_kind === 'refund' ? 'REFUND' : line.item_kind === 'trade_in' ? line.trade_in_part?.part_number || 'TRADE-IN' : String(line.part_id || '-')),
         description: line.description || line.part_description || 'Sales item',
+        serial_number: line.serial_number || null,
         quantity: Number(line.quantity || 1),
         unit_price: Number(line.unit_price || 0),
         shipping_fee: Number(line.shipping_fee || 0),
@@ -1548,6 +1550,7 @@ const Sales = () => {
     return lines.map(line => ({
       item_number: line.part_number || (line.item_kind === 'refund' ? 'REFUND' : line.item_kind === 'trade_in' ? line.trade_in_part?.part_number || 'TRADE-IN' : String(line.part_id || '-')),
       description: line.description || line.part_description || 'Sales item',
+      serial_number: line.serial_number || null,
       quantity: Number(line.quantity || 1),
       unit_price: Number(line.unit_price || 0),
       shipping_fee: Number(line.shipping_fee || 0),
