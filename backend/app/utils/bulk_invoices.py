@@ -43,7 +43,7 @@ from app.utils.invoice_ledger import refund_response
 from app.utils.card_fee import card_fee_label, remember_card_charge, remembered_card_fee, requested_card_charge, succeeded_response
 from app.utils.email import send_html_email
 from app.utils.invoice_approval import BILLING_APPROVAL_APPROVED, invoice_requires_billing_approval
-from app.utils.invoice_editing import editable_labels, editable_line_items, editable_summary_rows, with_sales_serials
+from app.utils.invoice_editing import editable_labels, editable_line_items, editable_summary_rows, sales_document_notes, with_part_serials
 from app.utils.notifications import notify_admins
 from app.utils.payment_idempotency import (
     get_or_create_operation,
@@ -405,7 +405,8 @@ def _generic_document(invoice: Invoice) -> dict[str, Any]:
         "due_date": invoice.due_date,
         "created_at": invoice.created_at,
         "payment_method": invoice.payment_method,
-        "line_items": with_sales_serials(editable_line_items(invoice.notes), invoice),
+        "document_notes": sales_document_notes(invoice),
+        "line_items": with_part_serials(editable_line_items(invoice.notes), invoice),
         "labels": editable_labels(invoice.notes),
         "summary_rows": editable_summary_rows(invoice.notes),
     }

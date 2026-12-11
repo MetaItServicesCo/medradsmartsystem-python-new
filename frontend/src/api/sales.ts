@@ -224,6 +224,8 @@ export interface SalesQuotation {
 
 export interface SalesInvoice extends InvoiceRefunds {
   id: number
+  /** The quotation's notes, shown on the invoice's printed copy and link. */
+  document_notes?: string | null
   invoice_number: string
   invoice_type: string
   sales_quotation_id: number | null

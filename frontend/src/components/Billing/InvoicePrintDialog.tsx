@@ -578,7 +578,7 @@ export const buildPrintableHtml = (
         </section>
       ` : ''}
 
-      ${invoice.notes ? `<section class="note"><strong>${escapeHtml(labels.notes)}:</strong><br>${escapeHtml(invoice.notes)}</section>` : ''}
+      ${invoice.notes ? `<section class="note"><strong>${escapeHtml(labels.notes)}:</strong><br>${escapeHtml(invoice.notes).replace(/\r?\n/g, '<br>')}</section>` : ''}
       ${type !== 'packing_slip' && paymentEvidenceRows ? `
         <section class="paid-separate">
           <h2>Payment Evidence</h2>

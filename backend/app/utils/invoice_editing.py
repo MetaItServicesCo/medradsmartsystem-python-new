@@ -54,20 +54,37 @@ def editable_line_items(notes: Optional[str]) -> list[dict[str, Any]]:
     return items if isinstance(items, list) else []
 
 
-def with_sales_serials(rows: list[dict[str, Any]], invoice: Any) -> list[dict[str, Any]]:
-    """Add each sales line's part serial, live from inventory, matched by the stored line id."""
+def with_part_serials(rows: list[dict[str, Any]], invoice: Any) -> list[dict[str, Any]]:
+    """Add each line's part serial, live from inventory: a sales line is matched by its
+    stored line id, a rental rent line by its part number (one line per part)."""
     quotation = getattr(invoice, "sales_quotation", None)
-    if quotation is None:
+    rental = getattr(invoice, "rental", None)
+    if quotation is not None:
+        key = "id"
+        serials = {
+            f"sales-line-{line.id}": line.part.serial_number
+            for line in quotation.line_items or []
+            if line.part is not None and line.part.serial_number
+        }
+    elif rental is not None:
+        key = "item_number"
+        serials = {
+            item.part_number or item.part.part_number: item.part.serial_number
+            for item in rental.items or []
+            if item.part is not None and item.part.serial_number
+        }
+    else:
         return rows
-    serials = {
-        f"sales-line-{line.id}": line.part.serial_number
-        for line in quotation.line_items or []
-        if line.part is not None and line.part.serial_number
-    }
     return [
-        {**row, "serial_number": serials[str(row.get("id"))]} if str(row.get("id")) in serials else row
+        {**row, "serial_number": serials[str(row.get(key))]} if str(row.get(key)) in serials else row
         for row in rows
     ]
+
+
+def sales_document_notes(invoice: Any) -> Optional[str]:
+    """The notes a sales invoice shows the customer: its quotation's notes (terms, warranty)."""
+    quotation = getattr(invoice, "sales_quotation", None)
+    return ((quotation.notes or "").strip() or None) if quotation is not None else None
 
 
 def editable_labels(notes: Optional[str]) -> dict[str, str]:

@@ -30,7 +30,7 @@ from app.models.user import User, UserRole
 from app.models.user_facility import UserFacility
 from app.utils.tax_exemption import is_tax_exempt, tax_label
 from app.utils.facility_access import require_facility_access, scope_query_to_user_facilities
-from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata, with_sales_serials
+from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, sales_document_notes, strip_invoice_edit_metadata, with_part_serials
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.invoice_refunds import issue_invoice_refund, mark_refund_failed
 from app.utils.square_payments import SquareRequestError
@@ -533,10 +533,12 @@ def _invoice_response(invoice: Invoice) -> dict[str, Any]:
         "due_date": invoice.due_date,
         "payment_method": invoice.payment_method,
         "notes": strip_invoice_edit_metadata(invoice.notes),
+        # The quotation's notes, which the invoice's printed copy and link show.
+        "document_notes": sales_document_notes(invoice),
         "created_at": invoice.created_at,
         "updated_at": invoice.updated_at,
         "transactions": [transaction_response(item) for item in invoice.transactions or []],
-        "line_items": with_sales_serials(editable_line_items(invoice.notes), invoice),
+        "line_items": with_part_serials(editable_line_items(invoice.notes), invoice),
         "labels": editable_labels(invoice.notes),
         "summary_rows": editable_summary_rows(invoice.notes),
         **approval_response(invoice),

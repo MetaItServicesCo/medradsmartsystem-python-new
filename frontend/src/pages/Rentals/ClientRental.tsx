@@ -83,7 +83,10 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
       <TableBody>
         {(invoice.line_items || []).map((line, index) => (
           <TableRow key={`${line.item_number || line.description}-${index}`}>
-            <TableCell>{line.description || line.item_number || 'Rental charge'}</TableCell>
+            <TableCell>
+              {line.description || line.item_number || 'Rental charge'}
+              {line.serial_number && <Typography sx={{ fontSize: 12, color: '#6B7280' }}>S/N: {line.serial_number}</Typography>}
+            </TableCell>
             <TableCell align="right">{Number(line.quantity || 1)}</TableCell>
             <TableCell align="right">{money(line.unit_price)}</TableCell>
             <TableCell align="right" sx={{ fontWeight: 600 }}>{money(line.total_amount)}</TableCell>
@@ -436,7 +439,7 @@ const ClientRental = () => {
             </TableRow></TableHead>
             <TableBody>{agreement.items.map(item => (
               <TableRow key={item.id}>
-                <TableCell><Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number}</Typography><Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography></TableCell>
+                <TableCell><Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>{item.part_number}</Typography><Typography sx={{ fontSize: 12, color: '#6B7280' }}>{item.part_description}</Typography>{item.serial_number && <Typography sx={{ fontSize: 12, color: '#6B7280', whiteSpace: 'nowrap' }}>S/N: {item.serial_number}</Typography>}</TableCell>
                 <TableCell align="right">{item.quantity}</TableCell><TableCell align="right">{money(item.rental_rate)}</TableCell>
                 <TableCell align="right">{money(item.shipping_fee)}</TableCell><TableCell align="right">{money(item.setup_fee)}</TableCell><TableCell align="right">{money(item.removal_fee)}</TableCell><TableCell align="right">{money(item.labor_fee)}</TableCell>{hasOtherCharges && <TableCell><OtherChargesList rental charges={item.other_charges} /></TableCell>}<TableCell align="right">{money(item.security_deposit)}</TableCell>
               </TableRow>

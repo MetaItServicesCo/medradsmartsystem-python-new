@@ -1258,7 +1258,7 @@ const Billing = () => {
       issue_date: item.date,
       due_date: item.dueDate,
       payment_method: item.paymentMethod,
-      notes: item.description,
+      notes: (item.raw as any).document_notes || item.description,
       labels: (item.raw as any).labels || null,
       summary_rows: (item.raw as any).summary_rows || [],
       // Added when the invoice was paid by card; already part of its total.

@@ -595,6 +595,7 @@ export interface RentalPortalItem {
   id: number
   part_number: string | null
   part_description: string | null
+  serial_number?: string | null
   quantity: number
   rental_rate: number
   shipping_fee: number
@@ -630,7 +631,7 @@ export interface RentalPortalInvoice {
   issue_date: string
   due_date: string
   notes: string | null
-  line_items: Array<{ item_number?: string; description?: string; quantity?: number; unit_price?: number; total_amount?: number }>
+  line_items: Array<{ item_number?: string; serial_number?: string | null; description?: string; quantity?: number; unit_price?: number; total_amount?: number }>
 }
 
 export interface RentalExtension {

@@ -1967,6 +1967,7 @@ const Rentals = () => {
     if (invoice.line_items && invoice.line_items.length > 0) {
       return invoice.line_items.map((li: any) => ({
         item_number: li.item_number || '-',
+        serial_number: li.serial_number || null,
         description: li.description || '',
         quantity: Number(li.quantity || 1),
         unit_price: Number(li.unit_price || 0),
@@ -1997,6 +1998,7 @@ const Rentals = () => {
       : [{
           part_number: rental.part_number,
           part_description: rental.part_description,
+          serial_number: null,
           quantity: rental.quantity || 1,
           rental_rate: rental.rental_rate || 0,
           shipping_fee: rental.shipping_fee || 0,
@@ -2005,6 +2007,7 @@ const Rentals = () => {
         }]
     return items.map(item => ({
       item_number: item.part_number || rental.rental_number,
+      serial_number: item.serial_number || null,
       description: item.part_description || 'Rental product',
       quantity: Number(item.quantity || 1),
       unit_price: Number(item.rental_rate || 0),
