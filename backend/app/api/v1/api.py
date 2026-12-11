@@ -33,6 +33,7 @@ from app.api.v1.endpoints import (
     service_invoice_portal,
     inspection_invoice_portal,
     customer_invoice_portal,
+    service_quotation_portal,
     reports,
     billing,
     bulk_invoices,
@@ -63,6 +64,8 @@ api_router.include_router(inspection_invoice_portal.router, tags=["inspections"]
 api_router.include_router(customer_quotations.router, tags=["quotations"])
 # Sales and rental invoices: sending them, and paying through their own link.
 api_router.include_router(customer_invoice_portal.router, tags=["billing"])
+# Service quotations: sending them once authorized, and paying through their own link.
+api_router.include_router(service_quotation_portal.router, tags=["service-requests"])
 api_router.include_router(inventory.router, prefix="/inventory", tags=["inventory"])
 # Its own prefix, so nothing that already answers under /inventory changes.
 api_router.include_router(

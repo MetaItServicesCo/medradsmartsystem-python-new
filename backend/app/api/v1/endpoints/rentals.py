@@ -41,7 +41,7 @@ from app.utils.facility_access import (
     scope_query_to_user_facilities,
     get_user_facility_ids,
 )
-from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata, with_part_serials
+from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, invoice_document_notes, strip_invoice_edit_metadata, with_part_serials
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.payment_receipts import deliver_payment_receipt, queue_rental_payment_receipt
 from app.utils.invoice_refunds import execute_square_invoice_refund, issue_invoice_refund, mark_refund_failed
@@ -363,6 +363,8 @@ class RentalInvoiceUpdate(BaseModel):
     line_items: Optional[list[dict[str, Any]]] = None
     labels: Optional[dict[str, Any]] = None
     summary_rows: Optional[list[dict[str, Any]]] = None
+    # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
+    document_notes: Optional[str] = Field(default=None, max_length=5000)
     # Billing typed the tax in themselves: it is kept as typed. Otherwise a
     # change to the lines recalculates it, as the invoice was first calculated.
     tax_overridden: bool = False
@@ -499,6 +501,7 @@ def _invoice_response(invoice: Invoice) -> dict[str, Any]:
         "due_date": invoice.due_date,
         "payment_method": invoice.payment_method,
         "notes": strip_invoice_edit_metadata(invoice.notes),
+        "document_notes": invoice_document_notes(invoice),
         "created_at": invoice.created_at,
         "updated_at": invoice.updated_at,
         "transactions": [transaction_response(item) for item in invoice.transactions or []],
@@ -3346,7 +3349,7 @@ def update_rental_invoice(
     for field in [
         "customer_name", "customer_email", "customer_phone", "customer_address",
         "subtotal", "tax_amount", "discount_amount", "total_amount",
-        "amount_paid", "issue_date", "due_date", "status", "payment_method",
+        "amount_paid", "issue_date", "due_date", "status", "payment_method", "document_notes",
     ]:
         if field in update_data:
             setattr(invoice, field, update_data[field])

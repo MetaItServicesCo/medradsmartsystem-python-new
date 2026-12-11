@@ -2782,6 +2782,7 @@ const Rentals = () => {
             due_date: printInvoice.due_date,
             payment_method: printInvoice.payment_method,
             notes: printInvoice.notes,
+            document_notes: printInvoice.document_notes,
             ...(hasAdditionalFees ? {
               parts_total: baseRentalTotal,
               additional_service_fees: additionalFees,

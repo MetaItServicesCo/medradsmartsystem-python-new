@@ -225,7 +225,9 @@ export const genericPrintableInvoice = (kind: string, invoice: any): PrintableIn
     issue_date: invoice.issue_date || invoice.created_at,
     due_date: invoice.due_date,
     payment_method: invoice.payment_method,
-    notes: invoice.document_notes || (kind === 'rental' ? 'Rental invoice' : 'Sales invoice'),
+    // No description is sent for these; "Sales invoice" alone describes nothing.
+    notes: null,
+    document_notes: invoice.document_notes,
     labels: invoice.labels || null,
     summary_rows: invoice.summary_rows || [],
     card_fee_amount: Number(invoice.card_fee_amount || 0),

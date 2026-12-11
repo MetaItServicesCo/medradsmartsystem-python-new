@@ -70,6 +70,7 @@ const Centered = ({ children }: { children: React.ReactNode }) => (
 )
 
 const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
+  <>
   <Box sx={{ mt: 1.5, border: '1px solid #E5E7EB', borderRadius: '12px', overflowX: 'auto' }}>
     <Table size="small" sx={{ minWidth: 560 }}>
       <TableHead>
@@ -111,6 +112,13 @@ const InvoiceBreakdown = ({ invoice }: { invoice: RentalPortalInvoice }) => (
       </TableBody>
     </Table>
   </Box>
+  {invoice.document_notes?.trim() && (
+    <Box data-notes sx={{ mt: 1.5, p: 2, borderRadius: '12px', bgcolor: '#FAF9FF', border: '1px solid #EDE9FE' }}>
+      <Typography sx={{ color: '#8B5CF6', fontWeight: 900, fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', mb: 0.6 }}>Notes</Typography>
+      <Typography sx={{ color: '#475569', whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 14 }}>{invoice.document_notes.trim()}</Typography>
+    </Box>
+  )}
+  </>
 )
 
 const ClientRental = () => {

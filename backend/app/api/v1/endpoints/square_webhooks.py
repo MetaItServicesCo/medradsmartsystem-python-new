@@ -237,7 +237,7 @@ def _sync_completed_quotation_payment(db: Session, payment: dict[str, Any], refe
     awaiting its result, for the same amount; that charge says who made it and
     what fee was in it.
     """
-    from app.api.v1.endpoints.service_requests import record_quotation_card_payment
+    from app.api.v1.endpoints.service_requests import link_payer_of, record_quotation_card_payment
     from app.models.service_request import ServiceRequestQuotation
 
     quotation = (
@@ -270,14 +270,18 @@ def _sync_completed_quotation_payment(db: Session, payment: dict[str, Any], refe
         .with_for_update()
         .first()
     )
-    if not operation or operation.status == "succeeded" or not operation.created_by:
+    if not operation or operation.status == "succeeded":
+        return "ignored"
+    # Signed in, or through the quotation's link: whoever paid it.
+    payer = operation.created_by or link_payer_of(operation)
+    if payer is None:
         return "ignored"
     recorded = record_quotation_card_payment(
         db, quotation,
         payment_id=payment_id,
         charged=amount,
         fee=remembered_card_fee(operation) or Decimal("0"),
-        user=operation.created_by,
+        user=payer,
         card=(payment.get("card_details") or {}).get("card") or {},
     )
     mark_operation_succeeded(

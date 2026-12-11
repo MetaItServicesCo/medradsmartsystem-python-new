@@ -16,6 +16,8 @@ import type { InvoiceRefunds } from '@/utils/invoiceRefunds'
 /** What the link page receives: the invoice's own fields, nothing internal. */
 export interface InspectionInvoiceDocument extends InvoiceRefunds {
   invoice_number: string
+  /** The Notes box: what staff wrote for the customer; none when empty. */
+  document_notes?: string | null
   invoice_type?: string | null
   customer_name: string
   customer_email?: string | null
@@ -82,7 +84,9 @@ export const inspectionPrintableInvoice = (invoice: InspectionInvoiceDocument): 
     issue_date: invoice.issue_date || invoice.created_at,
     due_date: invoice.due_date,
     payment_method: invoice.payment_method,
-    notes: description(invoice),
+    // Its batch or part; "Inspection invoice" alone describes nothing.
+    notes: description(invoice) === 'Inspection invoice' ? null : description(invoice),
+    document_notes: invoice.document_notes,
     labels: invoice.labels || null,
     summary_rows: invoice.summary_rows || [],
     card_fee_amount: Number(invoice.card_fee_amount || 0),

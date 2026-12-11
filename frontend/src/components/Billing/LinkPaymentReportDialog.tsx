@@ -20,6 +20,8 @@ interface Props {
   open: boolean
   onClose: () => void
   invoiceNumber: string
+  /** What is paid: "invoice" unless said otherwise. */
+  noun?: string
   balanceDue: number
   methods: LinkPaymentMethod[]
   defaultName?: string | null
@@ -29,7 +31,7 @@ interface Props {
 }
 
 const LinkPaymentReportDialog = ({
-  open, onClose, invoiceNumber, balanceDue, methods, defaultName, defaultEmail, submitting, onSubmit,
+  open, onClose, invoiceNumber, noun = 'invoice', balanceDue, methods, defaultName, defaultEmail, submitting, onSubmit,
 }: Props) => {
   const [method, setMethod] = useState<LinkPaymentMethod['value'] | ''>('')
   const [amount, setAmount] = useState('')
@@ -77,7 +79,7 @@ const LinkPaymentReportDialog = ({
 
   return (
     <Dialog open={open} onClose={() => !submitting && onClose()} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ fontWeight: 600 }}>Pay invoice {invoiceNumber} by ACH or cheque</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 600 }}>Pay {noun} {invoiceNumber} by ACH or cheque</DialogTitle>
       <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
         <Box>
           <Typography sx={{ fontWeight: 600, mb: 1, color: '#334155' }}>How did you pay?</Typography>

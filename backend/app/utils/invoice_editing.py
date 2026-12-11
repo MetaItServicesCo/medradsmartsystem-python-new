@@ -81,8 +81,14 @@ def with_part_serials(rows: list[dict[str, Any]], invoice: Any) -> list[dict[str
     ]
 
 
-def sales_document_notes(invoice: Any) -> Optional[str]:
-    """The notes a sales invoice shows the customer: its quotation's notes (terms, warranty)."""
+def invoice_document_notes(invoice: Any) -> Optional[str]:
+    """What the Notes box on an invoice's customer copy and link says, or None to show none.
+
+    Its own notes once written in Billing (empty: none). Until then a sales invoice
+    shows its quotation's notes (terms, warranty), as it always has."""
+    own = getattr(invoice, "document_notes", None)
+    if own is not None:
+        return own.strip() or None
     quotation = getattr(invoice, "sales_quotation", None)
     return ((quotation.notes or "").strip() or None) if quotation is not None else None
 

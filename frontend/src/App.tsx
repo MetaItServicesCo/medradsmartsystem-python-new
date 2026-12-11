@@ -29,6 +29,7 @@ const Billing = lazyWithReload(() => import('./pages/Sales/Billing'))
 const MyTimesheets = lazyWithReload(() => import('./pages/MyTimesheets'))
 const MyAttendance = lazyWithReload(() => import('./pages/MyAttendance'))
 const PublicServiceInvoice = lazyWithReload(() => import('./pages/ServiceRequests/PublicServiceInvoice'))
+const PublicServiceQuotation = lazyWithReload(() => import('./pages/ServiceRequests/PublicServiceQuotation'))
 const PublicInspectionInvoice = lazyWithReload(() => import('./pages/Inspections/PublicInspectionInvoice'))
 const PublicQuotation = lazyWithReload(() => import('./pages/Quotations/PublicQuotation'))
 const PublicCustomerInvoice = lazyWithReload(() => import('./pages/Sales/PublicCustomerInvoice'))
@@ -131,6 +132,7 @@ function App() {
         <Route path="/quotation/account/:quotationId" element={isAuthenticated ? <ClientQuotation /> : <Navigate to="/login" replace />} />
         <Route path="/payment/sales/:token" element={<PublicSalesPayment />} />
         <Route path="/invoice/service/:token" element={<PublicServiceInvoice />} />
+        <Route path="/service-quotation/:token" element={<PublicServiceQuotation />} />
         <Route path="/invoice/inspection/:token" element={<PublicInspectionInvoice />} />
         <Route path="/invoice/sales/:token" element={<PublicCustomerInvoice kind="sales" />} />
         <Route path="/invoice/rental/:token" element={<PublicCustomerInvoice kind="rental" />} />

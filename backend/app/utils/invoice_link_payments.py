@@ -109,11 +109,13 @@ async def report_link_payment(
     reference: Optional[str],
     notes: Optional[str],
     proof_file: Optional[UploadFile],
+    record: Optional[Callable[..., dict[str, Any]]] = None,
 ) -> dict[str, Any]:
     """Record an ACH, MBMTS ACH or cheque payment reported through an invoice link.
 
     `load_invoice` finds the link's invoice, locked, and refuses an invalid,
     expired or cancelled link. The file is read and checked before the lock.
+    `record` stores it, for a document that is not an invoice (a service quotation).
     """
     method = (payment_method or "").strip().lower().replace(" ", "_")
     method = "cheque" if method == "check" else method
@@ -143,7 +145,7 @@ async def report_link_payment(
         sha256 = payment_proof_sha256(data)
 
     return await run_in_threadpool(
-        _record,
+        record or _record,
         db,
         load_invoice=load_invoice,
         respond=respond,

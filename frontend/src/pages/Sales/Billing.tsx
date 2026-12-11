@@ -177,6 +177,9 @@ const SOURCE_COLOR: Record<BillingSource, string> = {
 
 const money = (value: number | string | null | undefined) => `$${Number(value || 0).toFixed(2)}`
 
+/** What a row is called when it has no description of its own. */
+const PLACEHOLDER_DESCRIPTIONS = new Set(['Service invoice', 'Service quotation', 'Inspection invoice', 'Sales invoice', 'Rental invoice'])
+
 const formatDate = (value: string | null | undefined) => {
   if (!value) return '-'
   return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -1086,6 +1089,7 @@ const Billing = () => {
         due_date: data.due_date || undefined,
         status: data.status,
         notes: data.notes || undefined,
+        document_notes: data.document_notes ?? undefined,
         line_items: data.line_items,
         labels: data.labels,
         summary_rows: data.summary_rows,
@@ -1258,7 +1262,12 @@ const Billing = () => {
       issue_date: item.date,
       due_date: item.dueDate,
       payment_method: item.paymentMethod,
-      notes: (item.raw as any).document_notes || item.description,
+      // Its description; Billing's stand-ins ("Sales invoice") describe nothing.
+      notes: PLACEHOLDER_DESCRIPTIONS.has(item.description) ? null : item.description,
+      // The Notes box: a service quotation's own notes, an invoice's for its customer.
+      document_notes: item.source === 'service' && item.billingKind === 'service_quotation'
+        ? (item.raw as ServiceRequestQuotationList).notes
+        : (item.raw as any).document_notes,
       labels: (item.raw as any).labels || null,
       summary_rows: (item.raw as any).summary_rows || [],
       // Added when the invoice was paid by card; already part of its total.
@@ -1970,6 +1979,26 @@ const Billing = () => {
               {inBulk(actionItem)
                 ? `${option.label} (sent as part of ${bulkOf(actionItem)!.bulk_number})`
                 : noBillingApproval(actionItem) || actionItem.billingApprovalStatus === 'approved' ? option.label : `${option.label} (approve for billing first)`}
+            </MenuItem>
+          ))
+        )}
+        {/* A service quotation goes out once it is authorized, while there is a balance. */}
+        {actionItem && canApproveBilling && actionItem.source === 'service' && actionItem.billingKind === 'service_quotation'
+          && ['authorized', 'partially_paid'].includes(String(actionItem.status)) && actionItem.balance > 0 && (
+          [
+            { channel: 'email' as const, label: 'Send Quotation via Email', icon: <EmailOutlinedIcon fontSize="small" sx={{ color: '#2563EB' }} /> },
+            { channel: 'link' as const, label: 'Copy Link', icon: <LinkIcon fontSize="small" sx={{ color: '#2563EB' }} /> },
+          ].map(option => (
+            <MenuItem
+              key={option.channel}
+              sx={ACTION_MENU_ITEM}
+              onClick={() => {
+                setShareTarget({ invoiceId: actionItem.id, invoiceNumber: actionItem.number, channel: option.channel, kind: 'service-quotation' })
+                closeActions()
+              }}
+            >
+              <ListItemIcon>{option.icon}</ListItemIcon>
+              {option.label}
             </MenuItem>
           ))
         )}

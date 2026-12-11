@@ -247,6 +247,8 @@ class InspectionInvoiceUpdate(BaseModel):
     line_items: Optional[list[dict[str, Any]]] = None
     labels: Optional[dict[str, Any]] = None
     summary_rows: Optional[list[dict[str, Any]]] = None
+    # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
+    document_notes: Optional[str] = Field(default=None, max_length=5000)
 
 
 class InspectionFormUpdate(BaseModel):
@@ -3946,7 +3948,7 @@ def update_inspection_invoice(
             "customer_name", "customer_email", "customer_phone", "customer_address",
             "subtotal", "tax_amount", "discount_amount", "total_amount",
             "amount_paid", "issue_date", "due_date", "payment_terms", "payment_method",
-            "status", "notes", "line_items", "labels", "summary_rows",
+            "status", "notes", "line_items", "labels", "summary_rows", "document_notes",
         }
         disallowed_fields = set(update_data) - billing_only_fields
         if disallowed_fields:
@@ -3983,7 +3985,7 @@ def update_inspection_invoice(
     for field in [
         "customer_name", "customer_email", "customer_phone", "customer_address",
         "subtotal", "tax_amount", "discount_amount", "amount_paid",
-        "issue_date", "due_date", "payment_terms", "payment_method", "status",
+        "issue_date", "due_date", "payment_terms", "payment_method", "status", "document_notes",
     ]:
         if field in update_data:
             setattr(invoice, field, update_data[field])

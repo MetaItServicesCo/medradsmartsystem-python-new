@@ -2265,7 +2265,7 @@ const Sales = () => {
           issue_date: printQuotation.created_at,
           due_date: printQuotation.requested_date,
           payment_method: printQuotation.converted_invoice_payment_method || printQuotation.payment_method,
-          notes: printQuotation.notes,
+          document_notes: printQuotation.notes,
           labels: {
             shipping: 'Shipping & Packing',
             setup: 'Delivery & Setup',
@@ -2306,7 +2306,8 @@ const Sales = () => {
             issue_date: printInvoice.issue_date,
             due_date: printInvoice.due_date,
             payment_method: printInvoice.payment_method,
-            notes: printInvoice.document_notes || printInvoice.notes,
+            notes: printInvoice.notes,
+            document_notes: printInvoice.document_notes,
             labels: {
               shipping: 'Shipping & Packing',
               setup: 'Delivery & Setup',

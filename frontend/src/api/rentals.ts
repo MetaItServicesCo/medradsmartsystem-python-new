@@ -223,6 +223,8 @@ export interface RentalInvoice extends InvoiceRefunds {
   due_date: string
   payment_method: string | null
   notes: string | null
+  /** The Notes box: what staff wrote for the customer; none when empty. */
+  document_notes?: string | null
   created_at: string
   updated_at: string
   transactions?: InvoiceTransaction[]
@@ -631,6 +633,8 @@ export interface RentalPortalInvoice {
   issue_date: string
   due_date: string
   notes: string | null
+  /** The Notes box: what staff wrote for the customer; none when empty. */
+  document_notes?: string | null
   line_items: Array<{ item_number?: string; serial_number?: string | null; description?: string; quantity?: number; unit_price?: number; total_amount?: number }>
 }
 

@@ -83,6 +83,10 @@ class Invoice(Base):
     payment_terms = Column(String, nullable=True)
     payment_method = Column(String, nullable=True)
     notes = Column(Text, nullable=True)
+    # What the Notes box on the customer's copy and link says; separate from notes,
+    # which hold the invoice's description and Billing's edits. Null on a sales
+    # invoice: its quotation's notes are shown until Billing writes its own.
+    document_notes = Column(Text, nullable=True)
     billing_approval_status = Column(String, nullable=False, default="pending", index=True)
     approved_for_billing_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     approved_for_billing_at = Column(DateTime, nullable=True)

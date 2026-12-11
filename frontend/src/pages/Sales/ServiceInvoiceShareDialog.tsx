@@ -9,13 +9,15 @@ import { fetchServiceInvoiceShareOptions, shareServiceInvoice } from '@/api/serv
 import { fetchInspectionInvoiceShareOptions, shareInspectionInvoice } from '@/api/inspectionInvoiceLinks'
 import { fetchCustomerInvoiceShareOptions, shareCustomerInvoice } from '@/api/customerInvoiceLinks'
 import { fetchCustomerQuotationShareOptions, shareCustomerQuotation } from '@/api/customerQuotations'
+import { fetchServiceQuotationShareOptions, shareServiceQuotation } from '@/api/serviceQuotationLinks'
 
 export interface ServiceInvoiceShareTarget {
   invoiceId: number
   invoiceNumber: string
   channel: 'email' | 'link'
-  /** Which invoice it is: a service invoice unless said otherwise. A quotation is a service or inspection quotation. */
-  kind?: 'service' | 'inspection' | 'sales' | 'rental' | 'quotation'
+  /** Which invoice it is: a service invoice unless said otherwise. A quotation is a service or inspection quotation
+   *  made before any request; a service quotation is one on a service request, sent once authorized. */
+  kind?: 'service' | 'inspection' | 'sales' | 'rental' | 'quotation' | 'service-quotation'
 }
 
 const SHARE = {
@@ -30,6 +32,7 @@ const SHARE = {
     share: (id: number, data: Parameters<typeof shareServiceInvoice>[1]) => shareCustomerInvoice('rental', id, data),
   },
   quotation: { options: fetchCustomerQuotationShareOptions, share: shareCustomerQuotation },
+  'service-quotation': { options: fetchServiceQuotationShareOptions, share: shareServiceQuotation },
 }
 /** Another address: a sales or rental invoice can go to the customer on its agreement or quotation, not only to a facility user. */
 const OTHER_ADDRESS = -1
@@ -58,8 +61,8 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
   const kind = target?.kind ?? 'service'
   const api = SHARE[kind]
   const anyAddress = kind === 'sales' || kind === 'rental' || kind === 'quotation'
-  const noun = kind === 'quotation' ? 'quotation' : 'invoice'
-  const Noun = kind === 'quotation' ? 'Quotation' : 'Invoice'
+  const noun = kind === 'quotation' || kind === 'service-quotation' ? 'quotation' : 'invoice'
+  const Noun = noun === 'quotation' ? 'Quotation' : 'Invoice'
 
   const options = useQuery({
     queryKey: [`${kind}-invoice-share-options`, target?.invoiceId],
@@ -81,6 +84,10 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
     }
     if (kind === 'inspection') {
       queryClient.invalidateQueries({ queryKey: ['billing-inspection-invoices'] })
+      return
+    }
+    if (kind === 'service-quotation') {
+      queryClient.invalidateQueries({ queryKey: ['billing-service-quotations'] })
       return
     }
     if (anyAddress) return // Nothing Billing shows of a sales or rental invoice changes.
@@ -161,7 +168,7 @@ const ServiceInvoiceShareDialog = ({ target, onClose }: { target: ServiceInvoice
                   {copied ? 'The link is copied. Send it by text, chat or any other way.' : 'Copy this link and send it by text, chat or any other way.'}
                   {' '}{kind === 'quotation'
                     ? 'Anyone with it can view this quotation and save it as a PDF.'
-                    : 'Anyone with it can view this invoice and pay the balance, by card, ACH, MBMTS ACH or cheque.'} Nobody was emailed.
+                    : `Anyone with it can view this ${noun} and pay the balance, by card, ACH, MBMTS ACH or cheque.`} Nobody was emailed.
                 </Typography>
                 <TextField label={kind === 'quotation' ? 'Quotation link' : 'Payment link'} value={link} fullWidth InputProps={{ readOnly: true }} onFocus={event => event.target.select()} />
               </>

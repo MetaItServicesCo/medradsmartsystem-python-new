@@ -2,7 +2,8 @@
  * What a customer sees through an invoice link, without signing in: the
  * invoice, paying its balance or part of it by card through Square, or reporting an ACH,
  * MBMTS ACH or cheque payment for Billing to check. Nothing else is offered.
- * Service, inspection, sales and rental invoices use it, each with its own document.
+ * Service, inspection, sales and rental invoices use it, each with its own document,
+ * and a service quotation once authorized.
  */
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -53,7 +54,9 @@ type PublicInvoice<D> = Omit<PublicServiceInvoice, 'document'> & { document: D |
 interface Props<D> {
   token: string
   /** Its cache key, and the start of its card payment's retry scope ("service-invoice"). */
-  kind: 'service-invoice' | 'inspection-invoice' | 'sales-invoice' | 'rental-invoice' | 'bulk-invoice'
+  kind: 'service-invoice' | 'inspection-invoice' | 'sales-invoice' | 'rental-invoice' | 'bulk-invoice' | 'service-quotation'
+  /** What it is called on the page: "Invoice" unless said otherwise. */
+  noun?: string
   fetchInvoice: (token: string) => Promise<PublicInvoice<D>>
   payByCard: (token: string, data: CardPayment) => Promise<PublicInvoice<D>>
   reportPayment: (token: string, report: LinkPaymentReport) => Promise<PublicInvoice<D>>
@@ -62,7 +65,8 @@ interface Props<D> {
   print?: (title: string, html: string) => void
 }
 
-function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportPayment, buildHtml, print = printDocument }: Props<D>) {
+function PublicInvoicePayPage<D>({ token, kind, noun = 'Invoice', fetchInvoice, payByCard, reportPayment, buildHtml, print = printDocument }: Props<D>) {
+  const lower = noun.toLowerCase()
   const queryClient = useQueryClient()
   const queryKey = [`public-${kind}`, token]
   const [html, setHtml] = useState('')
@@ -89,7 +93,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
     if (data?.document) {
       Promise.resolve(buildHtml(data.document))
         .then((built) => { if (current) setHtml(built) })
-        .catch(() => { if (current) toast.error('The invoice could not be shown. Please refresh the page.') })
+        .catch(() => { if (current) toast.error(`The ${lower} could not be shown. Please refresh the page.`) })
     }
     return () => { current = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,7 +157,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
     const detail = (invoiceQ.error as any)?.response?.data?.detail
     return (
       <Notice>
-        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>This invoice is not available</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>This {lower} is not available</Typography>
         <Typography sx={{ color: '#475569' }}>{typeof detail === 'string' ? detail : 'Please check the link, or ask for a new one.'}</Typography>
       </Notice>
     )
@@ -170,7 +174,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
   if (data.state === 'under_review') {
     return (
       <Notice>
-        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>Invoice {data.invoice_number} is being updated</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 18, mb: 1 }}>{noun} {data.invoice_number} is being updated</Typography>
         <Typography sx={{ color: '#475569' }}>Please check back shortly. It cannot be paid until the update is finished.</Typography>
       </Notice>
     )
@@ -187,16 +191,16 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
           {data.state === 'paid' ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#047857' }}>
               <CheckCircleOutlineIcon />
-              <Typography sx={{ fontWeight: 600 }}>Invoice {data.invoice_number} is paid. Thank you.</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{noun} {data.invoice_number} is paid. Thank you.</Typography>
             </Box>
           ) : (
             <Box>
-              <Typography sx={{ fontWeight: 600 }}>Invoice {data.invoice_number}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{noun} {data.invoice_number}</Typography>
               <Typography sx={{ color: '#475569' }}>Balance {money(data.balance_due)}</Typography>
             </Box>
           )}
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button startIcon={<PrintIcon />} disabled={!html} onClick={() => print(`Invoice ${data.invoice_number}`, html)} sx={{ fontWeight: 600 }}>
+            <Button startIcon={<PrintIcon />} disabled={!html} onClick={() => print(`${noun} ${data.invoice_number}`, html)} sx={{ fontWeight: 600 }}>
               Print
             </Button>
             {offersOther && (
@@ -225,24 +229,24 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
           </Box>
         </Card>
         {data.state === 'payable' && Boolean(data.pending_reports) && (
-          <Alert severity="warning">A payment for this invoice is waiting for approval. It cannot be paid another way until that payment has been checked.</Alert>
+          <Alert severity="warning">A payment for this {lower} is waiting for approval. It cannot be paid another way until that payment has been checked.</Alert>
         )}
         {data.state === 'payable' && !data.can_pay && !data.pending_reports && (
           <Alert severity="info">
             {offersOther && data.can_report_payment
               ? 'Card payment is not available right now. You can still pay by ACH, MBMTS ACH or cheque.'
-              : 'Card payment is not available right now. Please contact us to pay this invoice.'}
+              : `Card payment is not available right now. Please contact us to pay this ${lower}.`}
           </Alert>
         )}
         <Card sx={{ borderRadius: '16px', overflow: 'hidden' }}>
           {html
-            ? <ServiceInvoiceFrame html={html} title={`Invoice ${data.invoice_number}`} />
+            ? <ServiceInvoiceFrame html={html} title={`${noun} ${data.invoice_number}`} />
             : <Box sx={{ p: 4, textAlign: 'center' }}><CircularProgress /></Box>}
         </Card>
       </Box>
 
       <Dialog open={payOpen} onClose={() => !pay.isPending && setPayOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 600 }}>Pay invoice {data.invoice_number}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>Pay {lower} {data.invoice_number}</DialogTitle>
         <DialogContent dividers>
           {part ? (
             <>
@@ -288,6 +292,7 @@ function PublicInvoicePayPage<D>({ token, kind, fetchInvoice, payByCard, reportP
         open={reportOpen}
         onClose={() => setReportOpen(false)}
         invoiceNumber={data.invoice_number}
+        noun={lower}
         balanceDue={Number(data.balance_due || 0)}
         methods={otherMethods}
         defaultName={data.payer_name}

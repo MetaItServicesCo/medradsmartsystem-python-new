@@ -65,7 +65,7 @@ PUBLIC_DOCUMENT_FIELDS = (
     "refunded_amount", "refund_status", "refunds", "status", "issue_date", "due_date", "created_at", "payment_method", "card_fee_amount",
     "labels", "summary_rows", "line_items", "travel_charges", "service_charges", "travel_cost",
     "inspection_id", "inspection_batch_id", "inspection_number", "inspection_batch_number",
-    "batch_asset_count", "batch_items", "inventory_part_name",
+    "batch_asset_count", "batch_items", "inventory_part_name", "document_notes",
 )
 
 

@@ -92,6 +92,8 @@ const EXTRA_STYLES = `
   .doc-a tr.si-total td { font-weight: 900; color: #1E1B4B; background: #F8FAFC; }
   .doc-a .si-bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-top: 24px; page-break-inside: avoid; }
   .doc-a .si-bottom .totals { margin-top: 0; margin-left: auto; }
+  .doc-a .si-note { max-width: 360px; color: #475569; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+  .doc-a .si-note strong { display: block; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; white-space: normal; }
   .doc-a .totals div { gap: 12px; }
   .doc-a .totals strong { white-space: nowrap; }
   .doc-a .totals .si-breakdown { color: #94A3B8; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -108,6 +110,7 @@ const EXTRA_STYLES = `
     .doc-a .si-section th { font-size: 9.5px; letter-spacing: 0.03em; }
     .doc-a .si-section th, .doc-a .si-section td { padding-left: 5px; padding-right: 5px; }
     .doc-a .si-bottom .totals { width: 100%; }
+    .doc-a .si-note { max-width: none; }
   }
 </style>`
 
@@ -239,6 +242,7 @@ export const buildServiceInvoiceHtml = async (doc: ServiceInvoiceDocument): Prom
       </section>` : ''}
 
       <div class="si-bottom">
+        ${doc.document_notes?.trim() ? `<div class="si-note" data-notes><strong>Notes</strong>${esc(doc.document_notes.trim())}</div>` : ''}
         <section class="totals">
           ${doc.charges.map(row => charge(row.label, row.amount, row.breakdown)).join('')}
           ${charge('Total', doc.subtotal)}

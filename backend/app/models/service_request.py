@@ -67,7 +67,8 @@ class QuotationPayment(Base):
 
     paid_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
-    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    # Empty for a payment made through the quotation's link: no one signed in.
+    created_by_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     authorization_id = Column(Integer, ForeignKey("quotation_authorizations.id", ondelete="SET NULL"), nullable=True)
     payment_channel = Column(String, nullable=True)  # admin_assisted / facility_self_service
     # A card payment's processing fee, charged on top of `amount`. `amount` is
@@ -159,10 +160,18 @@ class ServiceRequestQuotation(Base):
     tax_rate = Column(Numeric(5, 2), nullable=False, default=0, server_default="0")
     tax_amount = Column(Numeric(10, 2), nullable=False, default=0, server_default="0")
     description = Column(Text, nullable=False)
+    # The Notes box on its printed copy and link; carried to the service invoice it goes on.
+    notes = Column(Text, nullable=True)
     status = Column(String, default=QuotationStatus.DRAFT.value)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     revision_history = Column(JSON, default=list)
+    # Its link to view and pay it, as an invoice's: found by the hash only.
+    public_link_nonce = Column(String(64), nullable=True)
+    public_link_hash = Column(String(64), nullable=True, unique=True, index=True)
+    public_link_expires_at = Column(DateTime, nullable=True)
+    public_link_sent_at = Column(DateTime, nullable=True)
+    public_link_email = Column(String(320), nullable=True)
 
     # Relationships
     service_request = relationship("ServiceRequest", back_populates="quotations")

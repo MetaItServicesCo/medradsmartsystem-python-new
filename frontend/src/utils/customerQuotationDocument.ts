@@ -41,7 +41,7 @@ export const quotationHtml = (quotation: QuotationDocument): string => {
       issue_date: quotation.issue_date,
       due_date: localDate(quotation.valid_until),
       payment_method: null,
-      notes: quotation.notes,
+      document_notes: quotation.notes,
       labels: {
         billTo: 'Prepared For',
         reference: 'Facility',

@@ -105,6 +105,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
 
   // Create/Edit form state
   const [description, setDescription] = useState('')
+  const [notes, setNotes] = useState('')
   const [lineItems, setLineItems] = useState<LineItemForm[]>([{ ...EMPTY_LINE_ITEM }])
   const [partSearch, setPartSearch] = useState('')
   const [selectedPartsByLine, setSelectedPartsByLine] = useState<Record<number, InventoryPart | null>>({})
@@ -156,7 +157,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
   })
 
   const createMut = useMutation({
-    mutationFn: (data: { description: string; line_items: LineItemCreate[] }) =>
+    mutationFn: (data: { description: string; notes: string | null; line_items: LineItemCreate[] }) =>
       createServiceRequestQuotation(serviceRequestId, data),
     onSuccess: () => { toast.success('Quotation created'); queryClient.invalidateQueries({ queryKey }); resetForm() },
     onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed'),
@@ -247,7 +248,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
 
   const resetForm = () => {
     setCreateOpen(false); setEditQuotationId(null)
-    setDescription(''); setLineItems([{ ...EMPTY_LINE_ITEM }])
+    setDescription(''); setNotes(''); setLineItems([{ ...EMPTY_LINE_ITEM }])
     setSelectedPartsByLine({})
     setPartSearch('')
   }
@@ -288,6 +289,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
   const openEdit = (q: ServiceRequestQuotation) => {
     setEditQuotationId(q.id)
     setDescription(q.description)
+    setNotes(q.notes || '')
     setLineItems(q.line_items?.length ? q.line_items.map(li => ({
       item_type: li.item_type, description: li.description,
       quantity: Number(li.quantity), unit_price: Number(li.unit_price), total: Number(li.total),
@@ -368,9 +370,9 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
       return
     }
     if (editQuotationId) {
-      updateMut.mutate({ id: editQuotationId, data: { description: description.trim(), line_items: validItems } })
+      updateMut.mutate({ id: editQuotationId, data: { description: description.trim(), notes: notes.trim() || null, line_items: validItems } })
     } else {
-      createMut.mutate({ description: description.trim(), line_items: validItems })
+      createMut.mutate({ description: description.trim(), notes: notes.trim() || null, line_items: validItems })
     }
   }
 
@@ -494,6 +496,11 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
             </Box>
 
             <Typography sx={{ color: '#374151', fontSize: '0.85rem', mb: 1 }}>{q.description}</Typography>
+            {q.notes && (
+              <Typography sx={{ color: '#64748B', fontSize: '0.8rem', mb: 1, whiteSpace: 'pre-wrap' }}>
+                <Box component="span" sx={{ fontWeight: 700, color: '#475569' }}>Notes: </Box>{q.notes}
+              </Typography>
+            )}
             <Typography sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: '1.15rem' }}>
               ${Number(q.amount).toFixed(2)}
             </Typography>
@@ -682,6 +689,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
         </DialogTitle>
         <DialogContent>
           <TextField label="Description" multiline rows={2} fullWidth value={description} onChange={e => setDescription(e.target.value)} sx={{ mt: 1, mb: 2 }} />
+          <TextField label="Notes" helperText="Shown to the customer on the quotation and its invoice. Leave empty for none." multiline minRows={2} fullWidth value={notes} onChange={e => setNotes(e.target.value)} inputProps={{ maxLength: 5000 }} sx={{ mb: 2 }} />
           <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', mb: 1 }}>Line Items</Typography>
           {lineItems.map((li, idx) => (
             <Box key={idx} sx={{ display: 'flex', gap: 1, mb: 1, alignItems: 'center', flexWrap: 'wrap' }}>

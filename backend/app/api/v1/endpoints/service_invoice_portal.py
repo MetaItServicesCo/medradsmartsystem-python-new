@@ -64,6 +64,7 @@ from app.utils.payment_idempotency import (
 )
 from app.utils.payment_proofs import SERVICE_PAYMENT_IN_REVIEW, service_payment_in_review
 from app.utils.payment_receipts import deliver_payment_receipt, queue_payment_receipt
+from app.utils.invoice_editing import invoice_document_notes
 from app.utils.bulk_invoice_lock import ensure_not_in_bulk, locking_bulk
 from app.utils.permissions import has_module_permission
 from app.utils.rate_limit import enforce_rate_limit, public_payment_identity
@@ -147,6 +148,7 @@ def _document(invoice: Invoice) -> dict[str, Any]:
         }
         for quotation in _service_invoice_paid_quotations(invoice)
     ]
+    document["document_notes"] = invoice_document_notes(invoice)
     return document
 
 

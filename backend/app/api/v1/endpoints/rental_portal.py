@@ -27,7 +27,7 @@ from app.models.rental import (
 from app.models.user import User, UserRole
 from app.utils.facility_access import get_user_facility_ids
 from app.utils.other_charges import other_charges_response
-from app.utils.invoice_editing import editable_line_items, strip_invoice_edit_metadata, with_part_serials
+from app.utils.invoice_editing import editable_line_items, invoice_document_notes, strip_invoice_edit_metadata, with_part_serials
 from app.utils.invoice_ledger import add_invoice_transaction, record_payment_delta, refund_response
 from app.utils.rental_billing import (
     _initial_invoice_amounts, advance_billing_date, billing_period_date,
@@ -195,6 +195,7 @@ def _invoice_view(invoice: Invoice) -> dict[str, Any]:
         "issue_date": invoice.issue_date,
         "due_date": invoice.due_date,
         "notes": strip_invoice_edit_metadata(invoice.notes),
+        "document_notes": invoice_document_notes(invoice),
         "line_items": with_part_serials(editable_line_items(invoice.notes), invoice),
     }
 

@@ -54,7 +54,7 @@ class QuotationPaymentResponse(QuotationPaymentBase):
     status: str
     paid_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
-    created_by_id: int
+    created_by_id: Optional[int] = None
     authorization_id: Optional[int] = None
     payer_role: Optional[str] = None
     paid_by_name: Optional[str] = None
@@ -120,12 +120,15 @@ class QuotationLedgerEntryResponse(BaseModel):
 
 class ServiceRequestQuotationBase(BaseModel):
     description: str
+    # The Notes box on its printed copy and link.
+    notes: Optional[str] = Field(default=None, max_length=5000)
 
 class ServiceRequestQuotationCreate(ServiceRequestQuotationBase):
     line_items: Optional[List[LineItemCreate]] = []
 
 class ServiceRequestQuotationUpdate(BaseModel):
     description: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=5000)
     status: Optional[str] = None
     line_items: Optional[List[LineItemCreate]] = None
 

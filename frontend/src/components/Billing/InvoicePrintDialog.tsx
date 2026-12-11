@@ -85,7 +85,10 @@ export interface PrintableInvoice extends InvoiceRefunds {
   issue_date?: string | null
   due_date?: string | null
   payment_method?: string | null
+  /** Its description: shown in a box of its own, labelled Description unless relabelled. */
   notes?: string | null
+  /** What staff wrote for the customer: the Notes box, shown only when written. */
+  document_notes?: string | null
   // Optional fee breakdown (shown before subtotal in print)
   parts_total?: number | null
   worked_hours_fee?: number | null
@@ -206,6 +209,7 @@ export interface PrintableInvoiceEditPayload {
   status?: string
   payment_method?: string | null
   notes?: string | null
+  document_notes?: string | null
   line_items?: PrintableLineItem[]
   labels?: PrintableInvoiceLabels
   summary_rows?: PrintableInvoiceSummaryRow[]
@@ -305,13 +309,15 @@ const DEFAULT_INVOICE_LABELS: Required<PrintableInvoiceLabels> = {
   total: 'Total',
   paid: 'Paid',
   balanceDue: 'Balance Due',
-  notes: 'Invoice notes',
+  notes: 'Description',
 }
 
-const mergeInvoiceLabels = (labels?: PrintableInvoiceLabels | null): Required<PrintableInvoiceLabels> => ({
-  ...DEFAULT_INVOICE_LABELS,
-  ...(labels || {}),
-})
+const mergeInvoiceLabels = (labels?: PrintableInvoiceLabels | null): Required<PrintableInvoiceLabels> => {
+  const merged = { ...DEFAULT_INVOICE_LABELS, ...(labels || {}) }
+  // Invoices edited before keep the old default; that box is the invoice's description.
+  if (merged.notes === 'Invoice notes') merged.notes = DEFAULT_INVOICE_LABELS.notes
+  return merged
+}
 
 type LineItemValueKey = 'item_number' | 'description' | 'quantity' | 'unit_price' | 'shipping_fee' | 'setup_fee' | 'total_amount' | 'condition'
 type SummaryValueKey = 'subtotal' | 'tax_amount' | 'discount_amount' | 'total_amount' | 'amount_paid' | 'balance_due'
@@ -579,6 +585,7 @@ export const buildPrintableHtml = (
       ` : ''}
 
       ${invoice.notes ? `<section class="note"><strong>${escapeHtml(labels.notes)}:</strong><br>${escapeHtml(invoice.notes).replace(/\r?\n/g, '<br>')}</section>` : ''}
+      ${invoice.document_notes?.trim() ? `<section class="note" data-notes><strong>Notes:</strong><br>${escapeHtml(invoice.document_notes.trim()).replace(/\r?\n/g, '<br>')}</section>` : ''}
       ${type !== 'packing_slip' && paymentEvidenceRows ? `
         <section class="paid-separate">
           <h2>Payment Evidence</h2>
@@ -654,6 +661,7 @@ const InvoicePrintDialog = ({
     payment_method: '',
     amount_paid: '',
     notes: '',
+    document_notes: '',
   })
   const [editRows, setEditRows] = useState<PrintableLineItem[]>([])
   const [editLabels, setEditLabels] = useState<PrintableInvoiceLabels>(DEFAULT_INVOICE_LABELS)
@@ -688,6 +696,7 @@ const InvoicePrintDialog = ({
       payment_method: invoice.payment_method || '',
       amount_paid: String(Number(invoice.amount_paid || 0)),
       notes: invoice.notes || '',
+      document_notes: invoice.document_notes || '',
     })
     setEditRows(lineItems.map(item => ({ ...item, custom_cells: (item.custom_cells || []).map(cell => ({ ...cell })) })))
     setEditLabels(mergeInvoiceLabels(invoice.labels))
@@ -722,6 +731,7 @@ const InvoicePrintDialog = ({
       status: editForm.status || invoice.status,
       payment_method: editForm.payment_method || null,
       notes: editForm.notes || null,
+      document_notes: editForm.document_notes || null,
       labels: editLabels,
       summary_rows: editSummaryRows,
     }
@@ -779,6 +789,8 @@ const InvoicePrintDialog = ({
       status: editForm.status || undefined,
       payment_method: editForm.payment_method || null,
       notes: editForm.notes || null,
+      // Empty clears it: the invoice then shows no Notes box.
+      document_notes: editForm.document_notes.trim(),
       labels: editLabels,
       summary_rows: editSummaryRows,
       tax_overridden: taxOverridden,
@@ -1247,6 +1259,31 @@ const InvoicePrintDialog = ({
                   onChange={event => setEditForm(prev => ({ ...prev, notes: event.target.value }))}
                   sx={{ mt: 2, bgcolor: '#fff' }}
                 />
+              )}
+              {isEditMode && (
+                <TextField
+                  label="Notes"
+                  helperText="Shown to the customer on the invoice and its link. Leave empty for none."
+                  multiline
+                  minRows={3}
+                  fullWidth
+                  value={editForm.document_notes}
+                  onChange={event => setEditForm(prev => ({ ...prev, document_notes: event.target.value }))}
+                  inputProps={{ maxLength: 5000 }}
+                  sx={{ mt: 2, bgcolor: '#fff' }}
+                />
+              )}
+              {!isEditMode && displayInvoice.notes && (
+                <Box sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1px solid #EDE9FE', bgcolor: '#FAF9FF' }}>
+                  <Typography sx={{ color: '#8B5CF6', fontWeight: 900, fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', mb: 0.6 }}>{displayLabels.notes}</Typography>
+                  <Typography sx={{ color: '#475569', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{displayInvoice.notes}</Typography>
+                </Box>
+              )}
+              {!isEditMode && displayInvoice.document_notes?.trim() && (
+                <Box data-notes sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1px solid #EDE9FE', bgcolor: '#FAF9FF' }}>
+                  <Typography sx={{ color: '#8B5CF6', fontWeight: 900, fontSize: 11, textTransform: 'uppercase', letterSpacing: '1px', mb: 0.6 }}>Notes</Typography>
+                  <Typography sx={{ color: '#475569', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>{displayInvoice.document_notes.trim()}</Typography>
+                </Box>
               )}
               {!isEditMode && acceptance && (
                 <Box sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1px solid #DDD6FE', bgcolor: '#FAF8FF' }}>

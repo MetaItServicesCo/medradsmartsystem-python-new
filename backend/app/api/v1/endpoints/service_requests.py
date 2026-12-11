@@ -3,7 +3,8 @@ import mimetypes
 import os
 import re
 import uuid
-from typing import Any, Optional
+from dataclasses import dataclass
+from typing import Any, Callable, Optional, Union
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -60,7 +61,7 @@ from app.utils.service_tax import (
     service_invoice_taxable_amount,
     tax_on,
 )
-from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
+from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, invoice_document_notes, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.invoice_approval import (
     approval_response,
@@ -98,7 +99,7 @@ from app.utils.payment_proofs import (
 from app.utils.rate_limit import enforce_rate_limit
 from app.core.config import settings
 from app.models.payment_operation import PaymentOperation
-from app.utils.card_fee import card_charge, card_fee_label, remember_card_charge, succeeded_response
+from app.utils.card_fee import CardCharge, card_charge, card_fee_label, remember_card_charge, succeeded_response
 from app.utils.bulk_invoice_lock import locking_bulk
 from app.utils.payment_idempotency import (
     get_or_create_operation,
@@ -200,6 +201,8 @@ class ServiceInvoiceUpdate(BaseModel):
     line_items: Optional[list[dict[str, Any]]] = None
     labels: Optional[dict[str, Any]] = None
     summary_rows: Optional[list[dict[str, Any]]] = None
+    # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
+    document_notes: Optional[str] = Field(default=None, max_length=5000)
 
 
 def _money(value: Any) -> Decimal:
@@ -712,6 +715,16 @@ def _quotes_with_tax(notes: Optional[str]) -> bool:
     return QUOTES_WITH_TAX in [part.strip() for part in fee_part.split(",")]
 
 
+def _quotation_notes(quotations: list, *, numbered: bool) -> Optional[str]:
+    """The quotations' notes, for the Notes box of the service invoice they go on:
+    each under its number when there is more than one."""
+    written = [(quotation.quotation_number, (quotation.notes or "").strip()) for quotation in quotations]
+    written = [(number, text) for number, text in written if text]
+    if not written:
+        return None
+    return "\n\n".join(f"{number}: {text}" if numbered else text for number, text in written)
+
+
 def _quotation_invoice_amount(quotation: Any) -> Decimal:
     """What a quotation adds to a service invoice: its full amount, its own tax included."""
     return _money(quotation.amount).quantize(Decimal("0.01"))
@@ -915,6 +928,7 @@ def _service_invoice_response(invoice: Invoice) -> dict[str, Any]:
         "due_date": invoice.due_date,
         "payment_method": invoice.payment_method,
         "notes": _strip_fee_prefix(invoice.notes),
+        "document_notes": invoice_document_notes(invoice),
         # What a revision starts from: travel charged, and whether Billing
         # hand-edited the lines (a revision replaces those edits).
         "travel_charges": _parse_fee_notes(invoice.notes)[1] or Decimal("0"),
@@ -1390,7 +1404,7 @@ def update_service_invoice(
     for field in [
         "customer_name", "customer_email", "customer_phone", "customer_address",
         "subtotal", "tax_amount", "discount_amount", "total_amount",
-        "amount_paid", "issue_date", "due_date", "status", "payment_method",
+        "amount_paid", "issue_date", "due_date", "status", "payment_method", "document_notes",
     ]:
         if field in update_data:
             setattr(invoice, field, update_data[field])
@@ -2010,6 +2024,7 @@ def generate_service_invoice(
         due_date=payload.due_date or date.today() + timedelta(days=30),
         payment_terms="Net 30",
         payment_method=payload.payment_method,
+        document_notes=_quotation_notes(selected_quotations, numbered=len(selected_quotations) > 1),
         notes=f"__FEES__:labor={service_amount},travel={travel_charges},service_call={service_call_fee},{QUOTES_WITH_TAX}::{payload.notes or f'Service invoice for {db_sr.request_number}.'}",
         service_work_entries=service_work_entries(
             db_sr, {edit.key: edit.model_dump() for edit in payload.work_entries or []},
@@ -2131,6 +2146,10 @@ def _revise_service_invoice(
         db_sr, {edit.key: edit.model_dump() for edit in payload.work_entries or []},
     )
 
+    # Quotations added now bring their notes, after what the invoice already says.
+    added_notes = _quotation_notes(newly_selected, numbered=True)
+    if added_notes:
+        invoice.document_notes = "\n\n".join(part for part in [(invoice.document_notes or "").strip(), added_notes] if part)
     for quotation in newly_selected:
         active_authorization = _latest_active_authorization(quotation)
         if active_authorization:
@@ -2929,6 +2948,7 @@ def create_quotation(
         tax_rate=Decimal("0") if tax_exempt else SERVICE_TAX_RATE,
         tax_amount=tax_amount,
         description=quotation_in.description,
+        notes=(quotation_in.notes or "").strip() or None,
     )
     db.add(db_quotation)
     db.flush()
@@ -3023,6 +3043,9 @@ def update_quotation(
 
     if "description" in update_data:
         db_quotation.description = update_data["description"]
+    # Not part of what was authorized: changing the notes keeps the authorization.
+    if "notes" in update_data:
+        db_quotation.notes = (update_data["notes"] or "").strip() or None
     if "status" in update_data:
         db_quotation.status = update_data["status"]
 
@@ -3467,7 +3490,10 @@ def _apply_quotation_payment_locked(
         paid_at=datetime.utcnow(),
         created_by_id=current_user.id,
         authorization_id=authorization.id,
-        payment_channel="admin_assisted" if _is_internal_service_user(current_user) else "facility_self_service",
+        payment_channel=(
+            "payment_link" if isinstance(current_user, LinkPayer)
+            else "admin_assisted" if _is_internal_service_user(current_user) else "facility_self_service"
+        ),
         payer_role=_role_name(current_user),
         bank_name=payment_in.bank_name,
         account_last_four=payment_in.account_last_four,
@@ -3674,6 +3700,28 @@ QUOTATION_PAYER_ROLES = {
 }
 
 
+@dataclass(frozen=True)
+class LinkPayer:
+    """Whoever pays a quotation through its link: the name they give, no account.
+    Stands in for the signed-in user in a payment's record, ledger and history."""
+    full_name: str
+    id: None = None
+    username: str = ""
+    role: str = "payment_link"
+    facility_id: None = None
+
+
+Payer = Union[User, LinkPayer]
+# Where a link card payment keeps its payer's name, for the Square webhook to settle it.
+LINK_PAYER_KEY = "link_payer"
+
+
+def link_payer_of(operation: Any) -> Optional[LinkPayer]:
+    data = operation.response_data if isinstance(operation.response_data, dict) else {}
+    name = str(data.get(LINK_PAYER_KEY) or "").strip()
+    return LinkPayer(full_name=name) if name else None
+
+
 class QuotationSquarePayment(BaseModel):
     source_id: str = Field(min_length=8, max_length=500)
     idempotency_key: str = Field(min_length=16, max_length=64)
@@ -3730,7 +3778,7 @@ def record_quotation_card_payment(
     payment_id: str,
     charged: Decimal,
     fee: Decimal,
-    user: User,
+    user: Payer,
     card: Optional[dict[str, Any]] = None,
 ) -> Optional[QuotationPayment]:
     """Record a completed Square card payment of a quotation, once.
@@ -3819,61 +3867,100 @@ def pay_quotation_by_card(
         limit=8,
         window_seconds=600,
     )
+
+    def load(for_update: bool) -> ServiceRequestQuotation:
+        if for_update:
+            return _quotation_for_card(db, quotation_id, current_user, for_update=True)
+        quotation = db.query(ServiceRequestQuotation).filter(ServiceRequestQuotation.id == quotation_id).first()
+        _require_service_facility_access(db, current_user, quotation.service_request.facility_id)
+        return quotation
+
+    def price(remaining: Decimal) -> CardCharge:
+        charge = card_charge(remaining)
+        if _money(payload.charge_amount).quantize(Decimal("0.01")) != charge.total:
+            raise HTTPException(
+                status_code=409,
+                detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
+            )
+        return charge
+
+    return take_quotation_card_payment(
+        db, quotation_id,
+        source_id=payload.source_id,
+        idempotency_key=payload.idempotency_key,
+        payer=current_user,
+        load=load,
+        price=price,
+        customer_email=current_user.email,
+        respond=_quotation_dict,
+    )
+
+
+def take_quotation_card_payment(
+    db: Session,
+    quotation_id: int,
+    *,
+    source_id: str,
+    idempotency_key: str,
+    payer: Payer,
+    load: Callable[[bool], ServiceRequestQuotation],
+    price: Callable[[Decimal], CardCharge],
+    customer_email: Optional[str],
+    respond: Callable[[ServiceRequestQuotation], Any],
+) -> Any:
+    """Charge a quotation by card through Square and record it, once: signed in, or
+    through its link. `load(for_update)` finds it and refuses whoever may not pay it;
+    `price(remaining)` is what is charged now, refused if not what the payer was shown."""
     # The same payment sent again (a browser retrying after a dropped
     # connection): once it has succeeded, answer as it did, never charge again.
     completed = (
         db.query(PaymentOperation)
-        .filter(PaymentOperation.idempotency_key == payload.idempotency_key)
+        .filter(PaymentOperation.idempotency_key == idempotency_key)
         .first()
     )
     if completed is not None and completed.status == "succeeded":
         if completed.quotation_id != quotation_id:
             raise HTTPException(status_code=409, detail="This payment retry key was already used for different payment details")
-        quotation = db.query(ServiceRequestQuotation).filter(ServiceRequestQuotation.id == quotation_id).first()
-        _require_service_facility_access(db, current_user, quotation.service_request.facility_id)
-        return _quotation_dict(quotation)
-    quotation = _quotation_for_card(db, quotation_id, current_user, for_update=True)
+        return respond(load(False))
+    quotation = load(True)
     remaining = _quotation_remaining(quotation)
     _require_quotation_payable(quotation, remaining)
-    charge = card_charge(remaining)
-    if _money(payload.charge_amount).quantize(Decimal("0.01")) != charge.total:
-        raise HTTPException(
-            status_code=409,
-            detail=f"The amount due has changed to ${charge.total:.2f}. Review it and pay again.",
-        )
+    charge = price(remaining)
     operation, replay = get_or_create_operation(
         db,
-        idempotency_key=payload.idempotency_key,
+        idempotency_key=idempotency_key,
         fingerprint=payment_fingerprint(
             "square_quotation_payment",
             quotation_id=quotation.id,
             amount=charge.total,
             currency=settings.SQUARE_CURRENCY,
-            attributes={"card_fee": f"{charge.fee:.2f}", "payer_id": current_user.id},
+            attributes={"card_fee": f"{charge.fee:.2f}", "payer_id": payer.id},
         ),
         operation_type="square_quotation_payment",
         quotation_id=quotation.id,
         amount=charge.total,
         currency=settings.SQUARE_CURRENCY,
         provider="square",
-        created_by_id=current_user.id,
+        created_by_id=payer.id,
     )
     if replay:
         replay_or_raise(operation)
         db.refresh(quotation)
-        return _quotation_dict(quotation)
+        return respond(quotation)
     remember_card_charge(operation, charge)
+    if isinstance(payer, LinkPayer):
+        operation.response_data = {**(operation.response_data or {}), LINK_PAYER_KEY: payer.full_name}
 
     quotation_number = quotation.quotation_number or f"Q-{quotation.id}"
     operation_id = operation.id
     db.commit()
     try:
         square_payment = create_square_payment(
-            source_id=payload.source_id,
-            idempotency_key=payload.idempotency_key,
+            source_id=source_id,
+            idempotency_key=idempotency_key,
             amount=charge.total,
             invoice_number=quotation_number,
-            customer_email=current_user.email,
+            customer_email=customer_email,
         )
     except SquareConfigurationError as exc:
         operation = db.query(PaymentOperation).filter(PaymentOperation.id == operation_id).with_for_update().first()
@@ -3886,7 +3973,7 @@ def pay_quotation_by_card(
         db.commit()
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
-    quotation = _quotation_for_card(db, quotation_id, current_user, for_update=True)
+    quotation = load(True)
     operation = db.query(PaymentOperation).filter(PaymentOperation.id == operation_id).with_for_update().first()
     payment_id = str(square_payment.get("id") or "").strip()
     payment_status = str(square_payment.get("status") or "").upper()
@@ -3904,7 +3991,7 @@ def pay_quotation_by_card(
     try:
         record_quotation_card_payment(
             db, quotation,
-            payment_id=payment_id, charged=square_amount, fee=charge.fee, user=current_user,
+            payment_id=payment_id, charged=square_amount, fee=charge.fee, user=payer,
             card=(square_payment.get("card_details") or {}).get("card") or {},
         )
     except HTTPException as exc:
@@ -3917,7 +4004,7 @@ def pay_quotation_by_card(
             message=f"{quotation_number}: ${square_amount:.2f} was charged by card ({payment_id}) but could not be recorded: {exc.detail}",
             notification_type="billing",
             link_url=f"/billing?search={quotation_number}",
-            actor_id=current_user.id,
+            actor_id=payer.id,
         )
         db.commit()
         raise HTTPException(status_code=409, detail="The card was charged, but the quotation changed meanwhile; an administrator has been asked to review it") from exc
@@ -3925,7 +4012,7 @@ def pay_quotation_by_card(
                              response_data=succeeded_response(operation, {"quotation_id": quotation.id, "payment_id": payment_id}))
     db.commit()
     db.refresh(quotation)
-    return _quotation_dict(quotation)
+    return respond(quotation)
 
 
 @router.post("/quotations/{quotation_id}/payment-proofs", status_code=status.HTTP_201_CREATED)
@@ -4145,7 +4232,7 @@ def approve_quotation_payment_proof(
         reference_number=payment.reference_number,
         details={"proof_id": proof.id, "payment_id": payment.id},
     )
-    if proof.submitted_by_id != current_user.id:
+    if proof.submitted_by_id and proof.submitted_by_id != current_user.id:
         create_notification(
             db,
             user_id=proof.submitted_by_id,
@@ -4200,7 +4287,7 @@ def reject_quotation_payment_proof(
             reference_number=f"PROOF-{proof.id}",
             details={"proof_id": proof.id, "reason": reason},
         )
-        if proof.submitted_by_id != current_user.id:
+        if proof.submitted_by_id and proof.submitted_by_id != current_user.id:
             create_notification(
                 db,
                 user_id=proof.submitted_by_id,

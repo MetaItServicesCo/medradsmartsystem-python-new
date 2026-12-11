@@ -297,6 +297,8 @@ export interface ServiceRequestQuotation {
   /** Sales tax on the part and other lines; 0 on quotations from before service tax. */
   tax_amount?: number
   description: string
+  /** The Notes box on its printed copy and link. */
+  notes?: string | null
   status: string
   created_at: string
   updated_at: string
@@ -309,11 +311,13 @@ export interface ServiceRequestQuotation {
 
 export interface ServiceRequestQuotationCreate {
   description: string
+  notes?: string | null
   line_items?: LineItemCreate[]
 }
 
 export interface ServiceRequestQuotationUpdate {
   description?: string
+  notes?: string | null
   status?: string
   line_items?: LineItemCreate[]
 }
@@ -806,6 +810,8 @@ export interface ServiceInvoiceDocument extends InvoiceRefunds {
   /** New work added after the invoice was paid, when its request was reopened; null when none. */
   added_after_payment?: string | null
   added_after_payment_on?: string | null
+  /** The Notes box: what staff wrote for the customer; none when empty. */
+  document_notes?: string | null
   paid_quotations?: { quotation_number: string; description: string | null; paid_amount: string; paid_at: string | null }[]
 }
 
