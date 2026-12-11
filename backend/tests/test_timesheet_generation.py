@@ -438,6 +438,97 @@ ok("  generating again does not add a second attendance row",
                               Timesheet.source == "attendance").count() == 1)
 
 print()
+print("Overtime: past the full day, 15 minutes at least, paid once HR approves")
+print("-" * 72)
+from app.api.v1.endpoints.hr import decide_overtime  # noqa: E402
+from app.schemas.hr import OvertimeDecision  # noqa: E402
+
+db = fresh()
+policy = karachi_policy(db, break_minutes=60, overtime_rate_per_hour=500, overtime_currency="PKR", off_day_overtime=True)
+emp = add_employee(db, 12, enrolled_on=datetime(2026, 9, 1))
+config = PayrollConfig(user_id=emp.id, hourly_rate=20, currency="USD", effective_from=date(2026, 1, 1))
+db.add(config)
+db.commit()
+
+
+def shift(start: str, end: str, answered_break=None):
+    scan(db, emp, start, AttendanceEventType.CHECK_IN)
+    db.add(AttendanceEvent(user_id=emp.id, event_type=AttendanceEventType.CHECK_OUT, event_time=datetime.fromisoformat(end),
+                           timezone="Asia/Karachi", source=AttendanceSource.FACE, break_minutes=answered_break,
+                           verification_status=AttendanceVerificationStatus.VERIFIED))
+    db.commit()
+
+
+shift("2026-10-07T04:00:00", "2026-10-07T14:00:00")       # 10 h, no break marked: 60 min off -> 9 h
+shift("2026-10-08T04:00:00", "2026-10-08T13:10:00", 0)    # answered "no break": 9 h 10 min
+shift("2026-10-09T04:00:00", "2026-10-09T13:10:00")       # 8 h 10 min after the break: under 15 minutes
+shift("2026-10-10T04:00:00", "2026-10-10T08:00:00")       # a Saturday: 3 h, all overtime by this policy
+run(db)
+r = rows(db, emp)
+ok("9 hours on an 8-hour day: 1 hour overtime, at the policy's rate and currency",
+   (r["2026-10-07"].overtime_hours, r["2026-10-07"].overtime_pay, r["2026-10-07"].overtime_currency, r["2026-10-07"].overtime_status)
+   == (1.0, 500.0, "PKR", "pending"), str((r["2026-10-07"].overtime_hours, r["2026-10-07"].overtime_pay)))
+ok("  'no break' answered: every hour counts, so 1 h 10 min overtime", r["2026-10-08"].overtime_hours == 1.17
+   and r["2026-10-08"].overtime_pay == 585.0, str((r["2026-10-08"].overtime_hours, r["2026-10-08"].overtime_pay)))
+ok("  10 minutes over is not overtime", r["2026-10-09"].overtime_hours == 0 and r["2026-10-09"].overtime_status is None)
+ok("  a weekend day is all overtime when the policy says so", r["2026-10-10"].overtime_hours == 3.0)
+ok("  the day's own pay is unchanged by overtime", r["2026-10-07"].daily_wage_earned == 160)
+
+decide_overtime(r["2026-10-07"].id, OvertimeDecision(decision="approved"), db=db, current_user=ADMIN)
+decide_overtime(r["2026-10-08"].id, OvertimeDecision(decision="rejected"), db=db, current_user=ADMIN)
+decide_overtime(r["2026-10-10"].id, OvertimeDecision(decision="approved"), db=db, current_user=ADMIN)
+try:
+    decide_overtime(r["2026-10-09"].id, OvertimeDecision(decision="approved"), db=db, current_user=ADMIN)
+    ok("  a day with no overtime cannot be approved", False)
+except Exception as exc:
+    ok("  a day with no overtime cannot be approved", getattr(exc, "status_code", None) == 400)
+
+payroll = PayrollRun(period_start=date(2026, 10, 1), period_end=date(2026, 10, 31))
+db.add(payroll)
+db.commit()
+
+
+def slip():
+    process_payroll_run(payroll.id, db=db, current_user=ADMIN)
+    return db.query(Payslip).filter(Payslip.payroll_run_id == payroll.id, Payslip.user_id == emp.id).one()
+
+
+days_pay = sum(t.daily_wage_earned or 0 for t in rows(db, emp).values() if not t.needs_approval)
+s1 = slip()
+ok("payroll pays approved overtime only, and not the Saturday HR has not approved",
+   (s1.overtime_hours, float(s1.overtime_pay), s1.overtime_currency) == (1.0, 500.0, "PKR"),
+   str((s1.overtime_hours, s1.overtime_pay, s1.overtime_currency)))
+ok("  PKR overtime for a USD employee is its own line, not in gross pay",
+   not s1.overtime_in_gross and round(float(s1.gross_pay), 2) == round(days_pay, 2) and "PKR" not in (s1.notes or "x"),
+   str((s1.overtime_in_gross, s1.gross_pay, days_pay)))
+saturday = rows(db, emp)["2026-10-10"]
+saturday.status = TimesheetStatus.APPROVED
+db.commit()
+s2 = slip()
+gross_before = float(s2.gross_pay)
+ok("  once HR approves the Saturday, its overtime is paid too", (s2.overtime_hours, float(s2.overtime_pay)) == (4.0, 2000.0),
+   str((s2.overtime_hours, s2.overtime_pay)))
+config.currency = "PKR"
+db.commit()
+s3 = slip()
+ok("  in the employee's own pay currency it is added to gross pay",
+   s3.overtime_in_gross and round(float(s3.gross_pay), 2) == round(gross_before + 2000, 2), str((s3.gross_pay, gross_before)))
+
+run(db)
+r = rows(db, emp)
+ok("generating again keeps HR's overtime decisions", (r["2026-10-07"].overtime_status, r["2026-10-08"].overtime_status)
+   == ("approved", "rejected"), str((r["2026-10-07"].overtime_status, r["2026-10-08"].overtime_status)))
+policy.overtime_rate_per_hour = None
+db.commit()
+run(db)
+r = rows(db, emp)
+ok("with no rate, overtime is still written down but not paid", r["2026-10-07"].overtime_hours == 1.0
+   and r["2026-10-07"].overtime_pay is None, str((r["2026-10-07"].overtime_hours, r["2026-10-07"].overtime_pay)))
+s4 = slip()
+ok("  payroll pays none of it, except the Saturday HR approved at the old rate (an approved day is never rewritten)",
+   float(s4.overtime_pay) == 1500.0 and s4.overtime_hours == 4.0, str((s4.overtime_pay, s4.overtime_hours)))
+
+print()
 print("=" * 72)
 if failures:
     print("{} failing: {}".format(len(failures), ", ".join(failures)))

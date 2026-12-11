@@ -25,6 +25,7 @@ import {
   deleteMyTimesheet, submitMyTimesheet,
 } from '@/api/hr'
 import ContextTableRow from '@/components/ContextTableRow'
+import { OVERTIME_STATUS } from '@/utils/overtime'
 
 const STATUS_META: Record<string, { label: string; color: 'default' | 'warning' | 'info' | 'success' | 'error'; icon: React.ReactNode }> = {
   draft:     { label: 'Draft',     color: 'default', icon: <EditIcon fontSize="small" /> },
@@ -252,6 +253,11 @@ export default function MyTimesheets() {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" fontWeight={700}>{item.hours}h</Typography>
+                      {Number(item.overtime_hours) > 0 && (
+                        <Chip size="small" sx={{ mt: 0.25 }}
+                          color={OVERTIME_STATUS[item.overtime_status]?.color ?? 'default'}
+                          label={`+${Number(item.overtime_hours).toFixed(2)}h ${(OVERTIME_STATUS[item.overtime_status]?.label ?? 'overtime').toLowerCase()}`} />
+                      )}
                     </TableCell>
                     <TableCell>
                       <Chip size="small" icon={meta.icon as any} label={meta.label} color={meta.color} />

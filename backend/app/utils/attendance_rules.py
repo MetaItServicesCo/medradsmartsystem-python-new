@@ -55,6 +55,11 @@ class PolicyRules:
     consecutive_late_limit: int
     # Unpaid break in a shift, taken off when no break was recorded or answered.
     break_minutes: int = 0
+    # Overtime pay per hour, in overtime_currency; None records overtime without paying it.
+    overtime_rate: Optional[float] = None
+    overtime_currency: str = "USD"
+    # Every hour on a weekend or holiday is overtime, not only those past a full day.
+    off_day_overtime: bool = False
 
 
 FALLBACK_POLICY = PolicyRules(
@@ -122,7 +127,15 @@ def policy_rules_from(policy: Any) -> PolicyRules:
             getattr(policy, "consecutive_late_limit", None),
             FALLBACK_POLICY.consecutive_late_limit))),
         break_minutes=min(240, int(_positive(getattr(policy, "break_minutes", None), 0))),
+        overtime_rate=_overtime_rate(getattr(policy, "overtime_rate_per_hour", None)),
+        overtime_currency=str(getattr(policy, "overtime_currency", None) or "USD"),
+        off_day_overtime=bool(getattr(policy, "off_day_overtime", False)),
     )
+
+
+def _overtime_rate(value: Any) -> Optional[float]:
+    rate = _positive(value, 0.0) if value is not None else 0.0
+    return rate if rate > 0 else None
 
 
 def resolve_policy(
@@ -648,6 +661,20 @@ def wage_for(status: str, daily_rate: float) -> float:
     if status == HALF_DAY:
         return daily_rate * 0.5
     return 0.0
+
+
+#: Less than this past a full day is not overtime: clocking out a few minutes late is not.
+OVERTIME_MINIMUM_HOURS = 0.25
+
+
+def overtime_hours_for(verdict: DayVerdict, policy: PolicyRules) -> float:
+    """Hours worked past the policy's full day, or every hour of a weekend or
+    holiday when the policy says so. Under 15 minutes is none; above it, all of it.
+    """
+    worked = float(verdict.hours_worked or 0)
+    extra = worked if (verdict.off_day and policy.off_day_overtime) else worked - policy.work_hours_per_day
+    extra = round(extra, 2)
+    return extra if extra >= OVERTIME_MINIMUM_HOURS else 0.0
 
 
 def deduction_for(verdict: DayVerdict, policy: PolicyRules, daily_rate: float) -> float:

@@ -72,7 +72,7 @@ from app.schemas.hr import (
     PayslipResponse,
     TaxBracketCreate, TaxBracketResponse, TaxBracketUpdate,
     TimesheetCreate, TimesheetResponse, TimesheetUpdate, GenerateTimesheetRequest,
-    MyTimesheetCreate, MyTimesheetUpdate, TimesheetReview,
+    MyTimesheetCreate, MyTimesheetUpdate, OvertimeDecision, TimesheetReview,
     EmployeePolicyAssignmentCreate, EmployeePolicyAssignmentResponse,
     UserMini,
 )
@@ -494,6 +494,9 @@ def update_attendance_policy(
     if not obj:
         raise HTTPException(404, "Attendance policy not found")
     data = payload.model_dump(exclude_none=True)
+    # An overtime rate emptied on the form is cleared: overtime is then recorded, not paid.
+    if "overtime_rate_per_hour" in payload.model_fields_set and payload.overtime_rate_per_hour is None:
+        data["overtime_rate_per_hour"] = None
     if data.get("is_default"):
         db.query(AttendancePolicy).filter(AttendancePolicy.id != ap_id).update({"is_default": False})
     for k, v in data.items():
@@ -749,6 +752,8 @@ def company_policies(
         "work_days_per_week": p.work_days_per_week,
         "overtime_threshold": p.overtime_threshold,
         "overtime_rate_per_hour": float(p.overtime_rate_per_hour) if p.overtime_rate_per_hour is not None else None,
+        "overtime_currency": p.overtime_currency or "USD",
+        "off_day_overtime": bool(p.off_day_overtime),
         "consecutive_late_limit": p.consecutive_late_limit,
         "late_strike_action": p.late_strike_action,
         "is_default": bool(p.is_default),
@@ -1613,13 +1618,34 @@ def process_payroll_run(
         deductions = sum(float(t.policy_deduction or 0) for t in timesheets)
         work_hours = sum(float(t.hours_worked or 0) for t in timesheets)
 
-        taxable = max(0.0, gross_pay - deductions)
-
-        # Per-employee tax percentage overrides bracket system when set
         config = db.query(PayrollConfig).filter(
             PayrollConfig.user_id == emp.id,
             PayrollConfig.effective_from <= run.period_end,
         ).order_by(desc(PayrollConfig.effective_from)).first()
+
+        # Overtime HR approved, in its policy's currency. It joins gross pay in the
+        # employee's pay currency (or when they have none); in another it is its own line.
+        approved = [t for t in timesheets if t.overtime_status == "approved"]
+        overtime_hours = sum(float(t.overtime_hours or 0) for t in approved)
+        overtime_by_currency: dict[str, float] = {}
+        for t in approved:
+            if t.overtime_pay:
+                currency = t.overtime_currency or "USD"
+                overtime_by_currency[currency] = overtime_by_currency.get(currency, 0.0) + float(t.overtime_pay)
+        pay_currency = config.currency if config else None
+        overtime_currency = pay_currency if pay_currency in overtime_by_currency else next(iter(overtime_by_currency), None)
+        overtime_pay = round(overtime_by_currency.pop(overtime_currency), 2) if overtime_currency else 0.0
+        overtime_in_gross = overtime_pay > 0 and (pay_currency is None or overtime_currency == pay_currency)
+        if overtime_in_gross:
+            gross_pay += overtime_pay
+        overtime_notes = "; ".join(
+            f"Overtime {currency} {amount:.2f} not in gross pay ({pay_currency or 'no'} pay currency)"
+            for currency, amount in overtime_by_currency.items()
+        )
+
+        taxable = max(0.0, gross_pay - deductions)
+
+        # Per-employee tax percentage overrides bracket system when set
 
         emp_tax_pct = float(config.tax_percentage or 0) if config else 0.0
         if emp_tax_pct > 0:
@@ -1638,7 +1664,11 @@ def process_payroll_run(
             deductions=round(deductions, 2),
             net_pay=round(net_pay, 2),
             work_hours=round(work_hours, 2),
-            notes=tax_notes or None,
+            overtime_hours=round(overtime_hours, 2),
+            overtime_pay=overtime_pay,
+            overtime_currency=overtime_currency,
+            overtime_in_gross=overtime_in_gross,
+            notes="; ".join(n for n in (tax_notes, overtime_notes) if n) or None,
         )
         db.add(slip)
 
@@ -2287,7 +2317,7 @@ def generate_timesheets(
 
     from app.models.attendance import AttendanceEvent, AttendanceProfile, AttendanceVerificationStatus
     from app.utils.attendance_rules import (
-        ABSENT, classify_range, deduction_for, resolve_policy, wage_for,
+        ABSENT, classify_range, deduction_for, overtime_hours_for, resolve_policy, wage_for,
     )
 
     year, month = payload.year, payload.month
@@ -2427,6 +2457,14 @@ def generate_timesheets(
                 # Work on a weekend or holiday is paid once HR approves it.
                 needs_approval=bool(verdict.off_day),
             )
+            # Overtime is written down even with no rate, and paid only once HR approves it.
+            overtime = overtime_hours_for(verdict, policy)
+            row_data.update(
+                overtime_hours=overtime,
+                overtime_pay=round(overtime * policy.overtime_rate, 2) if overtime and policy.overtime_rate else None,
+                overtime_currency=policy.overtime_currency if overtime else None,
+            )
+            overtime_status = "pending" if overtime else None
 
             existing = existing_rows.get((emp.id, verdict.day))
             if existing:
@@ -2436,8 +2474,13 @@ def generate_timesheets(
                     continue
                 if existing.source == "manual":
                     continue
+                # HR's overtime decision stands while the overtime is the same.
+                if overtime and existing.overtime_status in ("approved", "rejected") \
+                        and float(existing.overtime_hours or 0) == overtime:
+                    overtime_status = existing.overtime_status
                 for key, value in row_data.items():
                     setattr(existing, key, value)
+                existing.overtime_status = overtime_status
                 if verdict.off_day and existing.status == TimesheetStatus.DRAFT:
                     existing.status = TimesheetStatus.SUBMITTED
                     existing.submitted_at = datetime.utcnow()
@@ -2447,6 +2490,7 @@ def generate_timesheets(
                     user_id=emp.id, work_date=verdict.day, source="attendance",
                     status=TimesheetStatus.SUBMITTED if verdict.off_day else TimesheetStatus.DRAFT,
                     submitted_at=datetime.utcnow() if verdict.off_day else None,
+                    overtime_status=overtime_status,
                     **row_data,
                 ))
                 created += 1
@@ -2463,6 +2507,8 @@ def list_timesheets(
     status: Optional[TimesheetStatus] = None,
     # Only the weekend and holiday work still waiting for HR.
     awaiting_approval: bool = False,
+    # Only the overtime still waiting for HR.
+    overtime_pending: bool = False,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     db: Session = Depends(get_db),
@@ -2478,7 +2524,10 @@ def list_timesheets(
     if status:
         filters.append(Timesheet.status == status)
     waiting = and_(Timesheet.needs_approval.is_(True), Timesheet.status == TimesheetStatus.SUBMITTED)
-    q = _timesheet_query(db).filter(*filters, *((waiting,) if awaiting_approval else ()))
+    overtime_waiting = Timesheet.overtime_status == "pending"
+    q = _timesheet_query(db).filter(
+        *filters, *((waiting,) if awaiting_approval else ()), *((overtime_waiting,) if overtime_pending else ()),
+    )
     total = q.count()
     items = q.order_by(desc(Timesheet.work_date), Timesheet.id).offset(skip).limit(limit).all()
 
@@ -2500,10 +2549,12 @@ def list_timesheets(
         func.coalesce(func.sum(func.coalesce(Timesheet.hours_worked, Timesheet.hours)), 0),
         func.coalesce(func.sum(case((and_(attendance, paid), Timesheet.daily_wage_earned), else_=0)), 0),
         func.count(case((waiting, 1))),
+        func.count(case((overtime_waiting, 1))),
     ).filter(*filters).one()
     summary = {
         "full_days": row[0], "half_days": row[1], "early_leave": row[2], "absent": row[3],
         "hours": round(float(row[4] or 0), 2), "paid_wages": round(float(row[5] or 0), 2), "awaiting_approval": row[6],
+        "overtime_pending": row[7],
     }
     return {"total": total, "items": [TimesheetResponse.model_validate(i) for i in items], "summary": summary}
 
@@ -2542,6 +2593,24 @@ def update_timesheet(
         data["reviewed_at"] = datetime.utcnow()
     for k, v in data.items():
         setattr(obj, k, v)
+    db.commit()
+    return _timesheet_query(db).filter(Timesheet.id == ts_id).first()
+
+
+@router.post("/timesheets/{ts_id}/overtime", response_model=TimesheetResponse)
+def decide_overtime(
+    ts_id: int,
+    payload: OvertimeDecision,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_hr),
+):
+    """HR approves or rejects a day's overtime. The day's own pay is untouched."""
+    obj = db.query(Timesheet).filter(Timesheet.id == ts_id).first()
+    if not obj:
+        raise HTTPException(404, "Timesheet not found")
+    if not obj.overtime_hours:
+        raise HTTPException(400, "This day has no overtime")
+    obj.overtime_status = payload.decision
     db.commit()
     return _timesheet_query(db).filter(Timesheet.id == ts_id).first()
 

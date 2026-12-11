@@ -3,7 +3,7 @@
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, List, Optional
+from typing import Any, List, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -224,6 +224,8 @@ class AttendancePolicyCreate(_AttendancePolicyChecks):
     work_days_per_week: int = 5
     overtime_threshold: float = 8.0
     overtime_rate_per_hour: Optional[float] = None
+    overtime_currency: Literal["USD", "PKR"] = "USD"
+    off_day_overtime: bool = False
     consecutive_late_limit: int = 3
     late_strike_action: str = "full_day"
     is_active: bool = True
@@ -244,6 +246,8 @@ class AttendancePolicyUpdate(_AttendancePolicyChecks):
     work_days_per_week: Optional[int] = None
     overtime_threshold: Optional[float] = None
     overtime_rate_per_hour: Optional[float] = None
+    overtime_currency: Optional[Literal["USD", "PKR"]] = None
+    off_day_overtime: Optional[bool] = None
     consecutive_late_limit: Optional[int] = None
     late_strike_action: Optional[str] = None
     is_active: Optional[bool] = None
@@ -265,6 +269,8 @@ class AttendancePolicyResponse(BaseModel):
     work_days_per_week: int
     overtime_threshold: float
     overtime_rate_per_hour: Optional[Any]
+    overtime_currency: str = "USD"
+    off_day_overtime: bool = False
     consecutive_late_limit: int
     late_strike_action: str
     is_active: bool
@@ -702,6 +708,9 @@ class PayslipResponse(BaseModel):
     net_pay: Decimal
     work_hours: float
     overtime_hours: float
+    overtime_pay: Decimal = Decimal("0")
+    overtime_currency: Optional[str] = None
+    overtime_in_gross: bool = False
     notes: Optional[str]
     created_at: datetime
     user: Optional[UserMini] = None
@@ -1031,6 +1040,9 @@ class MyTimesheetUpdate(BaseModel):
     hours: Optional[float] = None
     description: Optional[str] = None
 
+class OvertimeDecision(BaseModel):
+    decision: Literal["approved", "rejected"]
+
 class TimesheetReview(BaseModel):
     status: TimesheetStatus  # APPROVED or REJECTED
     review_notes: Optional[str] = None
@@ -1060,6 +1072,10 @@ class TimesheetResponse(BaseModel):
     reviewed_at: Optional[datetime]
     review_notes: Optional[str]
     needs_approval: bool = False
+    overtime_hours: float = 0
+    overtime_pay: Optional[float] = None
+    overtime_currency: Optional[str] = None
+    overtime_status: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     user: Optional[UserMini] = None

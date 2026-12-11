@@ -1,12 +1,13 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import { localIsoDate } from '@/utils/localDate'
+import { moneyIn, OVERTIME_CURRENCIES, OVERTIME_STATUS } from '@/utils/overtime'
 import { apiErrorMessage } from '@/utils/apiError'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedNumber } from '@/components/motion'
 import {
-  Alert, Avatar, Box, Button, Card, CardContent, Chip, CircularProgress,
+  Alert, Avatar, Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress,
   Dialog, DialogActions, DialogContent, DialogTitle, Divider,
-  FormControl, Grid, IconButton, InputAdornment, InputLabel, List, MenuItem,
+  FormControl, FormControlLabel, Grid, IconButton, InputAdornment, InputLabel, List, MenuItem,
   Paper, Select, Tab, Table, TableBody, TableCell, TableContainer, TablePagination,
   TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
 } from '@mui/material'
@@ -72,7 +73,7 @@ import {
   uploadEmployeeDocumentFile, downloadEmployeeDocument,
   fetchEmployeeContracts, createEmployeeContract, updateEmployeeContract, deleteEmployeeContract,
   fetchAcknowledgments, createAcknowledgment,
-  fetchTimesheets, createTimesheet, updateTimesheet, deleteTimesheet, generateTimesheets,
+  fetchTimesheets, createTimesheet, updateTimesheet, deleteTimesheet, generateTimesheets, decideOvertime,
   downloadAttendanceSheet, downloadTimesheetSubmissions,
   fetchEmployeeSubmissions, reviewEmployeeSubmission,
   fetchEmployeePolicyAssignments, createEmployeePolicyAssignment, deleteEmployeePolicyAssignment,
@@ -1426,10 +1427,10 @@ function AttendancePoliciesTab() {
     name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC',
     late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15,
     work_hours_per_day: 8, break_minutes: 0,
-    overtime_rate_per_hour: '', consecutive_late_limit: 3,
+    overtime_rate_per_hour: '', overtime_currency: 'USD', off_day_overtime: false, consecutive_late_limit: 3,
     late_strike_action: 'full_day', is_active: true, description: '',
   })
-  const openAdd = () => { setForm({ name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC', late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15, work_hours_per_day: 8, break_minutes: 0, overtime_rate_per_hour: '', consecutive_late_limit: 3, late_strike_action: 'full_day', is_active: true, description: '' }); setDlg({ open: true }) }
+  const openAdd = () => { setForm({ name: '', shift_start_time: '', shift_end_time: '', timezone: 'UTC', late_arrival_grace_minutes: 15, early_departure_grace_minutes: 15, work_hours_per_day: 8, break_minutes: 0, overtime_rate_per_hour: '', overtime_currency: 'USD', off_day_overtime: false, consecutive_late_limit: 3, late_strike_action: 'full_day', is_active: true, description: '' }); setDlg({ open: true }) }
   const openEdit = (p: any) => { setForm({ ...p, overtime_rate_per_hour: p.overtime_rate_per_hour ?? '' }); setDlg({ open: true, item: p }) }
   const set = (k: string, v: any) => setForm((prev: any) => ({ ...prev, [k]: v }))
 
@@ -1448,9 +1449,8 @@ function AttendancePoliciesTab() {
   // KPI summary
   const globalPolicy = list.find(p => p.is_default)
   const avgGrace = list.length ? Math.round(list.reduce((s, p) => s + (p.late_arrival_grace_minutes ?? 0), 0) / list.length) : 0
-  const avgOT = list.filter(p => p.overtime_rate_per_hour).length
-    ? (list.filter(p => p.overtime_rate_per_hour).reduce((s, p) => s + Number(p.overtime_rate_per_hour), 0) / list.filter(p => p.overtime_rate_per_hour).length)
-    : 0
+  // Rates in USD and PKR cannot be averaged together: count the policies that pay overtime.
+  const withOT = list.filter(p => Number(p.overtime_rate_per_hour) > 0).length
 
   return (
     <Box>
@@ -1459,7 +1459,7 @@ function AttendancePoliciesTab() {
         { label: 'Total Policies', value: <AnimatedNumber value={list.length} />, color: '#98A2B3', icon: <PolicyOutlinedIcon /> },
         { label: 'Global Policy', value: globalPolicy?.name ?? 'Not set', color: '#98A2B3', icon: <PublicOutlinedIcon /> },
         { label: 'Avg Late Grace', value: `${avgGrace} min`, color: '#98A2B3', icon: <ScheduleOutlinedIcon /> },
-        { label: 'Avg Overtime Rate', value: avgOT > 0 ? `$${avgOT.toFixed(2)}/hr` : '—', color: '#98A2B3', icon: <PaymentsOutlinedIcon /> },
+        { label: 'Pay Overtime', value: `${withOT} of ${list.length}`, color: '#98A2B3', icon: <PaymentsOutlinedIcon /> },
       ]} />
 
       {/* Add button */}
@@ -1518,7 +1518,7 @@ function AttendancePoliciesTab() {
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <PaymentsOutlinedIcon sx={{ fontSize: 16, color: '#667085' }} />
                     <Typography variant="body2" fontWeight={700}>
-                      {p.overtime_rate_per_hour ? `$${Number(p.overtime_rate_per_hour).toFixed(2)}/hr` : '—'}
+                      {Number(p.overtime_rate_per_hour) > 0 ? `${moneyIn(p.overtime_rate_per_hour, p.overtime_currency)}/hr` : 'Not paid'}
                     </Typography>
                   </Box>
                   <Typography variant="caption" color="text.secondary">Overtime Rate</Typography>
@@ -1585,7 +1585,20 @@ function AttendancePoliciesTab() {
             <TextField label="Late Arrival Grace (min)" size="small" type="number" sx={{ flex: 1 }} value={form.late_arrival_grace_minutes} onChange={e => set('late_arrival_grace_minutes', Number(e.target.value))} />
             <TextField label="Early Departure Grace (min)" size="small" type="number" sx={{ flex: 1 }} value={form.early_departure_grace_minutes} onChange={e => set('early_departure_grace_minutes', Number(e.target.value))} />
           </Box>
-          <TextField label="Overtime Rate ($/hr)" size="small" type="number" value={form.overtime_rate_per_hour} onChange={e => set('overtime_rate_per_hour', e.target.value)} />
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <TextField label="Overtime Rate (per hour)" size="small" type="number" sx={{ flex: 1 }} value={form.overtime_rate_per_hour ?? ''}
+              onChange={e => set('overtime_rate_per_hour', e.target.value)} inputProps={{ min: 0, step: 0.01 }}
+              helperText={`Hours past ${Number(form.work_hours_per_day) || 8} a day, 15 minutes at least. Empty: recorded, not paid`} />
+            <FormControl size="small" sx={{ width: 120 }}>
+              <InputLabel id="overtime-currency-label">Currency</InputLabel>
+              <Select labelId="overtime-currency-label" label="Currency" value={form.overtime_currency ?? 'USD'} onChange={e => set('overtime_currency', e.target.value)}>
+                {OVERTIME_CURRENCIES.map(c => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+              </Select>
+            </FormControl>
+          </Box>
+          <FormControlLabel sx={{ mt: -1 }}
+            control={<Checkbox size="small" checked={Boolean(form.off_day_overtime)} onChange={e => set('off_day_overtime', e.target.checked)} />}
+            label="Every hour worked on a weekend or holiday is overtime" />
           <Box sx={{ display: 'flex', gap: 1 }}>
             <TextField label="Consecutive Late Days Limit" size="small" type="number" sx={{ flex: 1 }} value={form.consecutive_late_limit} onChange={e => set('consecutive_late_limit', Number(e.target.value))} />
             <FormControl size="small" sx={{ flex: 1 }}>
@@ -2308,12 +2321,15 @@ function AttendanceTimesheetsTab() {
   const [tsPage, setTsPage] = useState(0)
   // Just the weekend and holiday work still waiting for HR.
   const [onlyAwaiting, setOnlyAwaiting] = useState(false)
-  useEffect(() => { setTsPage(0) }, [filterYear, filterMonth, onlyAwaiting])
+  // Just the overtime still waiting for HR.
+  const [onlyOvertime, setOnlyOvertime] = useState(false)
+  useEffect(() => { setTsPage(0) }, [filterYear, filterMonth, onlyAwaiting, onlyOvertime])
   const { data: tsData, isLoading } = useQuery({
-    queryKey: ['hr-timesheets', filterYear, filterMonth, tsPage, onlyAwaiting],
+    queryKey: ['hr-timesheets', filterYear, filterMonth, tsPage, onlyAwaiting, onlyOvertime],
     queryFn: () => fetchTimesheets({
       date_from: dateFrom, date_to: dateTo, skip: tsPage * TS_PAGE_SIZE, limit: TS_PAGE_SIZE,
       ...(onlyAwaiting ? { awaiting_approval: true } : {}),
+      ...(onlyOvertime ? { overtime_pending: true } : {}),
     }),
   })
   const list: any[] = (tsData as any)?.items ?? (Array.isArray(tsData) ? tsData : [])
@@ -2352,6 +2368,10 @@ function AttendanceTimesheetsTab() {
 
   const approve = (id: number) => updateTimesheet(id, { status: 'approved' }).then(() => { qc.invalidateQueries({ queryKey: ['hr-timesheets'] }); toast.success('Approved') })
   const reject  = (id: number) => updateTimesheet(id, { status: 'rejected' }).then(() => { qc.invalidateQueries({ queryKey: ['hr-timesheets'] }); toast.success('Rejected') })
+  const overtimeMut = useMutation({ onError: showError,
+    mutationFn: ({ id, decision }: { id: number; decision: 'approved' | 'rejected' }) => decideOvertime(id, decision),
+    onSuccess: (_: any, v: { id: number; decision: 'approved' | 'rejected' }) => { qc.invalidateQueries({ queryKey: ['hr-timesheets'] }); toast.success(v.decision === 'approved' ? 'Overtime approved' : 'Overtime rejected') },
+  })
 
   const reviewColor = (s: string) => s === 'approved' ? 'success' : s === 'rejected' ? 'error' : s === 'submitted' ? 'warning' : 'default'
 
@@ -2360,6 +2380,7 @@ function AttendanceTimesheetsTab() {
   // rejected day, and weekend or holiday work only once HR approves it.
   const totalWage    = Number(tsSummary?.paid_wages ?? 0)
   const awaiting     = Number(tsSummary?.awaiting_approval ?? 0)
+  const overtimeWaiting = Number(tsSummary?.overtime_pending ?? 0)
   const totalHours   = Number(tsSummary?.hours ?? 0)
   const fullDays     = Number(tsSummary?.full_days ?? 0)
   const halfDays     = Number(tsSummary?.half_days ?? 0)
@@ -2414,6 +2435,16 @@ function AttendanceTimesheetsTab() {
                 aria-pressed={onlyAwaiting}
               />
             )}
+            {(overtimeWaiting > 0 || onlyOvertime) && (
+              <Chip
+                size="small"
+                color="warning"
+                variant={onlyOvertime ? 'filled' : 'outlined'}
+                label={onlyOvertime ? `Showing ${overtimeWaiting} overtime to approve · show all` : `${overtimeWaiting} overtime to approve`}
+                onClick={() => setOnlyOvertime(value => !value)}
+                aria-pressed={onlyOvertime}
+              />
+            )}
           </Box>
         )}
       </Box>
@@ -2423,11 +2454,11 @@ function AttendanceTimesheetsTab() {
         <TableContainer>
           <Table size="small">
             <TableHead><TableRow>
-              {['#','Employee','Date','Day Status','Hours','Daily Wage','Project','Review Status','Actions'].map(h => <Th key={h}>{h}</Th>)}
+              {['#','Employee','Date','Day Status','Hours','Daily Wage','Overtime','Project','Review Status','Actions'].map(h => <Th key={h}>{h}</Th>)}
             </TableRow></TableHead>
             <TableBody>
               {list.length === 0
-                ? <TableRow><TableCell colSpan={9} align="center" sx={{ py: 4 }}>No timesheet records for this month. Use "Generate from Attendance" to auto-populate.</TableCell></TableRow>
+                ? <TableRow><TableCell colSpan={10} align="center" sx={{ py: 4 }}>No timesheet records for this month. Use "Generate from Attendance" to auto-populate.</TableCell></TableRow>
                 : list.map((ts: any, i: number) => {
                   const rowNumber = tsPage * TS_PAGE_SIZE + i + 1
                   const ds = DAY_STATUS_META[ts.day_status] ?? { label: ts.day_status ?? '—', color: 'default' }
@@ -2455,6 +2486,24 @@ function AttendanceTimesheetsTab() {
                         {ts.daily_wage_earned != null
                           ? `$${Number(ts.daily_wage_earned).toFixed(2)}`
                           : '—'}
+                      </TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {Number(ts.overtime_hours) > 0 ? (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <Box>
+                              <Typography variant="body2" fontWeight={700}>{Number(ts.overtime_hours).toFixed(2)}h</Typography>
+                              {ts.overtime_pay != null && <Typography variant="caption" sx={{ display: 'block' }}>{moneyIn(ts.overtime_pay, ts.overtime_currency)}</Typography>}
+                              <Chip size="small" label={ts.overtime_pay != null ? OVERTIME_STATUS[ts.overtime_status]?.short ?? 'Overtime' : 'Not paid'}
+                                color={ts.overtime_pay != null ? OVERTIME_STATUS[ts.overtime_status]?.color ?? 'default' : 'default'} sx={{ mt: 0.25 }} />
+                            </Box>
+                            {ts.overtime_status === 'pending' && (
+                              <>
+                                <Tooltip title="Approve overtime"><IconButton size="small" color="success" aria-label="Approve overtime" disabled={overtimeMut.isPending} onClick={() => overtimeMut.mutate({ id: ts.id, decision: 'approved' })}><CheckIcon fontSize="small" /></IconButton></Tooltip>
+                                <Tooltip title="Reject overtime"><IconButton size="small" color="error" aria-label="Reject overtime" disabled={overtimeMut.isPending} onClick={() => overtimeMut.mutate({ id: ts.id, decision: 'rejected' })}><CloseIcon fontSize="small" /></IconButton></Tooltip>
+                              </>
+                            )}
+                          </Box>
+                        ) : <Typography variant="caption" color="text.disabled">—</Typography>}
                       </TableCell>
                       <TableCell>
                         {ts.project
@@ -2863,7 +2912,7 @@ function PayrollSection() {
           <TableContainer>
             <Table size="small">
               <TableHead><TableRow>
-                {['Employee', 'Hours', 'Gross Pay', 'Deductions', 'Tax', 'Net Pay', ''].map(h => <Th key={h}>{h}</Th>)}
+                {['Employee', 'Hours', 'Overtime', 'Gross Pay', 'Deductions', 'Tax', 'Net Pay', ''].map(h => <Th key={h}>{h}</Th>)}
               </TableRow></TableHead>
               <TableBody>
                 {(slipRun?.payslips ?? []).map((p: any) => (
@@ -2877,6 +2926,16 @@ function PayrollSection() {
                       </Box>
                     </TableCell>
                     <TableCell>{Number(p.work_hours ?? 0).toFixed(1)}h</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                      {Number(p.overtime_hours) > 0 ? (
+                        <Tooltip title={p.overtime_in_gross ? 'Included in gross pay' : Number(p.overtime_pay) > 0 ? 'Paid separately: not in gross pay, which is in another currency' : 'No overtime rate: not paid'}>
+                          <Box>
+                            <Typography variant="body2" fontWeight={600}>{Number(p.overtime_hours).toFixed(2)}h{Number(p.overtime_pay) > 0 ? ` · ${moneyIn(p.overtime_pay, p.overtime_currency)}` : ''}</Typography>
+                            {Number(p.overtime_pay) > 0 && !p.overtime_in_gross && <Typography variant="caption" color="warning.main">Not in gross pay</Typography>}
+                          </Box>
+                        </Tooltip>
+                      ) : <Typography variant="caption" color="text.disabled">—</Typography>}
+                    </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{Number(p.gross_pay ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
                     <TableCell sx={{ color: Number(p.deductions) > 0 ? 'error.main' : 'text.secondary' }}>
                       {Number(p.deductions ?? 0) > 0 ? `−${Number(p.deductions).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}
@@ -2903,6 +2962,7 @@ function PayrollSection() {
                     <TableRow sx={{ bgcolor: 'rgba(101,80,189,0.07)' }}>
                       <TableCell><Typography fontWeight={600}>Total</Typography></TableCell>
                       <TableCell><Typography fontWeight={700}>{totalHrs.toFixed(1)}h</Typography></TableCell>
+                      <TableCell />
                       <TableCell><Typography fontWeight={700}>{Number(slipRun.total_gross ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</Typography></TableCell>
                       <TableCell><Typography fontWeight={700} color="error.main">{totalDed > 0 ? `−${totalDed.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</Typography></TableCell>
                       <TableCell><Typography fontWeight={700} color="warning.main">{Number(slipRun.total_tax ?? 0) > 0 ? `−${Number(slipRun.total_tax).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</Typography></TableCell>

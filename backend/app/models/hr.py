@@ -194,6 +194,10 @@ class AttendancePolicy(Base):
     work_days_per_week            = Column(Integer, default=5, nullable=False)
     overtime_threshold            = Column(Float, default=8.0, nullable=False)
     overtime_rate_per_hour        = Column(Numeric(10, 2), nullable=True)
+    # The rate's currency: overtime is paid in it, and only when a rate is set.
+    overtime_currency             = Column(String(3), default="USD", server_default="USD", nullable=False)
+    # Every hour worked on a weekend or holiday is overtime, not only those past a full day.
+    off_day_overtime              = Column(Boolean, default=False, server_default=false(), nullable=False)
     # Strike rules
     consecutive_late_limit        = Column(Integer, default=3, nullable=False)
     # none / half_day / full_day
@@ -490,6 +494,10 @@ class Payslip(Base):
     net_pay         = Column(Numeric(12, 2), default=0, nullable=False)
     work_hours      = Column(Float, default=0, nullable=False)
     overtime_hours  = Column(Float, default=0, nullable=False)
+    # Approved overtime, in its policy's currency; in gross pay only when that is the pay currency.
+    overtime_pay      = Column(Numeric(12, 2), default=0, server_default="0", nullable=False)
+    overtime_currency = Column(String(3), nullable=True)
+    overtime_in_gross = Column(Boolean, default=False, server_default=false(), nullable=False)
     notes           = Column(Text, nullable=True)
     created_at      = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at      = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -685,6 +693,12 @@ class Timesheet(Base):
     review_notes            = Column(Text, nullable=True)
     # Work on a weekend or holiday: paid only once HR approves the row.
     needs_approval          = Column(Boolean, default=False, server_default=false(), nullable=False)
+    # Hours past the policy's full day (15 minutes at least), paid only once HR approves:
+    # overtime_status is pending, approved or rejected, and None when there is none.
+    overtime_hours          = Column(Float, default=0, server_default="0", nullable=False)
+    overtime_pay            = Column(Float, nullable=True)
+    overtime_currency       = Column(String(3), nullable=True)
+    overtime_status         = Column(String(10), nullable=True, index=True)
     created_at              = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at              = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 

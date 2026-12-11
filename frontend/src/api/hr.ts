@@ -78,6 +78,7 @@ export interface CompanyAttendancePolicy {
   timezone: string; late_arrival_grace_minutes: number; early_departure_grace_minutes: number
   work_hours_per_day: number; work_days_per_week: number; overtime_threshold: number; overtime_rate_per_hour: number | null
   break_minutes?: number
+  overtime_currency?: string; off_day_overtime?: boolean
   consecutive_late_limit: number; late_strike_action: 'none' | 'half_day' | 'full_day' | string; is_default: boolean; is_mine: boolean
 }
 export interface CompanyPolicies {
@@ -314,6 +315,9 @@ export const createTimesheet = (data: any) =>
   apiClient.post(`${BASE}/timesheets`, data).then(r => r.data)
 export const updateTimesheet = (id: number, data: any) =>
   apiClient.put(`${BASE}/timesheets/${id}`, data).then(r => r.data)
+/** HR approves or rejects a day's overtime; the day's own pay is untouched. */
+export const decideOvertime = (id: number, decision: 'approved' | 'rejected') =>
+  apiClient.post(`${BASE}/timesheets/${id}/overtime`, { decision }).then(r => r.data)
 export const deleteTimesheet = (id: number) =>
   apiClient.delete(`${BASE}/timesheets/${id}`)
 export const generateTimesheets = (data: { year: number; month: number; user_id?: number }) =>
