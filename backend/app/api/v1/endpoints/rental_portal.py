@@ -31,7 +31,7 @@ from app.utils.invoice_editing import editable_line_items, strip_invoice_edit_me
 from app.utils.invoice_ledger import add_invoice_transaction, record_payment_delta, refund_response
 from app.utils.rental_billing import (
     _initial_invoice_amounts, advance_billing_date, billing_period_date,
-    effective_period_count, projected_billing_schedule,
+    effective_period_count, is_open_ended, projected_billing_schedule,
     issued_invoice_amounts, apply_projected_discount_to_unpaid_invoice,
     reprice_unpaid_rental_invoice,
 )
@@ -231,6 +231,8 @@ def _agreement_view(rental: Rental) -> dict[str, Any]:
         "discount_continue": rental.discount_continue,
         "discount_requires_card": rental.discount_requires_card,
         "effective_periods": effective_period_count(rental),
+        # Billed a period at a time past its committed periods, until returned.
+        "open_ended": is_open_ended(rental),
         "security_deposit": rental.security_deposit,
         "status": rental.status.value if hasattr(rental.status, "value") else rental.status,
         "auto_charge": rental.auto_charge,

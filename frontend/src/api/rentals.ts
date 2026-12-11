@@ -680,6 +680,8 @@ export interface RentalPortal {
     discount_continue: boolean
     discount_requires_card: boolean
     effective_periods: number
+    /** Billed a period at a time past its committed periods, until everything is returned. */
+    open_ended?: boolean
     security_deposit: number
     status: RentalStatus
     auto_charge: boolean

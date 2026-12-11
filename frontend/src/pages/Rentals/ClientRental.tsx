@@ -322,6 +322,14 @@ const ClientRental = () => {
 
   const portal = portalQ.data
   const { agreement, acceptance, invoices, billing_schedule, next_payment, square, company_name, extension } = portal
+  // An open agreement runs on past its committed periods, one at a time, so a period
+  // beyond them is not "n of n": it is the next payment, or an extension already billed.
+  const committedPeriods = Math.max(1, Number(agreement.committed_periods || 1))
+  const periodLabel = (n: number) => {
+    if (!agreement.open_ended) return `${n} of ${agreement.effective_periods}`
+    if (n <= committedPeriods) return `${n} of ${committedPeriods}`
+    return next_payment?.period === n ? `${n} · Next payment` : `${n} · Extended`
+  }
   // The Other charges column shows only when an item has one with a value.
   const hasOtherCharges = agreement.items.some(item => otherChargesFrom(item.other_charges).some(charge => charge.amount > 0))
   const canTransact = portal.can_transact !== false
@@ -463,7 +471,7 @@ const ClientRental = () => {
               const style = customerDocumentStatusStyle(period.status)
               return (
                 <TableRow key={period.period} sx={{ bgcolor: next_payment?.period === period.period ? '#FAF9FF' : undefined }}>
-                  <TableCell sx={{ fontWeight: 600 }}>{period.period} of {agreement.effective_periods}</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>{periodLabel(period.period)}</TableCell>
                   <TableCell>{dateLabel(period.billing_date)} – {dateLabel(period.period_end)}</TableCell>
                   <TableCell align="right">
                     {money(period.rental_amount)}
