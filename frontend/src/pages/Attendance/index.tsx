@@ -70,6 +70,7 @@ import {
 } from '@/api/attendance'
 import { resolveUploadUrl } from '@/api/users'
 import { AttendancePhoto, AttendancePhotoButton, evidenceLinkSx } from './AttendancePhoto'
+import { useCameraFit } from '@/utils/cameraFit'
 // Loaded only when the Tracking tab opens, so the map library is not part of
 // the Attendance page for everyone else.
 const TrackingPanel = lazy(() => import('./TrackingPanel'))
@@ -225,6 +226,8 @@ const hasVideoFrame = (video: HTMLVideoElement | null) => (
 
 /** HR > Attendance: which of its tabs is open (0 Today, 1 Employees, 2 History, 3 Tracking). */
 const Attendance = ({ view }: { view: number }) => {
+  const fitAttendanceCamera = useCameraFit()
+  const fitEnrollCamera = useCameraFit()
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const currentUser = useAuthStore((s) => s.user)
@@ -940,7 +943,8 @@ const Attendance = ({ view }: { view: number }) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={attendanceCameraOpen} onClose={closeFaceAttendance} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden' } }}>
+      <Dialog open={attendanceCameraOpen} onClose={closeFaceAttendance} maxWidth="md" fullWidth
+        PaperProps={{ sx: { borderRadius: '22px', overflow: 'hidden', maxWidth: 'min(760px, calc(100vw - 24px))' } }}>
         <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
           Face Recognition Attendance
           <Typography sx={{ color: '#8B95A7', fontWeight: 700, fontSize: 13 }}>
@@ -949,13 +953,16 @@ const Attendance = ({ view }: { view: number }) => {
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
           <Box
+            ref={fitAttendanceCamera}
             sx={{
               position: 'relative',
-              borderRadius: '18px',
+              borderRadius: '12px',
               overflow: 'hidden',
               border: `2px solid ${recognitionColor}`,
               background: '#111827',
               aspectRatio: '4 / 3',
+              width: '100%',
+              mx: 'auto',
             }}
           >
             <video
@@ -1070,7 +1077,8 @@ const Attendance = ({ view }: { view: number }) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(activeEnrollProfile)} onClose={closeLiveEnroll} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
+      <Dialog open={Boolean(activeEnrollProfile)} onClose={closeLiveEnroll} maxWidth="sm" fullWidth
+        PaperProps={{ sx: { borderRadius: '22px', maxWidth: 'min(600px, calc(100vw - 24px))' } }}>
         <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Live Face Enrollment</DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
           <Box>
@@ -1080,13 +1088,16 @@ const Attendance = ({ view }: { view: number }) => {
             </Typography>
           </Box>
           <Box
+            ref={fitEnrollCamera}
             sx={{
               position: 'relative',
-              borderRadius: '18px',
+              borderRadius: '12px',
               overflow: 'hidden',
               border: '1px solid #E4E0F5',
               background: '#111827',
               aspectRatio: '4 / 3',
+              width: '100%',
+              mx: 'auto',
             }}
           >
             <video
@@ -1321,6 +1332,7 @@ const ReviewButtons = ({ event, onReview, large = false }: { event: AttendanceEv
     )}
   </Box>
 )
+
 
 const SOURCE_LABELS: Record<string, string> = { face: 'Face', manual: 'By hand', admin: 'By HR' }
 
