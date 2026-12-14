@@ -97,6 +97,9 @@ class AttendanceEvent(Base):
     # The address the location resolves to, filled in just after the mark is
     # saved (app.utils.geocode). Empty when there is no location or the lookup failed.
     location_place = Column(String(255), nullable=True)
+    # Why a self check-in has no location, as the browser reported it
+    # (LOCATION_PROBLEMS in the attendance endpoints). Empty when it has one.
+    location_problem = Column(String(20), nullable=True)
     employee_note = Column(Text, nullable=True)
     # Set when HR corrects the time: the time it was first recorded at.
     original_event_time = Column(DateTime, nullable=True)

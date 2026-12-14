@@ -1,4 +1,7 @@
-import { useEffect, useState, useMemo, useRef } from 'react'
+import { lazy, Suspense, useEffect, useState, useMemo, useRef } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useAuthStore } from '@/stores/authStore'
+import { canAccessModule } from '@/config/permissions'
 import { localIsoDate } from '@/utils/localDate'
 import { moneyIn, OVERTIME_CURRENCIES, OVERTIME_STATUS } from '@/utils/overtime'
 import { apiErrorMessage } from '@/utils/apiError'
@@ -1761,21 +1764,42 @@ function PolicyAssignmentsTab() {
   )
 }
 
+// The face station, today's marks, review and tracking (once their own page).
+const LiveAttendance = lazy(() => import('@/pages/Attendance'))
+
 function AttendanceSection() {
+  const user = useAuthStore((s) => s.user)
+  // Each tab needs the permission its server calls need: attendance for the
+  // marks, register and sheet; HR for the policies.
+  const marks = canAccessModule(user, 'attendance')
+  const hr = canAccessModule(user, 'hr')
+  // Tracking: the super admin and HR managers only, as before.
+  const tracking = marks && (user?.role === 'superadmin' || user?.role === 'hr_manager')
+  const tabs = [
+    { label: 'Today', live: 0, show: marks },
+    { label: 'Employees', live: 1, show: marks },
+    { label: 'History', live: 2, show: marks },
+    { label: 'Tracking', live: 3, show: tracking },
+    { label: 'Attendance Records', body: AttendanceRecordsTab, show: marks },
+    { label: 'Employee Sheet', body: EmployeeAttendanceSheetTab, show: marks },
+    { label: 'Policies', body: AttendancePoliciesTab, show: hr },
+    { label: 'Policy Assignments', body: PolicyAssignmentsTab, show: hr },
+  ].filter((t) => t.show)
   const [tab, setTab] = useState(0)
+  const current = tabs[Math.min(tab, tabs.length - 1)]
+  const Body = current?.body
   return (
     <Box>
       <Typography variant="h6" fontWeight={700} gutterBottom>Attendance</Typography>
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="Attendance Records" />
-        <Tab label="Employee Sheet" />
-        <Tab label="Policies" />
-        <Tab label="Policy Assignments" />
+      <Tabs value={Math.min(tab, tabs.length - 1)} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 2 }}>
+        {tabs.map((t) => <Tab key={t.label} label={t.label} />)}
       </Tabs>
-      {tab === 0 && <AttendanceRecordsTab />}
-      {tab === 1 && <EmployeeAttendanceSheetTab />}
-      {tab === 2 && <AttendancePoliciesTab />}
-      {tab === 3 && <PolicyAssignmentsTab />}
+      {current?.live !== undefined && (
+        <Suspense fallback={<CircularProgress size={24} />}>
+          <LiveAttendance view={current.live} />
+        </Suspense>
+      )}
+      {Body && <Body />}
     </Box>
   )
 }
@@ -3499,7 +3523,14 @@ const SECTIONS: Record<string, React.FC> = {
 }
 
 export default function HR() {
-  const [active, setActive] = useState('dashboard')
+  const navigate = useNavigate()
+  const { '*': rest = '' } = useParams()
+  const user = useAuthStore((s) => s.user)
+  // Attendance lives here: someone with attendance but not HR sees only that.
+  const nav = canAccessModule(user, 'hr') ? NAV : NAV.filter((n) => n.key === 'attendance')
+  const requested = rest.split('/')[0]
+  const active = nav.some((n) => n.key === requested) ? requested : nav[0].key
+  const setActive = (key: string) => navigate(`/hr/${key}`)
   const Active = SECTIONS[active]
   return (
     <Box sx={{ display: 'flex', height: '100%', minHeight: 0 }}>
@@ -3508,7 +3539,7 @@ export default function HR() {
           <Typography variant="subtitle1" fontWeight={700} color="primary">HR Module</Typography>
         </Box>
         <Box sx={{ flex: 1, overflow: 'auto', py: 1 }}>
-          {NAV.map(n => (
+          {nav.map(n => (
             <Box key={n.key} onClick={() => setActive(n.key)} sx={{
               display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1, mx: 0.5, mb: 0.25,
               borderRadius: 1, cursor: 'pointer', transition: 'all .15s',

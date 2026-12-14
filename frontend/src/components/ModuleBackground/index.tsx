@@ -133,14 +133,6 @@ const MOTIFS: Record<string, ReactNode> = {
       <rect x="78" y="64" width="16" height="12" rx="3" {...stroke} />
     </>
   ),
-  attendance: (
-    <>
-      <path d="M40 40a24 24 0 0 1 40 8" {...stroke} />
-      <path d="M46 46a17 17 0 0 1 28 14" {...stroke} />
-      <path d="M52 54a10 10 0 0 1 15 12" {...stroke} />
-      <path d="M40 40c-6 14-4 30 2 44M60 62v26M74 66c2 12 0 20-4 30" {...stroke} />
-    </>
-  ),
   'my-timesheets': (
     <>
       <circle cx="60" cy="64" r="34" {...stroke} />
@@ -207,7 +199,6 @@ const MODULE_TABLE: Array<{ prefix: string; theme: ModuleTheme }> = [
   { prefix: '/my-leave', theme: { key: 'my-leave', accent: '#F59E0B', soft: '#0EA5E9' } },
   { prefix: '/reports', theme: { key: 'reports', accent: '#8B5CF6', soft: '#EC4899' } },
   { prefix: '/billing', theme: { key: 'billing', accent: '#EC4899', soft: '#7C3AED' } },
-  { prefix: '/attendance', theme: { key: 'attendance', accent: '#06B6D4', soft: '#7161D8' } },
   { prefix: '/chat', theme: { key: 'chat', accent: '#7C3AED', soft: '#0EA5E9' } },
   { prefix: '/calendar', theme: { key: 'calendar', accent: '#3B82F6', soft: '#7C3AED' } },
   { prefix: '/profile', theme: { key: 'profile', accent: '#6757D8', soft: '#F0528A' } },

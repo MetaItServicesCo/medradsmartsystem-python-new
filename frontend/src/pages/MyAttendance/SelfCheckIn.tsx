@@ -23,6 +23,7 @@ import {
   fetchMyAttendanceStatus, markMyAttendance, type AttendanceEventType, type MyAttendanceMark,
 } from '@/api/attendance'
 import { asUtc } from '@/utils/attendanceTime'
+import type { LocationProblem } from '@/utils/markLocation'
 import { cardSx, enterSx } from '@/components/ui'
 
 const ACTION_LABELS: Record<AttendanceEventType, string> = {
@@ -56,7 +57,7 @@ const cameraProblem = (error: unknown) => {
   return 'The camera could not be started.'
 }
 
-type LocationResult = { location: Location | null; blocked: boolean }
+type LocationResult = { location: Location | null; problem: LocationProblem | null }
 
 const readPosition = (enableHighAccuracy: boolean) => new Promise<LocationResult>((resolve) => {
   navigator.geolocation.getCurrentPosition(
@@ -66,9 +67,12 @@ const readPosition = (enableHighAccuracy: boolean) => new Promise<LocationResult
         longitude: position.coords.longitude,
         location_accuracy_m: position.coords.accuracy,
       },
-      blocked: false,
+      problem: null,
     }),
-    error => resolve({ location: null, blocked: error.code === error.PERMISSION_DENIED }),
+    error => resolve({
+      location: null,
+      problem: error.code === error.PERMISSION_DENIED ? 'blocked' : error.code === error.TIMEOUT ? 'timeout' : 'unavailable',
+    }),
     { enableHighAccuracy, timeout: 10_000, maximumAge: 60_000 },
   )
 })
@@ -76,9 +80,11 @@ const readPosition = (enableHighAccuracy: boolean) => new Promise<LocationResult
 // The best position first; a laptop with no GPS can time out on that and still
 // have a usable network position, so ask once more before giving up.
 const currentLocation = async (): Promise<LocationResult> => {
-  if (!navigator.geolocation) return { location: null, blocked: false }
+  // Browsers give a position only to https pages; elsewhere they answer "denied".
+  if (!window.isSecureContext) return { location: null, problem: 'insecure' }
+  if (!navigator.geolocation) return { location: null, problem: 'unsupported' }
   const precise = await readPosition(true)
-  if (precise.location || precise.blocked) return precise
+  if (precise.location || precise.problem === 'blocked') return precise
   return readPosition(false)
 }
 
@@ -98,7 +104,7 @@ const SelfCheckIn = () => {
   const [breakText, setBreakText] = useState('')
   // undefined while it is being read, so nothing is marked before it is known.
   const [location, setLocation] = useState<Location | null | undefined>(undefined)
-  const [locationBlocked, setLocationBlocked] = useState(false)
+  const [locationProblem, setLocationProblem] = useState<LocationProblem | null>(null)
   const locationRequest = useRef(0)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -135,11 +141,11 @@ const SelfCheckIn = () => {
   const readLocation = () => {
     const request = ++locationRequest.current
     setLocation(undefined)
-    setLocationBlocked(false)
+    setLocationProblem(null)
     void currentLocation().then((result) => {
       if (request !== locationRequest.current) return
       setLocation(result.location)
-      setLocationBlocked(result.blocked)
+      setLocationProblem(result.problem)
     })
   }
 
@@ -187,7 +193,7 @@ const SelfCheckIn = () => {
     },
   })
 
-  const locationFields = () => (location ? { ...location } : {})
+  const locationFields = () => (location ? { ...location } : { location_problem: locationProblem ?? undefined })
 
   // Checking out with no break recorded: how long was it? Undefined when not asked.
   const breakFields = (): { break_minutes?: number } | null => {
@@ -362,9 +368,11 @@ const SelfCheckIn = () => {
               sx={{ mt: 1.5 }}
               action={<Button color="inherit" size="small" onClick={readLocation} sx={{ textTransform: 'none', fontWeight: 600 }}>Try again</Button>}
             >
-              {locationBlocked
+              {locationProblem === 'insecure'
+                ? 'This page is not open over a secure (https) address, so the browser will not share your location.'
+                : locationProblem === 'blocked'
                 ? 'Location is blocked. Allow it for this site in your browser, and on an iPhone also in Settings > Privacy & Security > Location Services > Safari Websites.'
-                : 'Your location could not be found. Check that location is switched on for this device.'}
+                : 'Your location could not be found. Check that location is switched on for this device (on Windows: Settings > Privacy & security > Location).'}
               {' '}HR will see this mark has no location.
             </Alert>
           ) : (

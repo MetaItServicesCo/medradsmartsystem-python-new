@@ -51,6 +51,8 @@ export interface AttendanceEvent {
   location_accuracy_m?: number | null
   /** The address the location resolves to; filled in a moment after the mark. */
   location_place?: string | null
+  /** Why a self check-in has no location (see utils/markLocation). */
+  location_problem?: string | null
   employee_note?: string | null
   /** Set when HR corrected the time: when it was first recorded. */
   original_event_time?: string | null
@@ -327,6 +329,8 @@ export interface MyAttendanceMark {
   latitude?: number
   longitude?: number
   location_accuracy_m?: number
+  /** Sent instead of a position: why the browser gave none. */
+  location_problem?: string
   /** On a check-out: the break taken, when none was recorded. 0 = no break. */
   break_minutes?: number
 }
@@ -354,6 +358,8 @@ export const markMyAttendance = async (mark: MyAttendanceMark): Promise<MyAttend
     form.append('latitude', String(mark.latitude))
     form.append('longitude', String(mark.longitude))
     if (mark.location_accuracy_m !== undefined) form.append('location_accuracy_m', String(mark.location_accuracy_m))
+  } else if (mark.location_problem) {
+    form.append('location_problem', mark.location_problem)
   }
   try {
     form.append('device_timezone', Intl.DateTimeFormat().resolvedOptions().timeZone)

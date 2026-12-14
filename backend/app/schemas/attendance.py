@@ -94,6 +94,7 @@ class AttendanceEventResponse(BaseModel):
     longitude: Optional[float] = None
     location_accuracy_m: Optional[float] = None
     location_place: Optional[str] = None
+    location_problem: Optional[str] = None
     employee_note: Optional[str] = None
     original_event_time: Optional[datetime] = None
     reviewed_at: Optional[datetime] = None

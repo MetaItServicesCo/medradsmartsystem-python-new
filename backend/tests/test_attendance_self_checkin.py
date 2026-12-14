@@ -426,6 +426,27 @@ clear("tech")
 ok("  a break out of range is refused", check("tech", "check_out", photo=b"face:tech", break_minutes="900").status_code == 422)
 ok("  and nothing is recorded", events_of("tech") == [])
 
+# ── Why a mark has no location ───────────────────────────────────────────────
+section("Why a mark has no location")
+clear("tech")
+check("tech", "check_in", photo=b"face:tech", location_problem="blocked")
+ok("a mark with no location keeps why: blocked", events_of("tech")[-1].location_problem == "blocked")
+ok("  and still counts", events_of("tech")[-1].verification_status.value == "verified")
+clear("tech")
+check("tech", "check_in", photo=b"face:tech", location_problem="<script>")
+ok("  an unknown reason is stored as unknown", events_of("tech")[-1].location_problem == "unknown")
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+ok("  no reason sent is unknown too", events_of("tech")[-1].location_problem == "unknown")
+clear("tech")
+check("tech", "check_in", photo=b"face:tech", latitude=33.7, longitude=73.1, location_problem="blocked")
+ok("  a mark with a location has no problem", events_of("tech")[-1].location_problem is None)
+clear("tech")
+check("tech", "check_in", photo=b"face:tech", location_problem="insecure")
+r = as_user("hr").get("/api/v1/attendance/events")
+items = r.json().get("items", []) if r.status_code == 200 else []
+ok("  HR's list shows the reason", any(e.get("location_problem") == "insecure" for e in items), r.text[:160])
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed")

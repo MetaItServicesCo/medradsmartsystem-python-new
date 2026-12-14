@@ -24,7 +24,6 @@ const Users = lazyWithReload(() => import('./pages/Users'))
 const Chat = lazyWithReload(() => import('./pages/Chat'))
 const Calendar = lazyWithReload(() => import('./pages/Calendar'))
 const Profile = lazyWithReload(() => import('./pages/Profile'))
-const Attendance = lazyWithReload(() => import('./pages/Attendance'))
 const Billing = lazyWithReload(() => import('./pages/Sales/Billing'))
 const MyTimesheets = lazyWithReload(() => import('./pages/MyTimesheets'))
 const MyAttendance = lazyWithReload(() => import('./pages/MyAttendance'))
@@ -80,7 +79,7 @@ const modulePath: Record<Module, string> = {
   'test-equipment': '/test-equipment',
   leads: '/leads',
   reports: '/reports',
-  attendance: '/attendance',
+  attendance: '/hr/attendance',
   billing: '/billing',
   hr: '/hr',
   'my-attendance': '/my-attendance',
@@ -96,10 +95,10 @@ const fallbackPathFor = (user: ReturnType<typeof useAuthStore.getState>['user'],
   return nextModule ? modulePath[nextModule] : '/profile'
 }
 
-const ProtectedPage = ({ module, children }: { module: Module; children: JSX.Element }) => {
+const ProtectedPage = ({ module, orModule, children }: { module: Module; orModule?: Module; children: JSX.Element }) => {
   const user = useAuthStore((state) => state.user)
   const location = useLocation()
-  if (!canAccessModule(user, module)) {
+  if (!canAccessModule(user, module) && !(orModule && canAccessModule(user, orModule))) {
     // A module locked for this person, opened on purpose (from the menu or its
     // address), says it is locked. The automatic landing after sign-in on a
     // locked Dashboard goes to their first open module instead, as before.
@@ -167,9 +166,9 @@ function App() {
           <Route path="inventory/*" element={<ProtectedPage module="inventory"><Inventory /></ProtectedPage>} />
           <Route path="test-equipment/*" element={<ProtectedPage module="test-equipment"><TestEquipment /></ProtectedPage>} />
           <Route path="leads" element={<ProtectedPage module="leads"><Leads /></ProtectedPage>} />
-          <Route path="hr/*" element={<ProtectedPage module="hr"><HR /></ProtectedPage>} />
+          {/* Attendance is a section of HR: either permission opens it. */}
+          <Route path="hr/*" element={<ProtectedPage module="hr" orModule="attendance"><HR /></ProtectedPage>} />
           <Route path="reports/*" element={<ProtectedPage module="reports"><Reports /></ProtectedPage>} />
-          <Route path="attendance/*" element={<ProtectedPage module="attendance"><Attendance /></ProtectedPage>} />
           <Route path="my-attendance" element={<ProtectedPage module="my-attendance"><MyAttendance /></ProtectedPage>} />
           <Route path="policies" element={<ProtectedPage module="company-policies"><CompanyNotices /></ProtectedPage>} />
           <Route path="my-timesheets" element={<ProtectedPage module="my-timesheets"><MyTimesheets /></ProtectedPage>} />

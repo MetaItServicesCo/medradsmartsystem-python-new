@@ -76,7 +76,6 @@ const allMenuItems: SidebarItem[] = [
   { text: 'Billing', description: 'Invoices, payments, and ledgers', icon: <PaymentIcon />, path: '/billing', module: 'billing', group: 'Commerce' },
   { text: 'Users', description: 'Users, roles, and permissions', icon: <PeopleIcon />, path: '/users', module: 'users', group: 'People' },
   { text: 'HR', description: 'Human resources management', icon: <GroupsIcon />, path: '/hr', module: 'hr', group: 'People' },
-  { text: 'Attendance', description: 'Attendance and working hours', icon: <AccessTimeIcon />, path: '/attendance', module: 'attendance', group: 'People' },
   { text: 'My Attendance', description: 'Your own check-ins and hours', icon: <AccessTimeIcon />, path: '/my-attendance', module: 'my-attendance', group: 'People' },
   { text: 'Policies & Notices', description: 'Published by HR', icon: <CampaignIcon />, path: '/policies', module: 'company-policies', group: 'People' },
   { text: 'My Timesheets', description: 'Personal time records', icon: <TimerIcon />, path: '/my-timesheets', module: 'my-timesheets', group: 'People' },
@@ -97,8 +96,11 @@ const Sidebar = () => {
   const visibleModules = getVisibleModules(user)
   const lockedModules = getLockedModules(user)
   // The modules this person may use, and those locked for them, shown with a lock.
+  // Attendance is inside HR: with attendance but not HR, HR opens on Attendance.
+  const attendanceOnly = visibleModules.includes('attendance') && !visibleModules.includes('hr')
   const menuItems = useMemo(
     () => allMenuItems
+      .map((item) => (item.module === 'hr' && attendanceOnly ? { ...item, path: '/hr/attendance', module: 'attendance' as Module } : item))
       .filter((item) => visibleModules.includes(item.module) || lockedModules.includes(item.module))
       .map((item) => (lockedModules.includes(item.module) && !visibleModules.includes(item.module) ? { ...item, locked: true } : item)),
     [visibleModules.join(','), lockedModules.join(',')],

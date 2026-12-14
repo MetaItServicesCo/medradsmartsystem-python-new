@@ -203,7 +203,7 @@ def search_attendance(
         "device": row.device_label,
         "location": row.location_place,
         "remark": row.remark,
-        "route": _deep_link("/attendance"),
+        "route": _deep_link("/hr/attendance"),
     } for row in rows]
 
     if subject is not None:

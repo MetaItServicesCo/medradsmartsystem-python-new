@@ -127,6 +127,7 @@ def _event_payload(event: AttendanceEvent) -> dict[str, Any]:
         "longitude": event.longitude,
         "location_accuracy_m": event.location_accuracy_m,
         "location_place": event.location_place,
+        "location_problem": event.location_problem,
         "employee_note": event.employee_note,
         "original_event_time": event.original_event_time,
         "reviewed_at": event.reviewed_at,
@@ -1272,6 +1273,10 @@ def _store_event_photo(content: bytes) -> str:
     return f"/uploads/attendance_faces/{stored_name}"
 
 
+# Why the browser gave no location; anything else is stored as "unknown".
+LOCATION_PROBLEMS = {"insecure", "blocked", "unavailable", "timeout", "unsupported"}
+
+
 def _checked_location(latitude: Optional[float], longitude: Optional[float], accuracy: Optional[float]):
     if latitude is None or longitude is None:
         return None, None, None
@@ -1324,6 +1329,7 @@ def mark_my_attendance(
     latitude: Optional[float] = Form(None),
     longitude: Optional[float] = Form(None),
     location_accuracy_m: Optional[float] = Form(None),
+    location_problem: Optional[str] = Form(None),
     device_timezone: Optional[str] = Form(None),
     device_label: Optional[str] = Form(None),
     break_minutes: Optional[int] = Form(None),
@@ -1341,6 +1347,10 @@ def mark_my_attendance(
     _require_staff_member(current_user)
     event_enum = _enum_value(AttendanceEventType, event_type, "event_type")
     latitude, longitude, location_accuracy_m = _checked_location(latitude, longitude, location_accuracy_m)
+    if latitude is not None:
+        location_problem = None
+    else:
+        location_problem = location_problem if location_problem in LOCATION_PROBLEMS else "unknown"
     note = (note or "").strip()[:1000] or None
     if event_enum != AttendanceEventType.CHECK_OUT:
         break_minutes = None
@@ -1446,6 +1456,7 @@ def mark_my_attendance(
         latitude=latitude,
         longitude=longitude,
         location_accuracy_m=location_accuracy_m,
+        location_problem=location_problem,
         break_minutes=break_minutes,
         created_by_id=current_user.id,
     )

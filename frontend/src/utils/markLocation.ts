@@ -23,6 +23,21 @@ export const accuracyLabel = (accuracy?: number | null) => {
   return isRoughLocation(accuracy) ? `Approximate, within about ${distance(accuracy)}` : `Precise, within ${distance(accuracy)}`
 }
 
+/** Why the browser gave no location; the server stores anything else as 'unknown'. */
+export type LocationProblem = 'insecure' | 'blocked' | 'unavailable' | 'timeout' | 'unsupported'
+
+const PROBLEM_LABELS: Record<string, string> = {
+  insecure: 'site not opened over https',
+  blocked: 'blocked in the browser',
+  unavailable: 'device location off or not found',
+  timeout: 'location timed out',
+  unsupported: 'browser has no location',
+}
+
+/** What HR reads for a mark with no location. Older marks did not record why. */
+export const noLocationLabel = (problem?: string | null) =>
+  problem && PROBLEM_LABELS[problem] ? `No location: ${PROBLEM_LABELS[problem]}` : 'No location recorded'
+
 /** What the mark was made on, from the label the page recorded with it. */
 export const markDevice = (deviceLabel?: string | null) => {
   if (!deviceLabel) return null

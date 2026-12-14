@@ -19,14 +19,12 @@ import {
   ListItemIcon,
   Menu,
   MenuItem,
-  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Tabs,
   TextField,
   Typography,
   useMediaQuery,
@@ -35,7 +33,6 @@ import BadgeIcon from '@mui/icons-material/Badge'
 import CameraAltIcon from '@mui/icons-material/CameraAlt'
 import CoffeeIcon from '@mui/icons-material/Coffee'
 import DoneAllIcon from '@mui/icons-material/DoneAll'
-import FingerprintIcon from '@mui/icons-material/Fingerprint'
 import LoginIcon from '@mui/icons-material/Login'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ModelTrainingIcon from '@mui/icons-material/ModelTraining'
@@ -47,7 +44,7 @@ import { toast } from 'react-toastify'
 import { useSearchParams } from 'react-router-dom'
 import ContextTableRow from '@/components/ContextTableRow'
 import {
-  COMPACT_LIST_QUERY, EmptyState, PageHeader, RecordCard, RecordCardList, StatSummary, StatusChip,
+  COMPACT_LIST_QUERY, EmptyState, RecordCard, RecordCardList, StatSummary, StatusChip,
   cardSx, enterSx, hideBelow, listHeadCellSx, listTableSx, primaryActionSx, rowIconButtonSx,
 } from '@/components/ui'
 
@@ -73,7 +70,7 @@ import { AttendancePhoto, AttendancePhotoButton } from './AttendancePhoto'
 // the Attendance page for everyone else.
 const TrackingPanel = lazy(() => import('./TrackingPanel'))
 import { asUtc, DEFAULT_EVENT_TIMEZONE, eventClock12, localInputValue, zoneShortName } from '@/utils/attendanceTime'
-import { accuracyLabel, isRoughLocation, markDevice } from '@/utils/markLocation'
+import { accuracyLabel, isRoughLocation, markDevice, noLocationLabel } from '@/utils/markLocation'
 import { useAuthStore } from '@/stores/authStore'
 
 const EVENT_LABELS: Record<string, string> = {
@@ -222,14 +219,15 @@ const hasVideoFrame = (video: HTMLVideoElement | null) => (
   Boolean(video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0 && video.videoHeight > 0)
 )
 
-const Attendance = () => {
+/** HR > Attendance: which of its tabs is open (0 Today, 1 Employees, 2 History, 3 Tracking). */
+const Attendance = ({ view }: { view: number }) => {
   const queryClient = useQueryClient()
   const [searchParams] = useSearchParams()
   const currentUser = useAuthStore((s) => s.user)
   // Who is tracked is the super admin's decision alone; HR reviews what came in.
   const isSuperAdmin = currentUser?.role === 'superadmin'
   const canReviewTracking = isSuperAdmin || currentUser?.role === 'hr_manager'
-  const [tab, setTab] = useState(0)
+  const tab = view
   const [search, setSearch] = useState(searchParams.get('search') || '')
   const [selectedDate, setSelectedDate] = useState(todayIso())
   const [eventDialog, setEventDialog] = useState<AttendanceProfile | null>(null)
@@ -649,24 +647,21 @@ const Attendance = () => {
   }
 
   return (
-    <Box sx={{ p: { xs: 0, sm: 2, md: 4 }, minHeight: '100%', background: '#F8FAFF' }}>
-      <PageHeader
-        title="Attendance"
-        subtitle="Face enrolment, shifts, breaks and HR review"
-        icon={<FingerprintIcon />}
-        actions={(
-          <TextField
-            type="date"
-            size="small"
-            label="Day"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            InputLabelProps={{ shrink: true }}
-            sx={{ width: { xs: '100%', sm: 180 }, '& .MuiOutlinedInput-root': { borderRadius: '12px', background: '#fff' } }}
-          />
-        )}
-      />
+    <Box>
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+        <TextField
+          type="date"
+          size="small"
+          label="Day"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          InputLabelProps={{ shrink: true }}
+          sx={{ width: { xs: '100%', sm: 180 }, '& .MuiOutlinedInput-root': { borderRadius: '12px', background: '#fff' } }}
+        />
+      </Box>
 
+      {/* Inside HR, beside its menu: five tiles fit in a row only on wide screens. */}
+      <Box sx={{ '& > ul': { gridTemplateColumns: { lg: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(5, minmax(0, 1fr))' } } }}>
       <StatSummary
         ariaLabel="Attendance on this day"
         tiles={[
@@ -677,6 +672,7 @@ const Attendance = () => {
           { label: 'Needs review', value: <AnimatedNumber value={stats?.needs_review ?? 0} />, color: '#DC2626', icon: <WarningAmberIcon /> },
         ]}
       />
+      </Box>
 
       <Card component="section" aria-label="Quick Attendance" sx={{ ...cardSx, p: { xs: 1.5, md: 2 }, mb: 2, ...enterSx }}>
         <Box sx={{ display: 'flex', alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between', gap: 1.5, flexDirection: { xs: 'column', lg: 'row' } }}>
@@ -694,14 +690,6 @@ const Attendance = () => {
       </Card>
 
       <Card component="section" aria-label="Attendance records" sx={{ ...cardSx, overflow: 'hidden', minWidth: 0, ...enterSx }}>
-        <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
-          sx={{ px: { xs: 0.5, md: 2 }, borderBottom: '1px solid #EAECF0', '& .MuiTab-root': { textTransform: 'none', minHeight: 48 } }}>
-          <Tab label="Today" />
-          <Tab label="Employees" />
-          <Tab label="History" />
-          {canReviewTracking && <Tab label="Tracking" />}
-        </Tabs>
-
         {tab === 0 && (
           <Box>
             <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15, px: { xs: 1.5, md: 2 }, py: 1.5, display: 'flex', alignItems: 'baseline' }}>
@@ -1262,8 +1250,8 @@ const EventEvidence = ({ event }: { event: AttendanceEvent }) => (
       </Typography>
     )}
     {event.latitude == null && event.source !== 'admin' && (
-      <Typography sx={{ fontSize: 11.5, color: '#94A3B8' }}>
-        No location recorded{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
+      <Typography sx={{ fontSize: 11.5, color: '#94A3B8', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+        {noLocationLabel(event.location_problem)}{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
       </Typography>
     )}
     {!event.image_url && event.latitude == null && typeof event.confidence !== 'number' && event.source === 'admin' && '-'}
