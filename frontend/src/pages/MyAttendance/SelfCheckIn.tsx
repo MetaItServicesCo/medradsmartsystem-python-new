@@ -300,7 +300,8 @@ const SelfCheckIn = () => {
         </Typography>
       )}
 
-      <Dialog open={Boolean(action)} onClose={close} fullScreen={fullScreen} maxWidth="xs" fullWidth>
+      <Dialog open={Boolean(action)} onClose={close} fullScreen={fullScreen} maxWidth="xs" fullWidth
+        PaperProps={{ sx: { maxWidth: fullScreen ? undefined : 560 } }}>
         <DialogTitle sx={{ fontWeight: 600 }}>{action ? ACTION_LABELS[action] : ''}</DialogTitle>
         <DialogContent>
           {askBreak && (
@@ -327,7 +328,9 @@ const SelfCheckIn = () => {
             </Box>
           )}
           {(phase === 'camera' || phase === 'checking') && (
-            <Box sx={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', bgcolor: '#0F172A', aspectRatio: '4 / 3' }}>
+            // The whole camera frame stays on screen: never wider than the height left for it allows.
+            <Box sx={{ position: 'relative', borderRadius: '10px', overflow: 'hidden', bgcolor: '#0F172A', aspectRatio: '4 / 3',
+              border: '1px solid #EAECF0', mx: 'auto', maxWidth: 'calc((100dvh - 260px) * 4 / 3)' }}>
               <Box component="video" ref={attachVideo} autoPlay playsInline muted
                 sx={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
               {phase === 'checking' && (
@@ -342,7 +345,7 @@ const SelfCheckIn = () => {
           )}
           {(phase === 'failed' || phase === 'manual') && photoUrl && (
             <Box component="img" src={photoUrl} alt="Photo taken"
-              sx={{ width: '100%', borderRadius: '12px', transform: 'scaleX(-1)', mb: 1.5 }} />
+              sx={{ display: 'block', width: '100%', maxWidth: 'calc((100dvh - 320px) * 4 / 3)', mx: 'auto', borderRadius: '10px', border: '1px solid #EAECF0', transform: 'scaleX(-1)', mb: 1.5 }} />
           )}
           {problem && (
             <Alert severity={phase === 'manual' ? 'info' : 'warning'} sx={{ mt: 1.5 }}>{problem}</Alert>

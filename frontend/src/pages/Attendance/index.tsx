@@ -39,6 +39,7 @@ import ModelTrainingIcon from '@mui/icons-material/ModelTraining'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import { hasPermission } from '@/config/permissions'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import VideocamIcon from '@mui/icons-material/Videocam'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
@@ -68,7 +69,7 @@ import {
   type AttendanceProfile,
 } from '@/api/attendance'
 import { resolveUploadUrl } from '@/api/users'
-import { AttendancePhoto, AttendancePhotoButton } from './AttendancePhoto'
+import { AttendancePhoto, AttendancePhotoButton, evidenceLinkSx } from './AttendancePhoto'
 // Loaded only when the Tracking tab opens, so the map library is not part of
 // the Attendance page for everyone else.
 const TrackingPanel = lazy(() => import('./TrackingPanel'))
@@ -1249,12 +1250,12 @@ const EventNotes = ({ event }: { event: AttendanceEvent }) => (
   <Box sx={{ minWidth: 0 }}>
     {event.employee_note && (
       <Typography sx={{ fontSize: 13, color: '#1E1B4B', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-        <b>Employee:</b> {event.employee_note}
+        <Box component="span" sx={{ color: '#667085', fontWeight: 600 }}>Employee:</Box> {event.employee_note}
       </Typography>
     )}
     {event.remark && (
       <Typography sx={{ fontSize: 13, color: '#475569', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', mt: event.employee_note ? 0.5 : 0 }}>
-        <b>{event.employee_note ? 'HR / system:' : 'Note:'}</b> {event.remark}
+        <Box component="span" sx={{ color: '#667085', fontWeight: 600 }}>{event.employee_note ? 'HR / system:' : 'Note:'}</Box> {event.remark}
       </Typography>
     )}
     {!event.employee_note && !event.remark && <Typography sx={{ fontSize: 13, color: '#94A3B8' }}>-</Typography>}
@@ -1263,32 +1264,28 @@ const EventNotes = ({ event }: { event: AttendanceEvent }) => (
 
 const EventEvidence = ({ event }: { event: AttendanceEvent }) => (
   <Box sx={{ minWidth: 0 }}>
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
       {event.image_url && (
         <AttendancePhotoButton eventId={event.id}
           label={`${event.user.full_name} · ${eventLabel(event)} · ${formatDateTime(event.event_time)}`} />
       )}
       {event.latitude != null && event.longitude != null && (
         <Button size="small" href={`https://www.google.com/maps?q=${event.latitude},${event.longitude}`}
-          target="_blank" rel="noreferrer" sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0 }}
+          target="_blank" rel="noreferrer" startIcon={<PlaceOutlinedIcon />} sx={evidenceLinkSx}
           title={event.location_accuracy_m != null ? `Accurate to about ${Math.round(event.location_accuracy_m)} m` : undefined}>
           Location
         </Button>
       )}
-      {typeof event.confidence === 'number' && (
-        <Typography component="span" sx={{ fontSize: 12, color: '#64748B' }} title="How closely the photo matched the enrolled face">
-          match {Math.round(event.confidence * 100)}%
-        </Typography>
-      )}
     </Box>
     {event.location_place && (
       <Typography title={event.location_place}
-        sx={{ fontSize: 12, color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        sx={{ fontSize: 12.5, color: '#475569', mt: 0.75, lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
         {event.location_place}
       </Typography>
     )}
     {event.latitude != null && event.longitude != null && (
       <Typography sx={{
+        mt: event.location_place ? 0.25 : 0.75,
         fontSize: 11.5, fontWeight: isRoughLocation(event.location_accuracy_m) ? 800 : 500,
         color: isRoughLocation(event.location_accuracy_m) ? '#B45309' : '#64748B',
       }}>
@@ -1296,11 +1293,11 @@ const EventEvidence = ({ event }: { event: AttendanceEvent }) => (
       </Typography>
     )}
     {event.latitude == null && event.source !== 'admin' && (
-      <Typography sx={{ fontSize: 11.5, color: '#94A3B8', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+      <Typography sx={{ fontSize: 11.5, color: '#94A3B8', whiteSpace: 'normal', overflowWrap: 'anywhere', mt: event.image_url ? 0.75 : 0 }}>
         {noLocationLabel(event.location_problem)}{markDevice(event.device_label) ? ` · ${markDevice(event.device_label)}` : ''}
       </Typography>
     )}
-    {!event.image_url && event.latitude == null && typeof event.confidence !== 'number' && event.source === 'admin' && '-'}
+    {!event.image_url && event.latitude == null && event.source === 'admin' && <Typography sx={{ fontSize: 13, color: '#94A3B8' }}>-</Typography>}
   </Box>
 )
 
@@ -1309,16 +1306,16 @@ type ReviewHandler = (event: AttendanceEvent, status: 'verified' | 'rejected') =
 const ReviewButtons = ({ event, onReview, large = false }: { event: AttendanceEvent; onReview: ReviewHandler; large?: boolean }) => (
   <Box sx={large
     ? { display: 'flex', gap: 1 }
-    : { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.25, mt: -0.5 }}>
+    : { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
     {event.verification_status !== 'verified' && (
       <Button size="small" variant={large ? 'outlined' : 'text'} color="success" onClick={() => onReview(event, 'verified')}
-        sx={{ textTransform: 'none', fontWeight: 600, minHeight: large ? 44 : undefined, flex: large ? 1 : undefined }}>
+        sx={large ? { minHeight: 44, flex: 1 } : { minHeight: 28, py: 0.25, px: 1.25, fontSize: 12.5 }}>
         Approve
       </Button>
     )}
     {event.verification_status !== 'rejected' && (
       <Button size="small" variant={large ? 'outlined' : 'text'} color="error" onClick={() => onReview(event, 'rejected')}
-        sx={{ textTransform: 'none', fontWeight: 600, minHeight: large ? 44 : undefined, flex: large ? 1 : undefined }}>
+        sx={large ? { minHeight: 44, flex: 1 } : { minHeight: 28, py: 0.25, px: 1.25, fontSize: 12.5 }}>
         Reject
       </Button>
     )}
@@ -1326,6 +1323,17 @@ const ReviewButtons = ({ event, onReview, large = false }: { event: AttendanceEv
 )
 
 const SOURCE_LABELS: Record<string, string> = { face: 'Face', manual: 'By hand', admin: 'By HR' }
+
+const EventSource = ({ event }: { event: AttendanceEvent }) => (
+  <Typography component="span" sx={{ fontSize: 12.5, color: '#667085', fontWeight: 600 }}>
+    {SOURCE_LABELS[event.source] || event.source}
+    {typeof event.confidence === 'number' && (
+      <Box component="span" title="How closely the photo matched the enrolled face" sx={{ fontWeight: 500, color: '#98A2B3', fontVariantNumeric: 'tabular-nums' }}>
+        {` · ${Math.round(event.confidence * 100)}% match`}
+      </Box>
+    )}
+  </Typography>
+)
 
 const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent[]; onReview?: ReviewHandler; loading?: boolean }) => {
   const compact = useMediaQuery(COMPACT_LIST_QUERY)
@@ -1351,7 +1359,7 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
               <Box key="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <VerificationChip event={event} />
                 <Typography sx={{ fontSize: 12.5, color: '#6B7280', fontWeight: 700 }}>
-                  {SOURCE_LABELS[event.source] || event.source}{event.facility?.name ? ` · ${event.facility.name}` : ''}
+                  <EventSource event={event} />{event.facility?.name ? ` · ${event.facility.name}` : ''}
                 </Typography>
               </Box>,
               <EventNotes key="notes" event={event} />,
@@ -1369,12 +1377,12 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
       <Table stickyHeader sx={listTableSx}>
         <TableHead>
           <TableRow>
-            <TableCell sx={{ ...listHeadCellSx, width: '17%' }}>Employee</TableCell>
-            <TableCell sx={{ ...listHeadCellSx, width: '19%' }}>Event</TableCell>
-            <TableCell sx={{ ...listHeadCellSx, width: '14%' }}>Status</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, width: '15%' }}>Employee</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, width: 184 }}>Event</TableCell>
+            <TableCell sx={{ ...listHeadCellSx, width: 148 }}>Status</TableCell>
             <TableCell sx={listHeadCellSx}>Notes</TableCell>
-            <TableCell sx={{ ...listHeadCellSx, ...hideBelow('lg'), width: '18%' }}>Evidence</TableCell>
-            {onReview && <TableCell align="right" sx={{ ...listHeadCellSx, width: 104 }}>Review</TableCell>}
+            <TableCell sx={{ ...listHeadCellSx, ...hideBelow('lg'), width: 212 }}>Evidence</TableCell>
+            {onReview && <TableCell align="right" sx={{ ...listHeadCellSx, width: 96 }}>Review</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -1386,7 +1394,7 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
             >
               <TableCell sx={{ verticalAlign: 'top' }}>
                 <Typography noWrap title={event.user.full_name} sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14 }}>{event.user.full_name}</Typography>
-                <Typography noWrap title={event.facility?.name || ''} sx={{ fontSize: 12.5, color: '#6B7280' }}>{event.facility?.name || '-'}</Typography>
+                {event.facility?.name && <Typography noWrap title={event.facility.name} sx={{ fontSize: 12.5, color: '#6B7280' }}>{event.facility.name}</Typography>}
               </TableCell>
               <TableCell sx={{ verticalAlign: 'top' }}>
                 <Box sx={{ display: 'grid', gap: 0.5 }}>
@@ -1397,7 +1405,7 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
               <TableCell sx={{ verticalAlign: 'top' }}>
                 <Box sx={{ display: 'grid', gap: 0.5, justifyItems: 'start' }}>
                   <VerificationChip event={event} />
-                  <Typography sx={{ fontSize: 12.5, color: '#6B7280', fontWeight: 700 }}>{SOURCE_LABELS[event.source] || event.source}</Typography>
+                  <EventSource event={event} />
                 </Box>
               </TableCell>
               <TableCell sx={{ verticalAlign: 'top' }}>

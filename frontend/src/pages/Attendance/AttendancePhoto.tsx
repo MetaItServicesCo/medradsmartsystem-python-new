@@ -7,7 +7,16 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
 
+import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { fetchAttendanceEventPhoto } from '@/api/attendance'
+
+// The small pill used for evidence links (Photo, Location) in the attendance list.
+export const evidenceLinkSx = {
+  minHeight: 28, py: 0.25, px: 1, gap: 0.5, fontSize: 12.5, fontWeight: 600, borderRadius: '8px',
+  color: '#3F3A68', bgcolor: '#F6F5FB', border: '1px solid #E6E3F3', lineHeight: 1.4,
+  '& .MuiButton-startIcon': { m: 0 }, '& svg': { fontSize: '15px !important', color: '#6550BD' },
+  '&:hover': { bgcolor: '#EEEBF8', borderColor: '#D5CFEE' },
+} as const
 
 export const AttendancePhoto = ({ eventId, maxHeight = 280 }: { eventId: number; maxHeight?: number }) => {
   const photoQ = useQuery({
@@ -36,7 +45,7 @@ export const AttendancePhotoButton = ({ eventId, label }: { eventId: number; lab
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size="small" onClick={() => setOpen(true)} sx={{ textTransform: 'none', fontWeight: 600, minWidth: 0 }}>
+      <Button size="small" onClick={() => setOpen(true)} startIcon={<PhotoCameraOutlinedIcon />} sx={evidenceLinkSx}>
         Photo
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
