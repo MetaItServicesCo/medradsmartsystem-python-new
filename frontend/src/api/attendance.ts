@@ -197,6 +197,12 @@ export const uploadAttendanceFaceSample = async (profileId: number, file: File):
   return res.data
 }
 
+/** Deletes the trained face and all its samples; the person is enrolled and trained again. */
+export const deleteAttendanceFaceModel = async (profileId: number): Promise<AttendanceProfile> => {
+  const res = await apiClient.delete(`/attendance/profiles/${profileId}/face-model`)
+  return res.data
+}
+
 export const trainAttendanceFaceModel = async (profileId: number): Promise<AttendanceProfile> => {
   const res = await apiClient.post(`/attendance/profiles/${profileId}/train`)
   return res.data

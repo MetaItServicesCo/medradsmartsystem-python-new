@@ -567,6 +567,56 @@ def train_face_profile(
     return _profile_query(db).filter(AttendanceProfile.id == profile.id).first()
 
 
+@router.delete("/profiles/{profile_id}/face-model", response_model=AttendanceProfileResponse)
+def delete_face_model(
+    profile_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_attendance_manager),
+) -> Any:
+    """Delete a person's trained face and every sample it learned from, so they can
+    be enrolled again from fresh photos and trained. Recognition matches the samples
+    as well as the trained face, so both go. Their attendance marks are kept."""
+    profile = _profile_query(db).filter(AttendanceProfile.id == profile_id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Attendance profile not found")
+    require_facility_access(db, current_user, profile.facility_id)
+
+    samples = db.query(AttendanceFaceSample).filter(AttendanceFaceSample.profile_id == profile.id).all()
+    sample_urls = {sample.image_url for sample in samples}
+    previous_model = profile.face_model_version
+    for sample in samples:
+        db.delete(sample)
+    profile.face_embedding = None
+    profile.face_model_version = None
+    profile.face_samples_count = 0
+    profile.face_status = AttendanceFaceStatus.NOT_ENROLLED
+    profile.updated_at = datetime.utcnow()
+    log_activity(db, "attendance_profiles", profile.id, "ATTENDANCE_FACE_MODEL_DELETED", current_user, {
+        "samples": len(samples),
+        "model_version": previous_model,
+    })
+    db.commit()
+
+    # The photos go too, once nothing else points at them: biometric data is not kept
+    # for a face that no longer exists. Each is found as uploads write it: its file name
+    # inside the attendance folder, so a stored URL can never point anywhere else.
+    still_used = {
+        url for (url,) in db.query(AttendanceEvent.image_url).filter(AttendanceEvent.image_url.in_(sample_urls)).all()
+    } | {
+        url for (url,) in db.query(AttendanceFaceSample.image_url).filter(AttendanceFaceSample.image_url.in_(sample_urls)).all()
+    } if sample_urls else set()
+    for url in sample_urls - still_used:
+        if not (url or "").startswith("/uploads/attendance_faces/"):
+            continue
+        path = os.path.join(ATTENDANCE_UPLOAD_DIR, os.path.basename(url))
+        if os.path.isfile(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    return _profile_query(db).filter(AttendanceProfile.id == profile.id).first()
+
+
 @router.post("/face/detect")
 def detect_face(
     file: UploadFile = File(...),

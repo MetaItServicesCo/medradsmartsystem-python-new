@@ -447,6 +447,43 @@ r = as_user("hr").get("/api/v1/attendance/events")
 items = r.json().get("items", []) if r.status_code == 200 else []
 ok("  HR's list shows the reason", any(e.get("location_problem") == "insecure" for e in items), r.text[:160])
 
+# ── Deleting a trained face, to enrol and train again ───────────────────────
+section("Delete face model")
+from app.models.attendance import AttendanceFaceSample  # noqa: E402
+db = Session()
+tech_profile = db.query(AttendanceProfile).filter(AttendanceProfile.user_id == IDS["tech"]).one()
+check("tech", "check_out", photo=b"face:tech")
+events_before = len(events_of("tech"))
+shared_url = db.query(AttendanceEvent.image_url).filter(AttendanceEvent.image_url.isnot(None)).first()[0]
+for name in ("profile_x_a.jpg", "profile_x_b.jpg"):
+    with open(os.path.join(photo_dir, name), "wb") as handle:
+        handle.write(b"x")
+    db.add(AttendanceFaceSample(profile_id=tech_profile.id, image_url=f"/uploads/attendance_faces/{name}", embedding=TECH_FACE))
+db.add(AttendanceFaceSample(profile_id=tech_profile.id, image_url=shared_url, embedding=TECH_FACE))
+tech_profile.face_model_version = "v-test"
+db.commit()
+profile_id = tech_profile.id
+db.close()
+
+ok("an employee cannot delete a face model", as_user("staff").delete(f"/api/v1/attendance/profiles/{profile_id}/face-model").status_code == 403)
+ok("  nor a role without attendance delete", as_user("facadmin").delete(f"/api/v1/attendance/profiles/{profile_id}/face-model").status_code == 403)
+ok("  an unknown profile is a 404", as_user("hr").delete("/api/v1/attendance/profiles/999999/face-model").status_code == 404)
+r = as_user("hr").delete(f"/api/v1/attendance/profiles/{profile_id}/face-model")
+body = r.json() if r.status_code == 200 else {}
+ok("HR deletes the face model", r.status_code == 200 and body.get("face_status") == "not_enrolled"
+   and body.get("face_samples_count") == 0 and body.get("face_model_version") is None, r.text[:200])
+db = Session()
+fresh = db.get(AttendanceProfile, profile_id)
+ok("  the trained face is gone", fresh.face_embedding is None)
+ok("  and every sample", db.query(AttendanceFaceSample).filter(AttendanceFaceSample.profile_id == profile_id).count() == 0)
+db.close()
+ok("  their sample photos are removed", not os.path.exists(os.path.join(photo_dir, "profile_x_a.jpg"))
+   and not os.path.exists(os.path.join(photo_dir, "profile_x_b.jpg")))
+ok("  a photo a mark still uses is kept", os.path.exists(os.path.join(photo_dir, shared_url.rsplit("/", 1)[-1])))
+ok("  their attendance marks are kept", len(events_of("tech")) == events_before)
+r = check("tech", "break_start", photo=b"face:tech")
+ok("  and their face no longer checks them in", r.json().get("recorded") is False, r.text[:160])
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed")

@@ -36,6 +36,8 @@ import DoneAllIcon from '@mui/icons-material/DoneAll'
 import LoginIcon from '@mui/icons-material/Login'
 import LogoutIcon from '@mui/icons-material/Logout'
 import ModelTrainingIcon from '@mui/icons-material/ModelTraining'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
+import { hasPermission } from '@/config/permissions'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import SearchIcon from '@mui/icons-material/Search'
 import VideocamIcon from '@mui/icons-material/Videocam'
@@ -57,6 +59,7 @@ import {
   recognizeAttendanceFace,
   reviewAttendanceEvent,
   trainAttendanceFaceModel,
+  deleteAttendanceFaceModel,
   uploadAttendanceFaceSample,
   type AttendanceEvent,
   type AttendanceFaceBox,
@@ -231,6 +234,9 @@ const Attendance = ({ view }: { view: number }) => {
   const [search, setSearch] = useState(searchParams.get('search') || '')
   const [selectedDate, setSelectedDate] = useState(todayIso())
   const [eventDialog, setEventDialog] = useState<AttendanceProfile | null>(null)
+  // Whose trained face is about to be deleted, waiting for HR to confirm.
+  const [deletingFace, setDeletingFace] = useState<AttendanceProfile | null>(null)
+  const canDeleteFace = hasPermission(currentUser, 'attendance', 'delete')
   // HR's decision on a flagged mark (a manual one, or a disputed one), with a note.
   const [reviewing, setReviewing] = useState<{ event: AttendanceEvent; status: 'verified' | 'rejected' } | null>(null)
   const [reviewNote, setReviewNote] = useState('')
@@ -451,6 +457,16 @@ const Attendance = ({ view }: { view: number }) => {
       invalidateAttendance()
     },
     onError: (err: any) => toast.error(err.response?.data?.detail || 'Failed to train face model'),
+  })
+
+  const deleteFaceMut = useMutation({
+    mutationFn: (profileId: number) => deleteAttendanceFaceModel(profileId),
+    onSuccess: () => {
+      toast.success('Face model deleted. Enroll new photos, then Train.')
+      setDeletingFace(null)
+      invalidateAttendance()
+    },
+    onError: (err: any) => toast.error(err.response?.data?.detail || 'Failed to delete face model'),
   })
 
   const eventMut = useMutation({
@@ -832,9 +848,39 @@ const Attendance = ({ view }: { view: number }) => {
                     <ListItemIcon><DoneAllIcon fontSize="small" /></ListItemIcon>
                     Mark Event
                   </MenuItem>
+                  {canDeleteFace && actionProfile && (actionProfile.face_samples_count > 0 || actionProfile.face_model_version) && (
+                    <MenuItem
+                      sx={{ ...ACTION_MENU_ITEM, color: '#B42318' }}
+                      onClick={() => {
+                        const profile = actionProfile
+                        closeActions()
+                        setDeletingFace(profile)
+                      }}
+                    >
+                      <ListItemIcon><DeleteOutlineIcon fontSize="small" sx={{ color: '#B42318' }} /></ListItemIcon>
+                      Delete Face Model
+                    </MenuItem>
+                  )}
                 </>
               )}
             </Menu>
+            <Dialog open={Boolean(deletingFace)} onClose={() => !deleteFaceMut.isPending && setDeletingFace(null)} maxWidth="xs" fullWidth>
+              <DialogTitle>Delete face model?</DialogTitle>
+              <DialogContent>
+                <Typography sx={{ color: '#475467', fontSize: 14 }}>
+                  {deletingFace?.user?.full_name || 'This person'}'s trained face and all {deletingFace?.face_samples_count ?? 0} face samples will be deleted.
+                  They cannot check in by face until new photos are enrolled (Live Enroll or Upload Image) and the model is trained again.
+                  Their attendance records are kept.
+                </Typography>
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setDeletingFace(null)} disabled={deleteFaceMut.isPending}>Cancel</Button>
+                <Button color="error" variant="contained" disabled={deleteFaceMut.isPending}
+                  onClick={() => deletingFace && deleteFaceMut.mutate(deletingFace.id)}>
+                  {deleteFaceMut.isPending ? 'Deleting…' : 'Delete'}
+                </Button>
+              </DialogActions>
+            </Dialog>
           </Box>
         )}
 
