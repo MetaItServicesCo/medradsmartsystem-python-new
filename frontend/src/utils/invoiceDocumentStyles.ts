@@ -58,6 +58,7 @@ export const printStyles = `
   tr:last-child td { border-bottom: 0; }
   .item-number { color: var(--accent); font-weight: 800; }
   .item-condition { display: inline-block; margin-top: 5px; color: #64748B; font-size: 11px; }
+  .kind-tag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; font-size: 10.5px; font-weight: 800; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .custom-cell-row td { padding-top: 6px; background: #F8FAFC; }
   .custom-cell-list { display: flex; gap: 8px; flex-wrap: wrap; }
   .custom-cell-list span { display: inline-flex; gap: 6px; padding: 6px 9px; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; color: #475569; }

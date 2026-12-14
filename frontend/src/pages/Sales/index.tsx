@@ -1510,6 +1510,7 @@ const Sales = () => {
         ],
         condition: line.condition || null,
         total_amount: Number(line.total ?? line.total_amount ?? 0),
+        item_kind: line.item_kind || null,
       }))
     }
     const quotation = quotations.find(item => item.id === invoice.sales_quotation_id)
@@ -1528,6 +1529,7 @@ const Sales = () => {
         ],
         condition: line.condition || null,
         total_amount: Number(line.total || 0),
+        item_kind: line.item_kind || null,
       }))
     }
     return [{
@@ -1561,6 +1563,7 @@ const Sales = () => {
       ],
       condition: line.condition || null,
       total_amount: Number(line.total || 0),
+      item_kind: line.item_kind || null,
     }))
   }
 

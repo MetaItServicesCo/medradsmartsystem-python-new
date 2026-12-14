@@ -1316,6 +1316,7 @@ const Billing = () => {
       setup_fee: Number(line.setup_fee || 0),
       condition: line.condition || line.item_type || null,
       total_amount: Number(line.total_amount ?? line.total ?? 0),
+      item_kind: line.item_kind || null,
       unitLabel: line.unitLabel,
       custom_cells: Array.isArray(line.custom_cells) ? line.custom_cells : [],
     }))

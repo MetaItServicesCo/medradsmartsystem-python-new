@@ -54,12 +54,40 @@ def editable_line_items(notes: Optional[str]) -> list[dict[str, Any]]:
     return items if isinstance(items, list) else []
 
 
+def _with_sales_line_kinds(rows: list[dict[str, Any]], quotation: Any) -> list[dict[str, Any]]:
+    """Give each sales line its kind (product, trade_in, refund) when it was saved
+    without one: an invoice edited in Billing kept its lines but not their kinds.
+    Matched by stored line id, else a credit (negative) line by its trade-in number."""
+    kinds = {f"sales-line-{line.id}": line.item_kind for line in quotation.line_items or []}
+    trade_in_numbers = {
+        str(((line.item_metadata or {}).get("inventory_part") or {}).get("part_number") or "TRADE-IN")
+        for line in quotation.line_items or []
+        if line.item_kind == "trade_in"
+    }
+
+    def kind_of(row: dict[str, Any]) -> Optional[str]:
+        if str(row.get("id")) in kinds:
+            return kinds[str(row.get("id"))]
+        try:
+            credit = float(row.get("total_amount", row.get("total")) or 0) < 0
+        except (TypeError, ValueError):
+            credit = False
+        return "trade_in" if credit and str(row.get("item_number")) in trade_in_numbers else None
+
+    return [
+        row if row.get("item_kind") or not kind_of(row) else {**row, "item_kind": kind_of(row)}
+        for row in rows
+    ]
+
+
 def with_part_serials(rows: list[dict[str, Any]], invoice: Any) -> list[dict[str, Any]]:
     """Add each line's part serial, live from inventory: a sales line is matched by its
-    stored line id, a rental rent line by its part number (one line per part)."""
+    stored line id, a rental rent line by its part number (one line per part). A sales
+    line also gets back its kind if it lost it, so a trade-in always reads as one."""
     quotation = getattr(invoice, "sales_quotation", None)
     rental = getattr(invoice, "rental", None)
     if quotation is not None:
+        rows = _with_sales_line_kinds(rows, quotation)
         key = "id"
         serials = {
             f"sales-line-{line.id}": line.part.serial_number

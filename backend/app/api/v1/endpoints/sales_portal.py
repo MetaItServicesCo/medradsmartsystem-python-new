@@ -607,6 +607,7 @@ def _payment_authorization_response(authorization: SalesPaymentAuthorization) ->
     line_items = stored_lines or [
         {
             "item_number": line.part.part_number if line.part else line.item_kind.upper(),
+            "item_kind": line.item_kind or "product",
             "serial_number": line.part.serial_number if line.part else None,
             "description": line.description,
             "quantity": line.quantity,

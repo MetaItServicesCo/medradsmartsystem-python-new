@@ -130,6 +130,8 @@ export interface PrintableLineItem {
   setup_fee?: number
   condition?: string | null
   total_amount: number
+  /** A sales line's kind: 'trade_in' is tagged Trade-In wherever the invoice is shown. */
+  item_kind?: string | null
   /** Per-row unit label (e.g. 'Hours', 'Miles', 'Qty'). When set, overrides the column-level quantityLabel for this row. */
   unitLabel?: string
   custom_cells?: PrintableInvoiceCustomCell[]
@@ -443,7 +445,7 @@ export const buildPrintableHtml = (
       : ''
     return `
     <tr>
-      <td><span class="item-number">${escapeHtml(item.item_number)}</span>${item.serial_number ? `<br><span class="item-condition">S/N: ${escapeHtml(item.serial_number)}</span>` : ''}<br><span class="item-condition">${escapeHtml(item.condition || '')}</span></td>
+      <td><span class="item-number">${escapeHtml(item.item_number)}</span>${item.item_kind === 'trade_in' ? ' <span class="kind-tag">Trade-In</span>' : ''}${item.serial_number ? `<br><span class="item-condition">S/N: ${escapeHtml(item.serial_number)}</span>` : ''}<br><span class="item-condition">${escapeHtml(item.condition || '')}</span></td>
       <td>${escapeHtml(item.description)}</td>
       <td class="right">${qtyCell}</td>
       ${type === 'packing_slip' ? '' : `<td class="right">${escapeHtml(money(item.unit_price))}</td><td class="right">${escapeHtml(money(item.shipping_fee))}</td><td class="right">${escapeHtml(money(item.setup_fee))}</td><td class="right amount">${escapeHtml(money(item.total_amount))}</td>`}
@@ -747,6 +749,7 @@ const InvoicePrintDialog = ({
         third: item.transaction_type.replace(/_/g, ' '),
         amount: money(item.amount),
         customCells: [] as PrintableInvoiceCustomCell[],
+        tradeIn: false,
       }))
     }
     const rows = isEditMode ? editRows : lineItems
@@ -756,6 +759,7 @@ const InvoicePrintDialog = ({
       third: item.unitLabel ? `${item.quantity} ${item.unitLabel}` : `${displayLabels.quantity || quantityLabel} ${item.quantity}`,
       amount: activeDocumentType === 'packing_slip' ? item.condition || '-' : money(item.total_amount),
       customCells: item.custom_cells || [],
+      tradeIn: item.item_kind === 'trade_in',
     }))
   }, [activeDocumentType, displayInvoice?.invoice_number, displayLabels.quantity, editRows, isEditMode, ledgerTransactions, lineItems, quantityLabel])
 
@@ -1012,7 +1016,10 @@ const InvoicePrintDialog = ({
                     {editRows.map((row, index) => (
                       <Box key={`${row.item_number}-${index}`} sx={{ p: 1.4, borderRadius: '14px', bgcolor: '#F9FAFB', border: '1px solid #EEF2F7', borderLeft: `4px solid ${accent}` }}>
                         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr 0.8fr 1fr 1fr 1fr 1fr auto' }, gap: 1, alignItems: 'center' }}>
-                          <Typography sx={{ fontWeight: 900, color: accent }}>{row.item_number || '-'}</Typography>
+                          <Box sx={{ minWidth: 0 }}>
+                            <Typography sx={{ fontWeight: 900, color: accent }}>{row.item_number || '-'}</Typography>
+                            {row.item_kind === 'trade_in' && <Chip size="small" label="Trade-In" color="warning" sx={{ height: 20, fontWeight: 800, mt: 0.5 }} />}
+                          </Box>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography sx={{ fontWeight: 850, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.description || '-'}</Typography>
                             {row.condition && <Typography sx={{ color: '#64748B', fontSize: 12 }}>{row.condition}</Typography>}
@@ -1065,7 +1072,10 @@ const InvoicePrintDialog = ({
                 ) : previewRows.map((row, index) => (
                   <Box key={`${row.first}-${index}`} sx={{ p: 1.4, borderRadius: '12px', bgcolor: '#F9FAFB', border: '1px solid #EEF2F7', borderLeft: `4px solid ${accent}` }}>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 2fr 1fr 1fr' }, gap: 1 }}>
-                      <Typography sx={{ fontWeight: 900 }}>{row.first}</Typography>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 900 }}>{row.first}</Typography>
+                        {row.tradeIn && <Chip size="small" label="Trade-In" color="warning" sx={{ height: 20, fontWeight: 800, mt: 0.5 }} />}
+                      </Box>
                       <Typography>{row.second}</Typography>
                       <Typography sx={{ color: '#6B7280', fontWeight: 800 }}>{row.third}</Typography>
                       <Typography sx={{ textAlign: { md: 'right' }, fontWeight: 950, color: accent }}>{row.amount}</Typography>

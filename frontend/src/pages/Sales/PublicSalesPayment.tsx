@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Chip,
   CircularProgress,
   FormControlLabel,
   MenuItem,
@@ -132,6 +133,7 @@ const PublicSalesPayment = () => {
                 <Box key={String(item.id || index)} sx={{ display: 'grid', gridTemplateColumns: '130px 1fr 80px 110px 110px', gap: 1, p: 1.5, borderTop: '1px solid #E5E7EB', alignItems: 'center' }}>
                   <Box>
                     <Typography sx={{ fontWeight: 600 }}>{String(item.item_number || '-')}</Typography>
+                    {item.item_kind === 'trade_in' && <Chip size="small" label="Trade-In" color="warning" sx={{ height: 20, fontWeight: 800 }} />}
                     {item.serial_number && <Typography sx={{ fontSize: 12, color: '#64748B' }}>S/N: {String(item.serial_number)}</Typography>}
                   </Box>
                   <Typography>{String(item.description || '-')}</Typography>
