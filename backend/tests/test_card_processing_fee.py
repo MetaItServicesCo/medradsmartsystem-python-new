@@ -418,6 +418,17 @@ ok("Square is charged $776.25", r.status_code == 200 and square.charges[-1] == (
 ok("  the quotation is paid its $750, with the $26.25 fee on the payment", payments == [(D("750.00"), D("26.25"), "credit_card")], payments)
 ok("  and is paid", quote_row.status == "paid")
 ok("  its ledger records the charge with Square's id", len(charged_entries) == 1 and charged_entries[0].amount == D("776.25"))
+current["who"] = "boss"
+listed = next((q for q in client.get("/api/v1/service-requests/quotations/all").json() if q["id"] == QUOTE), {})
+fees = [D(str(p["card_fee_amount"])) for p in listed.get("payments", [])]
+ok("  Billing's list gives the payment's $26.25 fee", fees == [D("26.25")], fees)
+current["who"] = "facadmin"
+from app.api.v1.endpoints.service_quotation_portal import _document  # noqa: E402
+db = Session()
+document = _document(db.get(ServiceRequestQuotation, QUOTE))
+db.close()
+ok("  its link shows the fee, in the total and in what was paid",
+   (document["card_fee_amount"], document["total_amount"], document["amount_paid"], document["balance_due"]) == ("26.25", "776.25", "776.25", "0.00"), document)
 before = len(square.charges)
 r = client.post(f"/api/v1/service-requests/quotations/{QUOTE}/square-payment",
                 json={"source_id": "cnon:card-ok", "idempotency_key": "pay-quote-0001-mmmm", "charge_amount": "776.25"})

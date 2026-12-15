@@ -276,7 +276,10 @@ def _quotation_by_token(db: Session, token: str, for_update: bool = False) -> Se
 def _document(quotation: ServiceRequestQuotation) -> dict[str, Any]:
     """The quotation with the fields Billing prints it from."""
     sr = quotation.service_request
-    paid = sum((_money(payment.amount) for payment in quotation.payments or [] if payment.status == "completed"), Decimal("0"))
+    completed = [payment for payment in quotation.payments or [] if payment.status == "completed"]
+    paid = sum((_money(payment.amount) for payment in completed), Decimal("0"))
+    # Card fees were charged on top, so they show as on an invoice: in the total and in what was paid.
+    card_fee = sum((_money(payment.card_fee_amount) for payment in completed), Decimal("0"))
     return {
         "quotation_number": quotation.quotation_number or f"Q-{quotation.id}",
         "request_number": sr.request_number if sr else None,
@@ -285,8 +288,9 @@ def _document(quotation: ServiceRequestQuotation) -> dict[str, Any]:
         "notes": (quotation.notes or "").strip() or None,
         "subtotal": f"{_money(quotation.subtotal):.2f}",
         "tax_amount": f"{_money(quotation.tax_amount):.2f}",
-        "total_amount": f"{_money(quotation.amount):.2f}",
-        "amount_paid": f"{paid:.2f}",
+        "card_fee_amount": f"{card_fee:.2f}",
+        "total_amount": f"{_money(quotation.amount) + card_fee:.2f}",
+        "amount_paid": f"{paid + card_fee:.2f}",
         "balance_due": f"{_quotation_remaining(quotation):.2f}",
         "status": quotation.status,
         "created_at": quotation.created_at,

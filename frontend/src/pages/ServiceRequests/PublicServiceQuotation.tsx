@@ -33,7 +33,7 @@ const quotationHtml = (doc: ServiceQuotationDocument) => `${printStyles}${buildP
     notes: doc.description || null,
     document_notes: doc.notes,
     summary_rows: [],
-    card_fee_amount: 0,
+    card_fee_amount: Number(doc.card_fee_amount || 0),
     card_fee_label: 'Card processing fee',
   },
   'invoice',

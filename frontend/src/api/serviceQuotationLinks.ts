@@ -14,6 +14,8 @@ export interface ServiceQuotationDocument {
   notes?: string | null
   subtotal: string
   tax_amount: string
+  /** Card processing fees paid on top; already in total_amount and amount_paid. */
+  card_fee_amount?: string
   total_amount: string
   amount_paid: string
   balance_due: string

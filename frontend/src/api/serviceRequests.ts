@@ -61,6 +61,8 @@ export interface QuotationPayment {
   payment_channel?: 'admin_assisted' | 'facility_self_service' | null
   payer_role?: string | null
   paid_by_name?: string | null
+  /** A card payment's processing fee, charged on top of `amount`. */
+  card_fee_amount?: number | string
 }
 
 export interface QuotationPaymentCreate {

@@ -58,6 +58,8 @@ class QuotationPaymentResponse(QuotationPaymentBase):
     authorization_id: Optional[int] = None
     payer_role: Optional[str] = None
     paid_by_name: Optional[str] = None
+    # A card payment's processing fee, charged on top of `amount`.
+    card_fee_amount: Decimal = Decimal("0")
 
     class Config:
         from_attributes = True

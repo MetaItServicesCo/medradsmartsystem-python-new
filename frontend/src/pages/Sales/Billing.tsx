@@ -1287,6 +1287,21 @@ const Billing = () => {
         ...(Number(travelLine?.total_amount || 0) > 0 ? { travel_charges: Number(travelLine!.total_amount) } : {}),
       }
     }
+    if (item.source === 'service' && item.billingKind === 'service_quotation') {
+      // Card fees were charged on top of the quotation: shown as on an invoice, in its total and in what was paid.
+      const cardFee = Number(((item.raw as ServiceRequestQuotationList).payments || [])
+        .filter(payment => payment.status === 'completed')
+        .reduce((sum, payment) => sum + Number(payment.card_fee_amount || 0), 0)
+        .toFixed(2))
+      return cardFee > 0
+        ? {
+            ...base,
+            card_fee_amount: cardFee,
+            total_amount: Number((base.total_amount + cardFee).toFixed(2)),
+            amount_paid: Number((base.amount_paid + cardFee).toFixed(2)),
+          }
+        : base
+    }
     if (item.source === 'inspection') {
       const invoice = item.raw as InspectionInvoice
       return {
