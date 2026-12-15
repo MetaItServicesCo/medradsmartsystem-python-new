@@ -665,9 +665,13 @@ def recognize_face_attendance(
     # IANA name from the browser that took the photo. Optional, so an
     # older client that does not send one keeps working exactly as before.
     device_timezone: Optional[str] = Form(None),
+    # On a check-out: the break taken, when none was marked. 0 = no break.
+    break_minutes: Optional[int] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_attendance_manager),
 ) -> Any:
+    if break_minutes is not None and not 0 <= break_minutes <= 720:
+        raise HTTPException(status_code=422, detail="A break is 0 to 720 minutes")
     image, content = _read_upload_image(file)
     embedding, face, faces, top_face = _extract_embedding(image)
     if not face or not embedding:
@@ -756,6 +760,11 @@ def recognize_face_attendance(
             "faces": faces,
         }
 
+    if event_enum != AttendanceEventType.CHECK_OUT or (
+        break_minutes is not None and not _break_answer_applies(db, best_profile.user_id)
+    ):
+        break_minutes = None
+
     os.makedirs(ATTENDANCE_UPLOAD_DIR, exist_ok=True)
     stored_name = f"face_event_{uuid.uuid4().hex}.jpg"
     file_path = os.path.join(ATTENDANCE_UPLOAD_DIR, stored_name)
@@ -786,6 +795,7 @@ def recognize_face_attendance(
         ),
         device_label=device_label,
         image_url=image_url,
+        break_minutes=break_minutes,
         created_by_id=current_user.id,
     )
     db.add(event)
@@ -801,6 +811,7 @@ def recognize_face_attendance(
             "confidence": round(score, 3),
             "verification_status": verification_status.value,
             "event_type": event_enum.value,
+            "break_minutes": break_minutes,
             "liveness_score": round(liveness_score, 4),
             "liveness_mode": liveness_mode,
         },
@@ -1337,6 +1348,23 @@ def _checked_location(latitude: Optional[float], longitude: Optional[float], acc
     return latitude, longitude, accuracy
 
 
+def _break_answer_applies(db: Session, user_id: int) -> bool:
+    """A check-out's break answer counts only when no break was marked since the
+    check-in (the last mark is the check-in). A marked break already counts as
+    it is, so an answer on top of it would take the break off twice."""
+    last = (
+        db.query(AttendanceEvent)
+        .filter(
+            AttendanceEvent.user_id == user_id,
+            AttendanceEvent.event_time >= datetime.utcnow() - timedelta(hours=24),
+            AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
+        )
+        .order_by(desc(AttendanceEvent.event_time))
+        .first()
+    )
+    return last is not None and last.event_type == AttendanceEventType.CHECK_IN
+
+
 @router.get("/me/status")
 def read_my_attendance_status(
     db: Session = Depends(get_db),
@@ -1426,6 +1454,9 @@ def mark_my_attendance(
             "message": "Already marked a moment ago",
             "event": _event_payload(_event_query(db).filter(AttendanceEvent.id == recent.id).first()),
         }
+
+    if break_minutes is not None and not _break_answer_applies(db, current_user.id):
+        break_minutes = None
 
     profile, references = _own_face_references(db, current_user)
     content: Optional[bytes] = None

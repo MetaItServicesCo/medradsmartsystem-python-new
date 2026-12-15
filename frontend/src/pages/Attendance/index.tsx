@@ -262,6 +262,8 @@ const Attendance = ({ view }: { view: number }) => {
   const [detectedFaces, setDetectedFaces] = useState<AttendanceFaceBox[]>([])
   const [recognitionResult, setRecognitionResult] = useState<AttendanceFaceRecognitionResponse | null>(null)
   const [recognitionBusy, setRecognitionBusy] = useState(false)
+  // Asked at every check-out scan: the break, for whoever did not mark one.
+  const [stationBreakText, setStationBreakText] = useState('')
   const [eventType, setEventType] = useState<AttendanceEventPayload['event_type']>('check_in')
   const [remark, setRemark] = useState('')
   const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null)
@@ -591,6 +593,7 @@ const Attendance = ({ view }: { view: number }) => {
       return
     }
     setAttendanceEventType(type)
+    setStationBreakText('')
     setRecognitionResult(null)
     setDetectedFaces([])
     setAttendanceStream(null)
@@ -626,15 +629,24 @@ const Attendance = ({ view }: { view: number }) => {
       toast.error('Camera frame is not ready yet')
       return
     }
+    const checkingOut = attendanceEventType === 'check_out'
+    const breakMinutes = Number(stationBreakText)
+    if (checkingOut && (stationBreakText.trim() === '' || !Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 720)) {
+      toast.warning('Enter the break in minutes, 0 to 720 (0 if no break was taken)')
+      return
+    }
     setRecognitionBusy(true)
     try {
       const result = await recognizeAttendanceFace(file, {
         event_type: attendanceEventType,
         device_label: 'Smart Attendance Camera',
         device_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ...(checkingOut ? { break_minutes: breakMinutes } : {}),
       })
       setRecognitionResult(result)
       setDetectedFaces(result.faces || [])
+      // The next person scanned answers for their own break.
+      if (result.matched && !result.duplicate) setStationBreakText('')
       if (result.matched && result.verification_status === 'verified') {
         toast.success(`${result.profile?.full_name || 'User'} matched, attendance marked`)
         invalidateAttendance()
@@ -952,6 +964,26 @@ const Attendance = ({ view }: { view: number }) => {
           </Typography>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
+          {attendanceEventType === 'check_out' && (
+            <Box data-station-break sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <TextField
+                label="Break taken (minutes)"
+                type="number"
+                size="small"
+                value={stationBreakText}
+                onChange={(event) => setStationBreakText(event.target.value)}
+                inputProps={{ min: 0, max: 720, step: 5, 'data-station-break-input': true }}
+                sx={{ width: 190 }}
+              />
+              <Button size="small" variant={stationBreakText === '0' ? 'contained' : 'outlined'} onClick={() => setStationBreakText('0')}
+                sx={{ minHeight: 40 }}>
+                No break
+              </Button>
+              <Typography sx={{ fontSize: 12.5, color: '#667085', flex: '1 1 220px' }}>
+                Asked at every check-out. Ignored if the break was already marked with Break Start and Break End.
+              </Typography>
+            </Box>
+          )}
           <Box
             ref={fitAttendanceCamera}
             sx={{

@@ -416,9 +416,53 @@ settings.ATTENDANCE_GEOCODING_ENABLED = True
 section("The break asked at check-out")
 ok("the status offers the policy's break (none set: 0)", as_user("tech").get("/api/v1/attendance/me/status").json().get("break_minutes") == 0)
 clear("tech")
+check("tech", "check_in", photo=b"face:tech")
 r = check("tech", "check_out", photo=b"face:tech", break_minutes="0")
 ok("a check-out keeps the break the employee gave, even no break",
    r.json().get("recorded") is True and events_of("tech")[-1].break_minutes == 0, r.text[:160])
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+r = check("tech", "check_out", photo=b"face:tech", break_minutes="35")
+ok("  asked with no policy break too: the answer counts", events_of("tech")[-1].break_minutes == 35, r.text[:160])
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+check("tech", "break_start", photo=b"face:tech")
+check("tech", "break_end", photo=b"face:tech")
+r = check("tech", "check_out", photo=b"face:tech", break_minutes="30")
+ok("  a break marked with the buttons is not taken off twice", r.json().get("recorded") is True
+   and events_of("tech")[-1].break_minutes is None, r.text[:160])
+clear("tech")
+r = check("tech", "check_out", photo=b"face:tech", break_minutes="30")
+ok("  a check-out with no check-in keeps no break", events_of("tech")[-1].break_minutes is None, r.text[:160])
+
+
+def station(event_type, **form):
+    data = {"event_type": event_type, **{k: str(v) for k, v in form.items()}}
+    return as_user("hr").post("/api/v1/attendance/face/recognize", data=data,
+                              files={"file": ("photo.jpg", b"face:tech", "image/jpeg")})
+
+
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+r = station("check_out", break_minutes=20)
+ok("HR's face station: a check-out keeps the break given", r.status_code == 200 and r.json().get("matched") is True
+   and events_of("tech")[-1].break_minutes == 20, r.text[:200])
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+r = station("check_out", break_minutes=0)
+ok("  no break: 0 is kept", events_of("tech")[-1].break_minutes == 0, r.text[:200])
+clear("tech")
+check("tech", "check_in", photo=b"face:tech")
+check("tech", "break_start", photo=b"face:tech")
+check("tech", "break_end", photo=b"face:tech")
+r = station("check_out", break_minutes=30)
+ok("  a marked break is not taken off twice", r.status_code == 200 and events_of("tech")[-1].break_minutes is None, r.text[:200])
+clear("tech")
+station("check_in", break_minutes=30)
+ok("  a check-in never carries a break", events_of("tech")[-1].break_minutes is None)
+clear("tech")
+ok("  a break out of range is refused", station("check_out", break_minutes=900).status_code == 422)
+ok("  and nothing is recorded", events_of("tech") == [])
 clear("tech")
 check("tech", "check_in", photo=b"face:tech", break_minutes="45")
 ok("  a check-in never carries a break", events_of("tech")[-1].break_minutes is None)

@@ -155,7 +155,8 @@ const SelfCheckIn = () => {
     setAction(next)
     setProblem('')
     setNote('')
-    setBreakText(String(statusQ.data?.break_minutes ?? 0))
+    // The policy's break as a starting answer; with no policy break it starts empty, to be answered.
+    setBreakText(statusQ.data?.break_minutes ? String(statusQ.data.break_minutes) : '')
     setPhoto(null)
     setPhotoUrl('')
     setPhase('camera')
@@ -251,8 +252,8 @@ const SelfCheckIn = () => {
       ? ['break_end', 'check_out']
       : ['break_start', 'check_out']
   const policyBreak = statusQ.data?.break_minutes ?? 0
-  // Asked only where the policy has a break, and none was marked with the buttons.
-  const askBreak = action === 'check_out' && lastType !== 'break_end' && policyBreak > 0
+  // Asked at every check-out where no break was marked since the check-in.
+  const askBreak = action === 'check_out' && lastType === 'check_in'
   const stateText = !last
     ? 'Not checked in'
     : lastType === 'check_out'
@@ -310,7 +311,7 @@ const SelfCheckIn = () => {
             <Box data-break-question sx={{ mb: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#F9FAFB', border: '1px solid #EAECF0' }}>
               <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>You didn't record a break.</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                How long was your break? Your shift includes a {policyBreak}-minute break. If you took none, enter 0 and all your hours count.
+                How long was your break?{policyBreak > 0 ? ` Your shift includes a ${policyBreak}-minute break.` : ''} If you took none, enter 0 and all your hours count.
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <TextField

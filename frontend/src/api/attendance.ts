@@ -224,6 +224,8 @@ export const recognizeAttendanceFace = async (
     facility_id?: number | null
     device_label?: string
     device_timezone?: string
+    /** On a check-out: the break taken, when none was marked. 0 = no break. */
+    break_minutes?: number
   } = { event_type: 'check_in' }
 ): Promise<AttendanceFaceRecognitionResponse> => {
   const form = new FormData()
@@ -232,6 +234,7 @@ export const recognizeAttendanceFace = async (
   if (payload.facility_id) form.append('facility_id', String(payload.facility_id))
   if (payload.device_label) form.append('device_label', payload.device_label)
   if (payload.device_timezone) form.append('device_timezone', payload.device_timezone)
+  if (payload.break_minutes != null) form.append('break_minutes', String(payload.break_minutes))
   const res = await apiClient.post('/attendance/face/recognize', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
