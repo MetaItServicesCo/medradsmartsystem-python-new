@@ -11,8 +11,9 @@ attendance alone.
 Three kinds of caller:
   * a super admin, who sets the switches and sees and revokes devices;
   * the person, signed in on the web, who reads their own state and consents;
-  * a desktop agent or phone app, signed in once with the person's password
-    and then using a device token (kept only as a hash) to upload.
+  * a desktop agent or phone app, connected once with a one-time pairing code
+    (desktop) or the person's password (phone), and then using a device token
+    (kept only as a hash) to upload.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ from app.models.tracking import (
     TrackingActivityBlock,
     TrackingDevice,
     TrackingLocationSample,
+    TrackingPairingCode,
     TrackingSetting,
 )
 from app.models.user import User
@@ -46,6 +48,7 @@ from app.utils.attendance_rules import DEFAULT_EVENT_TIMEZONE
 from app.utils.facility_access import is_facility_scoped_user
 from app.utils.logging import log_activity
 from app.utils import tracking_live
+from app.utils.rate_limit import enforce_rate_limit, request_ip
 
 router = APIRouter()
 
@@ -788,9 +791,28 @@ def _device_state(db: Session, device: TrackingDevice) -> dict[str, Any]:
     setting = _setting_for(db, device.user_id)
     state = _state_payload(db, device.user, setting)
     relevant = [feature for feature in _device_features(device.kind) if _has_consented_to(setting, feature)]
+    # The check-in that opened this shift: the desktop app files the whole shift
+    # under that day, so a night shift past midnight stays one day.
+    check_in = None
+    if state["on_shift"]:
+        now = datetime.utcnow()
+        check_in = (
+            db.query(AttendanceEvent.event_time)
+            .filter(
+                AttendanceEvent.user_id == device.user_id,
+                AttendanceEvent.event_type == AttendanceEventType.CHECK_IN,
+                AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
+                AttendanceEvent.event_time >= now - MAX_OPEN_SHIFT,
+                AttendanceEvent.event_time <= now,
+            )
+            .order_by(AttendanceEvent.event_time.desc(), AttendanceEvent.id.desc())
+            .limit(1)
+            .scalar()
+        )
     state.update({
         "device_id": device.id,
         "kind": device.kind,
+        "shift_started_at": check_in.isoformat() + "Z" if check_in else None,
         "should_track": bool(relevant) and state["on_shift"],
         "upload_interval_sec": settings.TRACKING_UPLOAD_INTERVAL_SECONDS,
         "location_sample_minutes": settings.TRACKING_LOCATION_SAMPLE_MINUTES,
@@ -814,7 +836,12 @@ def device_login(
     if not any(setting is not None and getattr(setting, f) for f in _device_features(body.kind)):
         db.commit()
         raise HTTPException(status_code=403, detail="Tracking is not switched on for your account")
+    raw, device = _issue_device(db, user, body.kind, body.name, body.os_name, "TRACKING_DEVICE_LOGIN")
+    return {"device_token": raw, **_device_state(db, device)}
 
+
+def _issue_device(db: Session, user: User, kind: str, name: str, os_name: Optional[str], action: str) -> tuple[str, TrackingDevice]:
+    """A new device token for this person, shown once and kept only as a hash. Commits."""
     # Keep the newest few devices; signing in on a sixth retires the oldest.
     active = (
         db.query(TrackingDevice)
@@ -829,9 +856,9 @@ def device_login(
     raw = "trk_" + secrets.token_urlsafe(32)
     device = TrackingDevice(
         user_id=user.id,
-        kind=body.kind,
-        name=body.name.strip()[:255] or body.kind,
-        os_name=(body.os_name or "").strip()[:64] or None,
+        kind=kind,
+        name=name.strip()[:255] or kind,
+        os_name=(os_name or "").strip()[:64] or None,
         token_hash=_hash_token(raw),
         password_version=password_token_version(user.hashed_password),
         created_at=now,
@@ -839,11 +866,109 @@ def device_login(
     )
     db.add(device)
     db.flush()
-    log_activity(db, "tracking_devices", device.id, "TRACKING_DEVICE_LOGIN", user, {
+    log_activity(db, "tracking_devices", device.id, action, user, {
         "kind": device.kind, "name": device.name, "os_name": device.os_name,
     })
     db.commit()
     device.user = user
+    return raw, device
+
+
+# ---- pairing: a one-time code instead of a password in the desktop app
+
+PAIRING_CODE_TTL = timedelta(minutes=2)
+PAIRING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I: read aloud and typed by IT
+
+
+def _normalize_pairing_code(code: str) -> str:
+    return "".join(ch for ch in code.upper() if ch.isalnum())
+
+
+def _new_pairing_code(db: Session, user: User, created_by: User) -> dict[str, Any]:
+    setting = _setting_for(db, user.id)
+    if not any(setting is not None and getattr(setting, f) for f in _device_features("desktop")):
+        raise HTTPException(status_code=400, detail="Desktop activity or screen view must be switched on before a laptop can be connected")
+    now = datetime.utcnow()
+    # A newer code replaces any unused one, so only the latest shown code works.
+    db.query(TrackingPairingCode).filter(
+        TrackingPairingCode.user_id == user.id, TrackingPairingCode.used_at.is_(None),
+    ).delete(synchronize_session=False)
+    raw = "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(8))
+    row = TrackingPairingCode(
+        user_id=user.id, code_hash=_hash_token(raw), created_by_id=created_by.id,
+        created_at=now, expires_at=now + PAIRING_CODE_TTL,
+    )
+    db.add(row)
+    db.flush()
+    log_activity(db, "tracking_pairing_codes", row.id, "TRACKING_PAIRING_CODE_CREATED", created_by, {"user_id": user.id})
+    db.commit()
+    return {
+        "code": f"{raw[:4]}-{raw[4:]}",
+        "expires_at": row.expires_at.isoformat() + "Z",
+        "expires_in_seconds": int(PAIRING_CODE_TTL.total_seconds()),
+        "person": user.full_name or user.username,
+    }
+
+
+@router.post("/me/pairing-code")
+def create_my_pairing_code(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    """Connect this laptop: a code the MedRad Agent trades for a device token."""
+    _require_staff(current_user)
+    return _new_pairing_code(db, current_user, current_user)
+
+
+@router.post("/people/{user_id}/pairing-code")
+def create_person_pairing_code(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_superadmin_user),
+) -> Any:
+    """For IT setting up someone's laptop: the super admin shows the code instead of the person."""
+    return _new_pairing_code(db, _staff_user_or_404(db, user_id), current_user)
+
+
+class DevicePairIn(BaseModel):
+    code: str = Field(min_length=4, max_length=32)
+    name: str = Field(min_length=1, max_length=255)
+    os_name: Optional[str] = Field(default=None, max_length=64)
+
+
+@router.post("/device/pair")
+def device_pair(
+    request: Request,
+    body: DevicePairIn,
+    db: Session = Depends(get_db),
+) -> Any:
+    """The desktop app trades a pairing code for its device token. The code works once."""
+    enforce_rate_limit(
+        bucket="tracking-device-pair", identity=request_ip(request), limit=10, window_seconds=600,
+        message="Too many attempts. Wait a few minutes and try again.",
+    )
+    code = _normalize_pairing_code(body.code)
+    row = None
+    if len(code) == 8:
+        row = (
+            db.query(TrackingPairingCode)
+            .filter(TrackingPairingCode.code_hash == _hash_token(code))
+            .with_for_update()
+            .first()
+        )
+    now = datetime.utcnow()
+    if row is None or row.used_at is not None or row.expires_at < now:
+        raise HTTPException(status_code=400, detail="That code is not valid or has expired. Show a new code in MedRad and try again.")
+    user = db.query(User).filter(User.id == row.user_id).first()
+    if user is None or not user.is_active or user.is_locked or is_facility_scoped_user(user):
+        raise HTTPException(status_code=403, detail="This account cannot connect a laptop")
+    setting = _setting_for(db, user.id)
+    if not any(setting is not None and getattr(setting, f) for f in _device_features("desktop")):
+        raise HTTPException(status_code=403, detail="Tracking is not switched on for your account")
+    row.used_at = now
+    raw, device = _issue_device(db, user, "desktop", body.name, body.os_name, "TRACKING_DEVICE_PAIRED")
+    row.device_id = device.id
+    db.commit()
     return {"device_token": raw, **_device_state(db, device)}
 
 

@@ -184,3 +184,29 @@ export const consentToTracking = async (version: string): Promise<MyTracking> =>
   const res = await apiClient.post('/tracking/me/consent', { version })
   return res.data
 }
+
+/** A one-time code the MedRad Agent trades for its device token; no password goes into the app. */
+export interface PairingCode {
+  code: string
+  expires_at: string
+  expires_in_seconds: number
+  person: string
+}
+
+export const createMyPairingCode = async (): Promise<PairingCode> => {
+  const res = await apiClient.post('/tracking/me/pairing-code')
+  return res.data
+}
+
+/** For IT setting up someone's laptop (super admin). */
+export const createPersonPairingCode = async (userId: number): Promise<PairingCode> => {
+  const res = await apiClient.post(`/tracking/people/${userId}/pairing-code`)
+  return res.data
+}
+
+/** The desktop app, served by the frontend as a static file. */
+export const DESKTOP_AGENT_DOWNLOAD = '/downloads/MedRad-Agent.exe'
+
+/** The link that opens the installed MedRad Agent with this site's address and the code filled in. */
+export const agentPairingLink = (code: string, server = window.location.origin) =>
+  `medrad-agent://pair?server=${encodeURIComponent(server)}&code=${encodeURIComponent(code)}`

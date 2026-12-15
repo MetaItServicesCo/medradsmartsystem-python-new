@@ -481,6 +481,109 @@ ok("location past its retention is deleted",
    all(row.lat != 1 for row in rows(TrackingLocationSample, "tech")) and len(rows(TrackingLocationSample, "tech")) >= 4)
 ok("recent evidence is kept", "Old" in [row.app for row in rows(TrackingActivityBlock, "tech")])
 
+# ── I ──────────────────────────────────────────────────────────────────────────
+section("I. The MedRad desktop agent, end to end")
+import tempfile  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "desktop-agent"))
+os.environ["MEDRAD_AGENT_DB"] = str(pathlib.Path(tempfile.mkdtemp()) / "agent.db")
+from medrad_agent import storage as agent_storage  # noqa: E402
+from medrad_agent.api import AuthExpired, ServerClient  # noqa: E402
+from medrad_agent.tracker import Tracker  # noqa: E402
+
+agent = ServerClient("http://localhost")
+import httpx  # noqa: E402
+agent._client = httpx.Client(transport=client._transport, base_url="http://localhost/api/v1")
+signed = agent.login("tech", PASSWORD, "Tech laptop", "Windows 11")
+ok("the agent signs in to MedRad as a desktop", signed.get("kind") == "desktop" and agent.token.startswith("trk_"), signed.get("kind"))
+state = agent.state()
+check_in = NOW - timedelta(minutes=180)
+started = datetime.fromisoformat(state["shift_started_at"].replace("Z", "+00:00")).replace(tzinfo=None)
+ok("its state says when the shift was checked in (not the break end)", abs((started - check_in).total_seconds()) < 2, state.get("shift_started_at"))
+ok("...and that it should track", state["should_track"] is True)
+events = []
+streams = []
+
+class FakeStreamer:
+    def __init__(self, url, token):
+        streams.append(url)
+    def start(self):
+        pass
+    def request_stop(self):
+        streams.append("stopped")
+
+tracker = Tracker(agent, emit=lambda kind, payload: events.append(kind), streamer_factory=FakeStreamer)
+ok("polling applies MedRad's answer", tracker.poll_state() and tracker.sampling and tracker.conn is not None)
+ok("the shift is filed under its check-in day", tracker.day == check_in.replace(tzinfo=timezone.utc).astimezone().date(), tracker.day)
+ok("no screen socket while screen view is off", streams == [])
+for seconds_ago in range(20 * 60, 10 * 60, -15):
+    agent_storage.record_sample(tracker.conn, app="excel", title=None, idle=False, keys=3,
+                                taken_at=(NOW - timedelta(seconds=seconds_ago)).replace(tzinfo=timezone.utc), day=tracker.day)
+before = len(rows(TrackingActivityBlock, "tech"))
+sent, queued = tracker.flush()
+uploaded = [row for row in rows(TrackingActivityBlock, "tech") if row.app == "excel"]
+ok("its samples reach MedRad as a block", sent >= 1 and queued == 0 and len(uploaded) == 1 and uploaded[0].keys > 0, (sent, queued, len(uploaded)))
+ok("sending again sends nothing", tracker.flush() == (0, 0))
+switches("tech", desktop_activity=True, location=True, screen_view=True)
+client.post(f"{API}/device/consent", headers=dev(agent.token), json={"version": TRACKING_CONSENT_VERSION})
+tracker.poll_state()
+ok("screen view switched on and agreed: the screen socket opens on MedRad's address", streams == ["ws://localhost/api/v1/ws/tracking/agent"], streams)
+db = Session()
+db.add(AttendanceEvent(user_id=IDS["tech"], event_type=AttendanceEventType.CHECK_OUT, event_time=datetime.utcnow(),
+                       source=AttendanceSource.FACE, verification_status=AttendanceVerificationStatus.VERIFIED))
+db.commit()
+db.close()
+tracker.poll_state()
+ok("after check-out it stops sampling and closes the socket", not tracker.sampling and streams[-1] == "stopped")
+agent.logout()
+ok("signing out of the laptop revokes it", client.get(f"{API}/device/state", headers=dev(signed["device_token"])).status_code == 401)
+ok("...and the agent is told it is signed out", not tracker.poll_state() and events[-1] == "auth_lost")
+
+# ── J ──────────────────────────────────────────────────────────────────────────
+section("J. Connecting a laptop with a one-time code")
+from app.models.tracking import TrackingPairingCode  # noqa: E402
+
+def pair(code, name="Tech laptop"):
+    return client.post(f"{API}/device/pair", json={"code": code, "name": name, "os_name": "Windows 11"})
+
+switches("staff")
+ok("no desktop tracking on: no code", as_user("staff").post(f"{API}/me/pairing-code").status_code == 400)
+ok("a facility user cannot get one", as_user("facadmin").post(f"{API}/me/pairing-code").status_code == 403)
+first = as_user("tech").post(f"{API}/me/pairing-code").json()
+ok("tech gets a code like ABCD-2345, good for two minutes",
+   len(first.get("code", "")) == 9 and first["code"][4] == "-" and first["expires_in_seconds"] == 120, first)
+second = as_user("tech").post(f"{API}/me/pairing-code").json()
+ok("a newer code replaces the older one", pair(first["code"]).status_code == 400)
+response = pair(second["code"].lower().replace("-", " "))
+paired = response.json()
+ok("the newer one, typed in lower case with a space, connects the laptop",
+   response.status_code == 200 and paired["device_token"].startswith("trk_") and paired["kind"] == "desktop", response.status_code)
+ok("...the device works", client.get(f"{API}/device/state", headers=dev(paired["device_token"])).status_code == 200)
+ok("...and the code cannot be used twice", pair(second["code"]).status_code == 400)
+db = Session()
+used = db.query(TrackingPairingCode).filter(TrackingPairingCode.user_id == IDS["tech"]).one()
+ok("only a hash is kept, marked used with its device", used.code_hash != second["code"] and used.used_at is not None and used.device_id == paired["device_id"])
+db.close()
+
+late = as_user("tech").post(f"{API}/me/pairing-code").json()
+db = Session()
+db.query(TrackingPairingCode).filter(TrackingPairingCode.used_at.is_(None)).update({"expires_at": datetime.utcnow() - timedelta(seconds=1)})
+db.commit()
+db.close()
+ok("an expired code is refused", pair(late["code"]).status_code == 400)
+ok("a made-up code is refused", pair("ZZZZ-ZZZZ").status_code == 400)
+
+ok("someone else cannot make a code for tech", as_user("hr").post(f"{API}/people/{IDS['tech']}/pairing-code").status_code == 403)
+for_it = as_user("boss").post(f"{API}/people/{IDS['tech']}/pairing-code").json()
+ok("the super admin makes one for IT to set up tech's laptop", bool(for_it.get("code")) and bool(for_it.get("person")))
+agent = ServerClient("http://localhost")
+agent._client = httpx.Client(transport=client._transport, base_url="http://localhost/api/v1")
+state = agent.pair(for_it["code"], "IT-set laptop", "Windows 11")
+ok("the MedRad Agent connects with it, as tech", agent.token.startswith("trk_") and state["device_id"] != paired["device_id"])
+db = Session()
+device = db.get(TrackingDevice, state["device_id"])
+ok("...a desktop device of tech's, named for the laptop", device.user_id == IDS["tech"] and device.kind == "desktop" and device.name == "IT-set laptop")
+db.close()
+
 print()
 if failures:
     print(f"{len(failures)} FAILED")

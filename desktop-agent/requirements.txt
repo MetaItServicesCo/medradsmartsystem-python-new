@@ -1,0 +1,15 @@
+# MedRad desktop agent (Windows). Every dependency ships to a staff laptop and
+# has to survive PyInstaller packaging, so keep this list short.
+httpx>=0.27
+
+# Live screen view: a WebSocket to MedRad (frames flow only while a super admin
+# is watching) and Pillow to grab and JPEG-encode the screen.
+websockets>=13
+Pillow>=10
+
+# Keyboard/mouse activity counting: counts only, never what is typed (activity.py).
+pynput>=1.7
+
+# Foreground window, lock and idle state; DPAPI for the saved sign-in.
+pywin32>=306 ; sys_platform == 'win32'
+psutil>=6.0 ; sys_platform == 'win32'

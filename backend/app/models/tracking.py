@@ -67,6 +67,25 @@ class TrackingDevice(Base):
     user = relationship("User", foreign_keys=[user_id])
 
 
+class TrackingPairingCode(Base):
+    """A one-time code that connects a desktop app to one person, instead of a password.
+
+    Shown in MedRad for a couple of minutes; the app trades it for a device token.
+    Kept only as a hash; used once; a newer code for the same person replaces it.
+    """
+
+    __tablename__ = "tracking_pairing_codes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    code_hash = Column(String(64), unique=True, nullable=False, index=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime, nullable=True)
+    device_id = Column(Integer, ForeignKey("tracking_devices.id", ondelete="SET NULL"), nullable=True)
+
+
 class TrackingActivityBlock(Base):
     """One stretch of one app in use on a desktop: window titles and input
     counts (keys, clicks, scrolls - counts only, never content)."""

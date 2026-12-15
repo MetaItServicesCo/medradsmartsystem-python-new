@@ -14,7 +14,7 @@ import {
   DialogContent, DialogTitle, Grid, IconButton, Paper, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography, useMediaQuery,
 } from '@mui/material'
-import { EventAvailable, KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material'
+import { EventAvailable, KeyboardArrowDown, KeyboardArrowUp, LaptopWindowsOutlined } from '@mui/icons-material'
 
 import { FilterCard, ListCard, PageHeader, StatSummary, StatusChip, cardSx, hideBelow, listHeadCellSx, listTableSx } from '@/components/ui'
 
@@ -26,6 +26,8 @@ import { clock12, eventClock12, eventLocalDate, zoneShortName } from '@/utils/at
 import { useAuthStore } from '@/stores/authStore'
 import { isCustomerAccount } from '@/utils/staffAccount'
 import SelfCheckIn from './SelfCheckIn'
+import ConnectLaptopDialog from '@/components/ConnectLaptopDialog'
+import { fetchMyTracking } from '@/api/tracking'
 
 const STATUS_LOOK: Record<string, { label: string; color: string; bg: string }> = {
   full_day:    { label: 'Full day',    color: '#067647', bg: '#ECFDF3' },
@@ -106,6 +108,18 @@ const MyAttendance = () => {
   }
   const rangeValid = Boolean(from && to && from <= to)
 
+  const staff = Boolean(user) && !isCustomerAccount(user)
+  const [connectOpen, setConnectOpen] = useState(false)
+  // Same query as the consent notice, so it is read once.
+  const myTracking = useQuery({
+    queryKey: ['tracking-me', user?.id],
+    queryFn: fetchMyTracking,
+    enabled: staff,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const desktopTracked = Boolean(myTracking.data?.features.desktop_activity || myTracking.data?.features.screen_view)
+
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['my-attendance-register', from, to],
     queryFn: () => fetchMyAttendanceRegister(from, to),
@@ -132,7 +146,13 @@ const MyAttendance = () => {
         title="My Attendance"
         subtitle="Your check-ins and check-outs: the same records your timesheet is built from"
         icon={<EventAvailable />}
+        actions={desktopTracked ? (
+          <Button variant="outlined" startIcon={<LaptopWindowsOutlined />} onClick={() => setConnectOpen(true)} data-connect-laptop-open>
+            Connect this laptop
+          </Button>
+        ) : undefined}
       />
+      <ConnectLaptopDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
 
       {/* Staff mark their own attendance here; customers' accounts do not. */}
       {!isCustomerAccount(user) && <SelfCheckIn />}

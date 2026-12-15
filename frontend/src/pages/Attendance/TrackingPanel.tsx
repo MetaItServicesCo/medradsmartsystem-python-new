@@ -26,9 +26,13 @@ import {
 import TrackingOverviewPanel from './TrackingOverviewPanel'
 import CloseIcon from '@mui/icons-material/Close'
 import DevicesIcon from '@mui/icons-material/Devices'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
+import LaptopWindowsOutlinedIcon from '@mui/icons-material/LaptopWindowsOutlined'
 import SearchIcon from '@mui/icons-material/Search'
 import { toast } from 'react-toastify'
+import ConnectLaptopDialog from '@/components/ConnectLaptopDialog'
 import {
+  DESKTOP_AGENT_DOWNLOAD,
   fetchTrackedPeople,
   fetchTrackingDevices,
   revokeTrackingDevice,
@@ -74,6 +78,13 @@ const TrackingPanel = ({ isSuperAdmin }: PanelProps) => {
             Tracking does not affect pay; pay comes only from attendance hours.
           </Typography>
         </Box>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Tooltip title="The MedRad Agent for Windows laptops. Run it once on the laptop to install it, then connect it with a code.">
+          <Button size="small" variant="outlined" startIcon={<DownloadOutlinedIcon />} href={DESKTOP_AGENT_DOWNLOAD} download data-agent-download
+            sx={{ fontWeight: 600, textTransform: 'none' }}>
+            Desktop app
+          </Button>
+        </Tooltip>
         {isSuperAdmin && (
           <ToggleButtonGroup
             size="small"
@@ -86,6 +97,7 @@ const TrackingPanel = ({ isSuperAdmin }: PanelProps) => {
             <ToggleButton value="switches">Who is tracked</ToggleButton>
           </ToggleButtonGroup>
         )}
+        </Box>
       </Box>
       {isSuperAdmin && view === 'switches'
         ? <TrackingSwitchesView />
@@ -99,6 +111,7 @@ const TrackingSwitchesView = () => {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [devicesFor, setDevicesFor] = useState<TrackedPerson | null>(null)
+  const [connectFor, setConnectFor] = useState<TrackedPerson | null>(null)
 
   const peopleQuery = useQuery({
     queryKey: ['tracking-people', search.trim()],
@@ -233,7 +246,7 @@ const TrackingSwitchesView = () => {
             <Typography sx={{ color: '#6B7280' }}>Loading...</Typography>
           ) : (devicesQuery.data ?? []).length === 0 ? (
             <Typography sx={{ color: '#6B7280' }}>
-              No devices yet. The person signs in once on their desktop agent or phone app with their MedRad username and password.
+              No devices yet. Connect a laptop with a one-time code below; the phone app signs in with the person's MedRad username and password.
             </Typography>
           ) : (
             <Table size="small">
@@ -277,10 +290,24 @@ const TrackingSwitchesView = () => {
             </Table>
           )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ justifyContent: 'space-between' }}>
+          {devicesFor && (devicesFor.desktop_activity || devicesFor.screen_view) ? (
+            <Button startIcon={<LaptopWindowsOutlinedIcon />} onClick={() => setConnectFor(devicesFor)} data-connect-person-laptop>
+              Connect a laptop
+            </Button>
+          ) : <span />}
           <Button onClick={() => setDevicesFor(null)}>Close</Button>
         </DialogActions>
       </Dialog>
+      <ConnectLaptopDialog
+        open={Boolean(connectFor)}
+        onClose={() => {
+          setConnectFor(null)
+          queryClient.invalidateQueries({ queryKey: ['tracking-devices'] })
+          queryClient.invalidateQueries({ queryKey: ['tracking-people'] })
+        }}
+        person={connectFor ? { id: connectFor.user_id, name: connectFor.full_name } : undefined}
+      />
     </Box>
   )
 }

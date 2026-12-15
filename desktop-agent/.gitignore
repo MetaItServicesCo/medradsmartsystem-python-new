@@ -1,0 +1,6 @@
+# Written by build-agent.ps1 for one build only.
+medrad_agent/_build.py
+build/
+dist/
+__pycache__/
+.venv/
