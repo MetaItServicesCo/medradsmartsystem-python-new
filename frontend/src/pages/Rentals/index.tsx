@@ -1849,7 +1849,9 @@ const Rentals = () => {
   const itemsRemovalTotal = useMemo(() => (finalPreview ? unbilledFee('removal') : convertItems.reduce((sum, item) => sum + Number(item.removal_fee || 0), 0)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [convertItems, finalPreview])
-  const alreadyBilledNote = finalPreview?.scheduled
+  const alreadyBilledNote = finalPreview?.finalised
+    ? `the whole agreement, on ${convertAgreement?.converted_invoice_number || 'its final invoice'}`
+    : finalPreview?.scheduled
     ? [
       finalPreview.periods_billed > 0
         ? (finalPreview.periods_billed === 1 ? 'period 1' : `periods 1-${finalPreview.periods_billed}`)
@@ -2620,8 +2622,8 @@ const Rentals = () => {
           <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><CheckCircleIcon fontSize="small" /></ListItemIcon>
           Return Equipment
         </MenuItem>
-        {/* The agreement's final invoice: what no invoice has billed yet. One per agreement, unless Billing cancelled it. */}
-        {!(actionAgreement?.converted_invoice_id && actionAgreement.converted_invoice_status !== 'cancelled') && (
+        {/* The agreement's final invoice: what no invoice has billed yet. One per agreement, unless Billing cancelled it; an overdue agreement can always get another. */}
+        {(actionAgreement?.is_overdue || !(actionAgreement?.converted_invoice_id && actionAgreement.converted_invoice_status !== 'cancelled')) && (
           <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionAgreement || isDraftAction} onClick={() => actionAgreement && openConvertDialog(actionAgreement)}>
             <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
             Create Final Invoice

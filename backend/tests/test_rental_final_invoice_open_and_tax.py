@@ -324,5 +324,59 @@ e = http.put(f"/rentals/invoices/{OLD}", json={"line_items": [{"item_number": "X
 ok("an invoice made before lines were stored keeps the tax as edited", e.status_code == 200
    and D(str(invoices_all()[[i.id for i in invoices_all()].index(OLD)].tax_amount)) == D("5.00"))
 
+print("\nD. An overdue agreement can always get another final invoice, never billing twice")
+late = agreement(committed=1, removal="0", setup="0", start=TODAY - timedelta(days=45))
+first_final = convert(late["id"], worked_hours="100.00").json()
+row = next(item for item in http.get("/rentals", params={"limit": 200}).json()["items"] if item["id"] == late["id"])
+ok("(an overdue agreement that already has a final invoice)", row["is_overdue"] is True
+   and row["converted_invoice_id"] == first_final["id"], row.get("is_overdue"))
+before = len(invoices(late["id"]))
+c = convert(late["id"])
+ok("another final invoice with nothing left to bill is refused, not the old one handed back",
+   c.status_code == 409 and len(invoices(late["id"])) == before, c.text[:160])
+c = convert(late["id"], service_fee="50.00")
+final = invoices(late["id"])[-1]
+ok("with extra charges it bills only those", c.status_code == 200 and final.id != first_final["id"]
+   and D(str(final.subtotal)) == D("50.00") and [l["item_number"] for l in editable_line_items(final.notes)] == ["SERVICE-FEE"],
+   (c.text[:160], final.subtotal))
+ok("  becomes the agreement's final invoice, periods unchanged",
+   rental_row(late["id"]).converted_invoice_id == final.id and rental_row(late["id"]).periods_billed == 1)
+
+current = agreement(committed=1, removal="0", setup="0")
+made = convert(current["id"], worked_hours="10.00").json()
+again = convert(current["id"], worked_hours="10.00")
+ok("an agreement that is not overdue still has one final invoice: the same one comes back",
+   again.status_code == 200 and again.json()["id"] == made["id"] and len(invoices(current["id"])) == 2, again.text[:160])
+
+db = Session()
+old = Rental(rental_number="RNT-LEGACY-LATE", created_by_id=BOSS, customer_name="Old", customer_email="o@x.example.com",
+             customer_phone="1", customer_address="1 St", billing_frequency="monthly", security_deposit=D("0"),
+             start_date=TODAY - timedelta(days=60), end_date=TODAY - timedelta(days=1), status=RentalStatus.ACTIVE,
+             periods_billed=0, history=[])
+db.add(old)
+db.flush()
+db.add(RentalItem(rental_id=old.id, part_id=BED, quantity=1, rental_rate=D("100"), setup_fee=D("50"), removal_fee=D("0"),
+                  shipping_fee=D("0"), labor_fee=D("0"), security_deposit=D("0"), item_status="out", part_number="MBTS0019"))
+db.commit()
+OLD_LATE = old.id
+db.close()
+whole = convert(OLD_LATE)
+ok("(an old overdue agreement billed whole: 2 months + setup)", whole.status_code == 200
+   and D(str(invoices(OLD_LATE)[-1].subtotal)) == D("250.00"), whole.text[:160])
+preview = http.get(f"/rentals/{OLD_LATE}/final-invoice-preview").json()
+ok("its preview shows nothing left: rent, fees and periods already billed", preview["finalised"] is True
+   and D(preview["rent"]) == 0 and preview["unbilled_periods"] == 0 and all(f["already_billed"] for f in preview["fees"]), preview)
+c = convert(OLD_LATE)
+ok("  another final invoice with no extras is refused, so the agreement is not billed twice",
+   c.status_code == 409 and len(invoices(OLD_LATE)) == 1, c.text[:160])
+c = convert(OLD_LATE, service_fee="40.00")
+repeat = invoices(OLD_LATE)[-1]
+ok("  with extra charges it bills only those, line by line", c.status_code == 200 and D(str(repeat.subtotal)) == D("40.00")
+   and [l["item_number"] for l in editable_line_items(repeat.notes)] == ["SERVICE-FEE"], (c.text[:160], repeat.subtotal))
+http.put(f"/rentals/invoices/{repeat.id}", json={"status": "cancelled"})
+preview = http.get(f"/rentals/{OLD_LATE}/final-invoice-preview").json()
+ok("  cancelling the later one leaves the first still counted: nothing re-billed", preview["finalised"] is True
+   and D(preview["rent"]) == 0, preview)
+
 print(f"\n{len(failures)} FAILED: {failures}" if failures else "\nALL PASSED")
 sys.exit(1 if failures else 0)

@@ -474,6 +474,8 @@ export interface RentalFinalInvoicePreview {
   /** The customer's facility is tax exempt. */
   tax_exempt?: boolean
   scheduled: boolean
+  /** An older agreement already billed whole by a final invoice: only extra charges are left. */
+  finalised?: boolean
   last_day: string | null
   periods_billed: number
   periods_covered: number
