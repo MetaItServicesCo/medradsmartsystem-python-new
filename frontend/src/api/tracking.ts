@@ -237,3 +237,16 @@ export const DESKTOP_AGENT_DOWNLOAD = '/downloads/MedRad-Agent.exe'
 /** The link that opens the installed MedRad Agent with this site's address and the code filled in. */
 export const agentPairingLink = (code: string, server = window.location.origin) =>
   `medrad-agent://pair?server=${encodeURIComponent(server)}&code=${encodeURIComponent(code)}`
+
+/**
+ * After a check-in on a Windows computer, start MedRad Agent (or nudge it if it
+ * is running) so tracking begins at once instead of waiting for it to look.
+ * Nothing happens where it is not installed. The browser asks once; "Always
+ * allow" makes it silent. Firefox is left out: there an unknown link can
+ * replace the page with an error.
+ */
+export const wakeDesktopAgent = () => {
+  const agent = navigator.userAgent
+  if (!/Windows/i.test(agent) || /Firefox/i.test(agent)) return
+  window.location.href = 'medrad-agent://wake'
+}

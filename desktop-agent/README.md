@@ -49,7 +49,9 @@ presses, clicks and scrolls. What is typed is never recorded.
      the app and presses **Connect**.
 4. If the app shows the tracking notice, the person reads it and presses
    **I agree**.
-5. The person checks in on MedRad. Within a minute the app shows **Tracking**,
+5. The person checks in on MedRad. On that laptop (Chrome or Edge), MedRad then
+   opens the app if it is not running. The first time, the browser asks to open
+   MedRad Agent: tick **Always allow** and press **Open**. Within a minute the app shows **Tracking**,
    and their row in HR → Attendance → Tracking no longer says "Desktop app not
    signed in".
 

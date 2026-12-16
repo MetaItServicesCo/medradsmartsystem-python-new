@@ -29,3 +29,14 @@ def test_other_links_are_ignored():
     assert parse_link("https://medrad.example.com") is None
     assert parse_link("medrad-agent://delete?code=x") is None
     assert parse_link("medrad-agent://pair?server=http%3A%2F%2Fevil.example&code=AAAA-BBBB")["server"] == ""
+
+
+def test_wake_link():
+    from medrad_agent.links import is_wake_link
+
+    assert is_wake_link("medrad-agent://wake")
+    assert is_wake_link("MEDRAD-AGENT://wake/")
+    assert not is_wake_link("medrad-agent://pair?code=ABCD-2345")
+    assert not is_wake_link("https://wake")
+    assert not is_wake_link("")
+    assert parse_link("medrad-agent://wake") is None  # never fills in the pairing screen

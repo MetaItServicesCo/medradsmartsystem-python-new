@@ -25,6 +25,7 @@ import {
 import { asUtc } from '@/utils/attendanceTime'
 import type { LocationProblem } from '@/utils/markLocation'
 import { useCameraFit } from '@/utils/cameraFit'
+import { type MyTracking, wakeDesktopAgent } from '@/api/tracking'
 import { cardSx, enterSx } from '@/components/ui'
 
 const ACTION_LABELS: Record<AttendanceEventType, string> = {
@@ -185,6 +186,9 @@ const SelfCheckIn = () => {
         queryClient.invalidateQueries({ queryKey: ['my-attendance-status'] })
         queryClient.invalidateQueries({ queryKey: ['my-attendance-register'] })
         close()
+        const tracking = queryClient.getQueriesData<MyTracking>({ queryKey: ['tracking-me'] }).map(([, data]) => data)
+        const wantsDesktop = tracking.some((data) => data?.features.desktop_activity || data?.features.screen_view)
+        if (wantsDesktop && (payload.event_type === 'check_in' || payload.event_type === 'break_end')) wakeDesktopAgent()
         return
       }
       setProblem(result.message)

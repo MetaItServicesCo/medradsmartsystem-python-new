@@ -4,6 +4,9 @@ The link MedRad's "Connect this laptop" button opens looks like
     medrad-agent://pair?server=https%3A%2F%2Fmedrad.example.com&code=ABCD-2345
 It only fills in the pairing screen; the person still presses Connect, so a link
 from anywhere else cannot connect the laptop to another server unnoticed.
+
+medrad-agent://wake, opened by MedRad after a check-in, only starts the app (or
+has it ask MedRad at once); it carries nothing.
 """
 
 from __future__ import annotations
@@ -57,6 +60,15 @@ def parse_link(link: str) -> dict[str, str] | None:
     code = (query.get("code") or [""])[0].strip()[:32]
     server = normalize_server((query.get("server") or [""])[0]) or ""
     return {"code": code, "server": server}
+
+
+def is_wake_link(link: str) -> bool:
+    """medrad-agent://wake, which MedRad opens after a check-in on this computer."""
+    try:
+        parts = urlsplit((link or "").strip())
+    except ValueError:
+        return False
+    return parts.scheme.lower() == SCHEME and (parts.netloc or parts.path.strip("/")).lower() == "wake"
 
 
 def saved_server(path: Path = SERVER_FILE) -> str:

@@ -27,7 +27,7 @@ from typing import Any
 from . import installer, instance, token_store
 from .activity import ActivityCounter
 from .api import AuthExpired, PermanentError, ServerClient, ServerError
-from .links import normalize_server, parse_link, save_server, saved_server
+from .links import is_wake_link, normalize_server, parse_link, save_server, saved_server
 from .probes import make_probe
 from .screen import ScreenStreamer
 from .tracker import Tracker
@@ -211,6 +211,19 @@ class AgentApp:
         self.tracker_thread = threading.Thread(target=self.tracker.run, daemon=True)
         self.tracker_thread.start()
 
+    def _wake(self) -> None:
+        """MedRad says the person just checked in here: look now, quietly, and
+        restart tracking if it had stopped for any reason."""
+        if self.screen != "status":
+            # Waiting on them (the notice, say): bring the window up so they see it.
+            self.root.deiconify()
+            self.root.lift()
+            return
+        if self.tracker is not None and self.tracker_thread is not None and self.tracker_thread.is_alive():
+            self.tracker.poll_now()
+        else:
+            self._start_tracking(self.client)
+
     def _build_status(self) -> None:
         self._clear()
         self.screen = "status"
@@ -371,6 +384,9 @@ class AgentApp:
                 self.tracker.request_stop()
             self.root.after(800, self.root.destroy)
             return
+        if message.startswith("link ") and is_wake_link(message[5:]) and self.client is not None:
+            self._wake()
+            return
         self.root.deiconify()
         self.root.lift()
         self.root.focus_force()
@@ -429,7 +445,7 @@ def main(argv: list[str] | None = None) -> None:
     root = tk.Tk()
     app = AgentApp(root, link=parse_link(link_arg) if link_arg else None)
     listener = instance.Listener(lambda message: app.q.put(("message", message)))
-    if "--background" in args and app.client is not None:
+    if ("--background" in args or (link_arg and is_wake_link(link_arg))) and app.client is not None:
         root.iconify()
     try:
         root.mainloop()
