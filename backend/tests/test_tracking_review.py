@@ -432,6 +432,16 @@ response = as_user("boss").post(summary_url, params=params)
 ok("Claude failing: a plain error, and the last summary is kept",
    response.status_code == 502 and day_of(IDS["tech"], TODAY_LOCAL)["summary"]["summary"] == "Worked in Excel and Chrome.",
    response.text[:200])
+
+
+def no_credit(payload, day_text):
+    raise RuntimeError("Error code: 400 - {'message': 'Your credit balance is too low to access the Anthropic API.'}")
+
+
+tracking_summary.write_summary = no_credit
+response = as_user("boss").post(summary_url, params=params)
+ok("no AI credit left: says so plainly, not 'try again'",
+   response.status_code == 503 and "AI credit has run out" in response.json()["detail"], response.text[:200])
 tracking_summary.write_summary = lambda payload, day_text: {**fake_write(payload, day_text), "summary": "Rewritten."}
 as_user("boss").post(summary_url, params=params)
 db = Session()

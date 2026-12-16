@@ -776,8 +776,14 @@ def write_day_summary(db: Session, user: User, day: date, tz: str, by: Optional[
     payload = tracking_summary.prompt_payload(blocks, [(a, None if b > now else b) for a, b in pieces], tz)
     try:
         result = tracking_summary.write_summary(payload, day.isoformat())
-    except Exception:
+    except Exception as exc:
         logger.exception("Tracking day summary failed for user %s on %s", user.id, day)
+        # Anthropic's own wording when the account has no credit left; retrying will not help.
+        if "credit balance is too low" in str(exc):
+            raise HTTPException(
+                status_code=503,
+                detail="AI credit has run out, so summaries cannot be written. Ask the admin to top up the Anthropic account.",
+            )
         raise HTTPException(status_code=502, detail="The AI summary could not be written just now. Try again in a minute.")
 
     values = {
