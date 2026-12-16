@@ -51,14 +51,21 @@ class ScreenStreamer(threading.Thread):
 
         _match_screen_grabber_dpi()
         headers = {"Authorization": f"Bearer {self._token}"}
+        last_problem = None
         while not self._stop.is_set():
             try:
                 with connect(self._ws_url, additional_headers=headers, open_timeout=10) as ws:
+                    if last_problem is not None:
+                        log.info("screen view connection restored")
+                    last_problem = None
                     self._pump(ws, ConnectionClosed)
             except Exception as exc:  # noqa: BLE001 — connection issues are normal; retry
                 if self._stop.is_set():
                     break
-                log.debug("screen stream connect failed: %s", exc)
+                problem = f"{type(exc).__name__}: {exc}"
+                if problem != last_problem:  # once per new reason, not every few seconds
+                    log.info("screen view not connected: %s", problem)
+                    last_problem = problem
                 self._stop.wait(RETRY_SECONDS)
 
     def _pump(self, ws, connection_closed: type[Exception]) -> None:

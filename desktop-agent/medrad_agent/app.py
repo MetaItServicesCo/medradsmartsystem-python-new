@@ -390,9 +390,28 @@ def _sharp_on_scaled_screens() -> None:
         pass
 
 
+def _setup_logging() -> None:
+    """Log to the console and to agent.log beside the app's data, so IT can send
+    it when something goes wrong. Small and rotated; nothing typed or shown."""
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    try:
+        from logging.handlers import RotatingFileHandler
+
+        from .config import DB_DIR
+
+        DB_DIR.mkdir(parents=True, exist_ok=True)
+        handlers.append(RotatingFileHandler(DB_DIR / "agent.log", maxBytes=1_000_000, backupCount=1, encoding="utf-8"))
+    except OSError:
+        pass  # no file log; the app still runs
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", handlers=handlers)
+    from . import __version__
+
+    logging.getLogger(__name__).info("MedRad Agent %s started", __version__)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = list(sys.argv[1:] if argv is None else argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    _setup_logging()
     if "--uninstall" in args:
         installer.uninstall()
         if "--quiet" not in args:

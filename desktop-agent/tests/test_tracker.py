@@ -105,3 +105,46 @@ def test_nothing_sent_without_desktop_activity(agent):
     medrad.answer = dict(ON, features={"desktop_activity": False, "screen_view": True})
     tracker.poll_state()
     assert not tracker.sampling and tracker.flush() == (0, 0)
+
+
+def test_an_unexpected_error_does_not_stop_tracking(agent, monkeypatch):
+    """Whatever goes wrong once, the loop carries on: the window would otherwise
+    keep saying "Tracking" while nothing is checked, sent or streamed."""
+    import threading
+
+    from medrad_agent import tracker as tracker_module
+
+    tracker, medrad, events = agent
+    monkeypatch.setattr(tracker_module, "STATE_POLL_SEC", 0)
+    monkeypatch.setattr(tracker_module, "_TICK_SEC", 0.01)
+    monkeypatch.setattr(tracker_module, "_RECOVER_SEC", 0.01)
+    calls = {"n": 0}
+
+    def flaky_state():
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise ValueError("something nobody expected")
+        return ON
+
+    medrad.state = flaky_state
+    thread = threading.Thread(target=tracker.run, daemon=True)
+    thread.start()
+    deadline = datetime.now() + timedelta(seconds=5)
+    while calls["n"] < 5 and datetime.now() < deadline:
+        thread.join(0.02)
+    tracker.request_stop()
+    thread.join(2)
+    assert calls["n"] >= 5, "the loop died after the unexpected error"
+    assert "offline" in events
+
+
+def test_a_web_page_instead_of_an_answer_is_offline_not_a_crash():
+    import httpx
+
+    from medrad_agent.api import ServerClient
+
+    page = httpx.MockTransport(lambda request: httpx.Response(200, text="<html>MedRad is updating</html>"))
+    client = ServerClient("https://medrad.example", token="trk_x")
+    client._client = httpx.Client(base_url="https://medrad.example/api/v1", transport=page)
+    with pytest.raises(ServerError):
+        client.state()

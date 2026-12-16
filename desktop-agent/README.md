@@ -53,6 +53,10 @@ presses, clicks and scrolls. What is typed is never recorded.
    and their row in HR → Attendance → Tracking no longer says "Desktop app not
    signed in".
 
+If a laptop stops reporting (its "seen" time in Tracking stays old while the
+person is checked in), the app's log is at `%LOCALAPPDATA%\MedRad Agent\agent.log`.
+It holds connection problems and errors only, never what is typed or shown.
+
 To remove it, use Settings → Apps → MedRad Agent → Uninstall. For a silent
 removal, run `"%LOCALAPPDATA%\Programs\MedRad Agent\MedRad Agent.exe" --uninstall --quiet`.
 Either way the laptop is signed out of MedRad. If the laptop is offline at that

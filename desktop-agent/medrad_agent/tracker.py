@@ -38,6 +38,7 @@ IDLE = "idle"
 # MedRad accepts a day's full view for this many days back (AUTHORITATIVE_DAYS_BACK).
 RESEND_DAYS = 2
 _TICK_SEC = 0.5
+_RECOVER_SEC = 30  # after an unexpected error, wait this long and carry on
 
 Emit = Callable[[str, Any], None]
 
@@ -208,21 +209,28 @@ class Tracker:
         try:
             while not self._stop.is_set():
                 now = time.monotonic()
-                if now >= next_poll or self._poll_now.is_set():
-                    self._poll_now.clear()
-                    if not self.poll_state():
-                        return
-                    next_poll = now + STATE_POLL_SEC
-                if self.sampling and now >= next_sample:
-                    self.sample_once()
-                    next_sample = now + SAMPLE_INTERVAL_SEC
-                if now >= next_upload:
-                    try:
-                        self.flush()
-                    except AuthExpired:
-                        self.emit("auth_lost", None)
-                        return
-                    next_upload = time.monotonic() + self.upload_interval
+                try:
+                    if now >= next_poll or self._poll_now.is_set():
+                        self._poll_now.clear()
+                        next_poll = now + STATE_POLL_SEC
+                        if not self.poll_state():
+                            return
+                    if self.sampling and now >= next_sample:
+                        next_sample = now + SAMPLE_INTERVAL_SEC
+                        self.sample_once()
+                    if now >= next_upload:
+                        next_upload = time.monotonic() + self.upload_interval
+                        try:
+                            self.flush()
+                        except AuthExpired:
+                            self.emit("auth_lost", None)
+                            return
+                except Exception as exc:  # noqa: BLE001
+                    # Never let one surprise end tracking while the window still says "Tracking".
+                    log.exception("tracking loop error; carrying on")
+                    self.emit("offline", str(exc))
+                    self._stop.wait(_RECOVER_SEC)
+                    continue
                 self._stop.wait(_TICK_SEC)
         finally:
             self.shutdown()

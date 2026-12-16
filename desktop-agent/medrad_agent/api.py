@@ -147,7 +147,13 @@ class ServerClient:
                 continue
 
             if response.is_success:
-                return response.json() if response.content else {}
+                if not response.content:
+                    return {}
+                try:
+                    return response.json()
+                except ValueError:
+                    # A proxy page while MedRad restarts, say: not an answer, try later.
+                    raise ServerError(f"MedRad gave an unexpected answer ({response.status_code})") from None
 
             detail = _detail(response)
             raise PermanentError(detail or f"{method} {path} failed: {response.status_code}", response.status_code, detail)
