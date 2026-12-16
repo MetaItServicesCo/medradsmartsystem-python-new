@@ -1,6 +1,6 @@
 """The tracking engine: follows MedRad's attendance, never its own buttons.
 
-Every minute it asks MedRad for this device's state. While `should_track` is
+Every 30 seconds it asks MedRad for this device's state. While `should_track` is
 true (the person is checked in, not on a break, and has agreed to the notice)
 it samples the foreground window every 15 seconds, uploads the day's blocks
 every minute, and keeps the screen-view socket open if screen view is on. When

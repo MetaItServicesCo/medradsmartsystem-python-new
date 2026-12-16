@@ -18,7 +18,7 @@ Tracker desktop app.
   stops working when the laptop is signed out, when it's removed in MedRad, or
   when the person's password changes.
 - **Tracking follows attendance.** The app has no Start, Stop or Break buttons.
-  Every minute it asks MedRad whether the person is checked in. It records only
+  Every 30 seconds it asks MedRad whether the person is checked in. It records only
   while they are checked in, not on a break, and have agreed to the notice.
 - **The notice comes first.** Nothing is collected until the person agrees to
   the tracking notice, in the app or in MedRad.
@@ -51,7 +51,7 @@ presses, clicks and scrolls. What is typed is never recorded.
    **I agree**.
 5. The person checks in on MedRad. On that laptop (Chrome or Edge), MedRad then
    opens the app if it is not running. The first time, the browser asks to open
-   MedRad Agent: tick **Always allow** and press **Open**. Within a minute the app shows **Tracking**,
+   MedRad Agent: tick **Always allow** and press **Open**. Within 30 seconds the app shows **Tracking**,
    and their row in HR → Attendance → Tracking no longer says "Desktop app not
    signed in".
 

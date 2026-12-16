@@ -30,7 +30,7 @@ IDLE_THRESHOLD_SEC = 300  # 5 min without input counts as idle
 MIN_BLOCK_SEC = 120  # shorter runs are absorbed as interruptions
 GAP_TOLERANCE_SEC = 45  # missing samples beyond this mean the agent wasn't running
 UPLOAD_INTERVAL_SEC = 60  # how often the outbox is flushed (MedRad may say otherwise)
-STATE_POLL_SEC = 60  # how often MedRad is asked whether the person is checked in
+STATE_POLL_SEC = 30  # how often MedRad is asked whether the person is checked in
 
 # How long finished samples are kept locally after they have been uploaded.
 LOCAL_RETENTION_DAYS = 7

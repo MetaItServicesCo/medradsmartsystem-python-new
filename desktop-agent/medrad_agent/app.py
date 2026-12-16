@@ -63,7 +63,7 @@ def status_text(state: dict[str, Any]) -> tuple[str, str, str]:
         if features.get("screen_view"):
             what.append("live screen view when an administrator opens it")
         return "Tracking", "You are checked in. Recording " + " and ".join(what) + ".", GREEN
-    return "Not tracking", "You are not checked in, or you are on a break. Tracking starts within a minute of checking in on MedRad.", MUTED
+    return "Not tracking", "You are not checked in, or you are on a break. Tracking starts within 30 seconds of checking in on MedRad.", MUTED
 
 
 class AgentApp:
