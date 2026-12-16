@@ -488,6 +488,12 @@ def tracking_overview(
         if user_id not in top_app or (minutes or 0) > top_app[user_id][1]:
             top_app[user_id] = (app_name, int(minutes or 0))
 
+    verdicts = dict(
+        db.query(TrackingDaySummary.user_id, TrackingDaySummary.productivity)
+        .filter(TrackingDaySummary.user_id.in_(ids), TrackingDaySummary.local_day == day)
+        .all()
+    )
+
     location_ids = [s.user_id for s in tracked if _has_consented_to(s, "location")]
     live = tracking_live.live_locations(location_ids)
     screens_live = tracking_live.screens_live([s.user_id for s in tracked if _has_consented_to(s, "screen_view")])
@@ -603,6 +609,8 @@ def tracking_overview(
                 else None
             ),
             "screen_live": user.id in screens_live,
+            # The AI's verdict on the day, once its summary is written.
+            "productivity": verdicts.get(user.id),
             "warnings": warnings,
         })
     return {"date": day, "people": people}
@@ -723,6 +731,8 @@ def _summary_payload(row: Optional[TrackingDaySummary]) -> Optional[dict[str, An
         "summary": row.summary,
         "entries": row.entries or [],
         "not_captured": row.not_captured or [],
+        "productivity": row.productivity,
+        "productivity_note": row.productivity_note,
         "block_count": row.block_count,
         "minutes": row.minutes,
         "model": row.model,
@@ -743,6 +753,13 @@ def write_person_day_summary(
     user = db.query(User).filter(User.id == user_id).first()
     if not user or is_facility_scoped_user(user):
         raise HTTPException(status_code=404, detail="User not found")
+    row = write_day_summary(db, user, day, tz, current_user)
+    return _summary_payload(row)
+
+
+def write_day_summary(db: Session, user: User, day: date, tz: str, by: Optional[User]) -> TrackingDaySummary:
+    """Write (or rewrite) and commit one person-day's summary and verdict.
+    `by` is None when the nightly job writes it."""
     start, end = _day_bounds(day, tz)
     if not tracking_summary.enabled():
         raise HTTPException(status_code=503, detail="AI summaries are switched off on this server")
@@ -769,7 +786,7 @@ def write_person_day_summary(
         "minutes": sum(block.minutes or 0 for block in blocks),
         "model": tracking_summary.model_name()[:64],
         "generated_at": datetime.utcnow(),
-        "generated_by_id": current_user.id,
+        "generated_by_id": by.id if by else None,
     }
     row = (
         db.query(TrackingDaySummary)
@@ -782,7 +799,8 @@ def write_person_day_summary(
     else:
         for key, value in values.items():
             setattr(row, key, value)
-    log_activity(db, "users", user.id, "TRACKING_SUMMARY_WRITTEN", current_user, {"date": day.isoformat()})
+    if by is not None:
+        log_activity(db, "users", user.id, "TRACKING_SUMMARY_WRITTEN", by, {"date": day.isoformat()})
     try:
         db.commit()
     except IntegrityError:
@@ -793,7 +811,7 @@ def write_person_day_summary(
             .filter(TrackingDaySummary.user_id == user.id, TrackingDaySummary.local_day == day)
             .first()
         )
-    return _summary_payload(row)
+    return row
 
 
 def _device_payload(device: TrackingDevice) -> dict[str, Any]:

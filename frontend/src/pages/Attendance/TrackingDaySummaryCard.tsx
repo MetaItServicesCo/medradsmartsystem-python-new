@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Box, Button, CircularProgress, Typography } from '@mui/material'
+import { Box, Button, Chip, CircularProgress, Typography } from '@mui/material'
 import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
-import { writeTrackingDaySummary, type TrackingPersonDay } from '@/api/tracking'
+import { writeTrackingDaySummary, type TrackingPersonDay, type TrackingProductivity } from '@/api/tracking'
 import { formatMinutes } from './TrackingDayDialog'
 
 interface Props {
@@ -25,15 +25,29 @@ const CATEGORY_LABELS: Record<string, string> = {
   uncategorized: 'Other',
 }
 
+const VERDICTS: Record<TrackingProductivity, { label: string; bg: string; fg: string }> = {
+  productive: { label: 'Productive', bg: '#DCFCE7', fg: '#166534' },
+  partly_productive: { label: 'Partly productive', bg: '#FEF3C7', fg: '#92400E' },
+  not_productive: { label: 'Not productive', bg: '#FEE2E2', fg: '#991B1B' },
+  cant_tell: { label: "Can't tell", bg: '#F3F4F6', fg: '#4B5563' },
+}
+
+/** The AI's verdict on a day, as a chip. */
+export const ProductivityChip = ({ value }: { value: TrackingProductivity }) => {
+  const verdict = VERDICTS[value] ?? VERDICTS.cant_tell
+  return <Chip size="small" label={verdict.label} sx={{ bgcolor: verdict.bg, color: verdict.fg, fontWeight: 600 }} data-productivity={value} />
+}
+
 const errorText = (error: unknown) => {
   const detail = (error as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail
   return typeof detail === 'string' ? detail : 'The AI summary could not be written just now. Try again in a minute.'
 }
 
 /**
- * Claude's plain account of the day's desktop activity, as Tracker wrote it.
- * Written the first time a finished day is opened; it only describes the
- * activity below and never judges it. Tracking never affects pay.
+ * Claude's plain account of the day's desktop activity, as Tracker wrote it,
+ * and its verdict on whether the day looked productive. Written each night for
+ * finished days, or the first time a finished day is opened. Tracking never
+ * affects pay.
  */
 const TrackingDaySummaryCard = ({ userId, date, tz, day, queryKey }: Props) => {
   const queryClient = useQueryClient()
@@ -44,6 +58,8 @@ const TrackingDaySummaryCard = ({ userId, date, tz, day, queryKey }: Props) => {
     const written = await writeTrackingDaySummary(userId, date, tz)
     // Put it into the day already loaded, rather than reloading the day (each load is audited).
     queryClient.setQueryData<TrackingPersonDay>(queryKey, (old) => (old ? { ...old, summary: written } : old))
+    // The overview shows the day's verdict too.
+    queryClient.invalidateQueries({ queryKey: ['tracking-overview', date] })
     return written
   }
   // A finished day with activity and no summary yet gets one, once (a query, so it is never sent twice).
@@ -74,6 +90,7 @@ const TrackingDaySummaryCard = ({ userId, date, tz, day, queryKey }: Props) => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1, flexWrap: 'wrap' }}>
         <AutoAwesomeOutlinedIcon sx={{ fontSize: 18, color: '#6550BD' }} />
         <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>AI summary</Typography>
+        {summary?.productivity && <ProductivityChip value={summary.productivity} />}
         <Box sx={{ flex: 1 }} />
         {(summary || stillOpen || failure) && (
           <Button size="small" onClick={() => regenerate.mutate()} disabled={busy} data-ai-summary-write
@@ -97,6 +114,11 @@ const TrackingDaySummaryCard = ({ userId, date, tz, day, queryKey }: Props) => {
 
       {summary && (
         <Box sx={{ display: 'grid', gap: 1.5 }}>
+          {summary.productivity_note && (
+            <Typography sx={{ fontSize: '0.875rem', color: '#374151', lineHeight: 1.5 }} data-productivity-note>
+              {summary.productivity_note}
+            </Typography>
+          )}
           <Typography sx={{ fontSize: '0.925rem', color: '#1F2937', lineHeight: 1.55 }} data-ai-summary-text>{summary.summary}</Typography>
           {summary.entries.length > 0 && (
             <Box sx={{ display: 'grid', gap: 0.75 }}>

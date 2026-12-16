@@ -1,9 +1,10 @@
 """Claude's plain account of one person's desktop activity for one day.
 
-Carried over from Tracker. The activity blocks are the record; the summary only
-describes them, for HR and the super admin to read. It never judges how hard
-anyone worked and never touches pay. Claude sees the apps, window titles the
-agent kept, times and input counts -- never anything typed.
+Carried over from Tracker. The activity blocks are the record; the summary
+describes them, for HR and the super admin to read, and a separate verdict says
+whether the laptop activity looked productive and why. It never touches pay.
+Claude sees the apps, window titles the agent kept, times and input counts --
+never anything typed.
 """
 from __future__ import annotations
 
@@ -22,13 +23,14 @@ CATEGORIES = [
     "development", "communication", "meetings", "research", "documentation",
     "admin", "idle", "locked", "offline", "uncategorized",
 ]
+VERDICTS = ["productive", "partly_productive", "not_productive", "cant_tell"]
 
 _SYSTEM_PROMPT = """You summarise one employee's laptop activity log for one day. \
 HR and a manager read the summary, so accuracy matters more than readability.
 
 Rules:
-- Describe ONLY what the log literally shows. Never infer intent, effort, \
-productivity, or whether work was going well. Do not judge performance.
+- In summary and entries, describe ONLY what the log literally shows. Keep any \
+judgement of the day out of them; it belongs in productivity alone.
 - Group the blocks into a small number of entries. Merge adjacent blocks that \
 clearly belong to the same task.
 - Prefer a vague true statement over a specific guessed one. "Chrome, topic not \
@@ -48,11 +50,31 @@ necessarily idleness. Treat input as supporting evidence, never as a score.
 calls, in-person discussion, reading on paper, field work away from the laptop, \
 and any stretch the laptop was off.
 - Times are local, 24-hour HH:MM. Keep descriptions factual and short. No \
-markdown, no emojis."""
+markdown, no emojis.
+
+Productivity verdict (productivity and productivity_note):
+- Judge only the checked-in time (the shifts), from the laptop log. Work time \
+is time in work apps or on work sites: business software, email, office \
+documents, spreadsheets, accounting, MedRad, work chat, research for the job. \
+Non-work time is entertainment, social media, shopping, games, personal video \
+or news, read from the app or window title.
+- "productive": most of the checked-in time the log covers is work, with \
+little locked or non-work time. "partly_productive": clear work, but long \
+locked or non-work stretches too. "not_productive": the covered time is \
+mostly non-work or locked.
+- "cant_tell" when the log cannot support a verdict: the laptop was offline \
+for most of the shift, the apps are too unclear to call work or not, or the \
+day is too short to judge. Choose it rather than guessing; field work, calls \
+and meetings happen away from the laptop.
+- Idle time inside a work app is not non-work by itself: it is often reading \
+or a call.
+- productivity_note: one to three plain sentences (max ~60 words) giving the \
+reason with the minutes behind it, for example how much checked-in time was \
+in work apps and how long the laptop was locked or offline."""
 
 _TOOL = {
     "name": "record_day_summary",
-    "description": "Record the factual summary of the day's laptop activity.",
+    "description": "Record the factual summary of the day's laptop activity and the productivity verdict.",
     "input_schema": {
         "type": "object",
         "additionalProperties": False,
@@ -84,8 +106,13 @@ _TOOL = {
                 "items": {"type": "string"},
                 "description": "Short items: kinds of work this log cannot see.",
             },
+            "productivity": {"type": "string", "enum": VERDICTS},
+            "productivity_note": {
+                "type": "string",
+                "description": "One to three plain sentences (max ~60 words): why, with the minutes behind it.",
+            },
         },
-        "required": ["summary", "entries", "not_captured"],
+        "required": ["summary", "entries", "not_captured", "productivity", "productivity_note"],
     },
 }
 
@@ -151,6 +178,8 @@ def _clean(result: dict) -> dict:
         "summary": str(result.get("summary") or "").strip()[:2000],
         "entries": entries,
         "not_captured": [str(item)[:200] for item in list(result.get("not_captured") or [])[:8]],
+        "productivity": result.get("productivity") if result.get("productivity") in VERDICTS else "cant_tell",
+        "productivity_note": str(result.get("productivity_note") or "").strip()[:1000],
     }
 
 

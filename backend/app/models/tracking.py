@@ -138,9 +138,11 @@ class TrackingLocationSample(Base):
 class TrackingDaySummary(Base):
     """Claude's plain account of one person's desktop activity for one day.
 
-    Derived from the day's activity blocks, which stay the record: a summary only
-    describes them, never judges, and never touches pay. `block_count` and
-    `minutes` are what it was written from, so a stale one can be spotted.
+    Derived from the day's activity blocks, which stay the record. The summary
+    describes them; `productivity` and its note are the AI's separate verdict on
+    whether the laptop activity looked productive. Neither touches pay.
+    `block_count` and `minutes` are what it was written from, so a stale one can
+    be spotted.
     """
 
     __tablename__ = "tracking_day_summaries"
@@ -152,6 +154,9 @@ class TrackingDaySummary(Base):
     summary = Column(String(2000), nullable=False)
     entries = Column(JSON, nullable=False, default=list)
     not_captured = Column(JSON, nullable=False, default=list)
+    # productive, partly_productive, not_productive or cant_tell; empty on older summaries.
+    productivity = Column(String(20), nullable=True)
+    productivity_note = Column(String(1000), nullable=True)
     block_count = Column(Integer, nullable=False, default=0)
     minutes = Column(Integer, nullable=False, default=0)
     model = Column(String(64), nullable=False)

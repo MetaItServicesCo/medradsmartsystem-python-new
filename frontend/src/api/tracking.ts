@@ -99,6 +99,8 @@ export interface TrackingOverviewPerson extends TrackingSwitches {
   /** Where they are now. `location` is the switch. */
   position: TrackingLocation | null
   screen_live: boolean
+  /** The AI's verdict on the day, once its summary is written. */
+  productivity: TrackingProductivity | null
   warnings: TrackingWarning[]
 }
 
@@ -143,6 +145,8 @@ export interface TrackingPersonDay {
   summary_enabled: boolean
 }
 
+export type TrackingProductivity = 'productive' | 'partly_productive' | 'not_productive' | 'cant_tell'
+
 export interface TrackingDaySummary {
   summary: string
   entries: {
@@ -154,6 +158,9 @@ export interface TrackingDaySummary {
     confidence: 'high' | 'medium' | 'low'
   }[]
   not_captured: string[]
+  /** Whether the laptop activity looked productive, and why; empty on summaries written before verdicts. */
+  productivity: TrackingProductivity | null
+  productivity_note: string | null
   /** What it was written from, to tell when newer activity has arrived. */
   block_count: number
   minutes: number

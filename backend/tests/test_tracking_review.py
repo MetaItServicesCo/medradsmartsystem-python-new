@@ -396,7 +396,8 @@ def fake_write(payload, day_text):
     seen["payload"], seen["day"] = payload, day_text
     return {"summary": "Worked in Excel and Chrome.", "entries": [
         {"start": "10:00", "end": "10:30", "minutes": 30, "category": "documentation",
-         "description": "Excel, sheet not named", "confidence": "low"}], "not_captured": ["Phone calls"]}
+         "description": "Excel, sheet not named", "confidence": "low"}], "not_captured": ["Phone calls"],
+        "productivity": "productive", "productivity_note": "50 of 60 minutes in Excel."}
 
 
 real_write = tracking_summary.write_summary
@@ -409,6 +410,10 @@ ok("a day with no desktop activity has nothing to summarise",
 response = as_user("hr").post(summary_url, params=params)
 ok("HR has it written", response.status_code == 200 and response.json()["summary"] == "Worked in Excel and Chrome.", response.text[:300])
 ok("...from what it covers", response.json()["block_count"] == 3 and response.json()["minutes"] == 60, response.json())
+ok("...with its verdict and why", response.json()["productivity"] == "productive"
+   and response.json()["productivity_note"] == "50 of 60 minutes in Excel.", response.json())
+ok("the overview shows the day's verdict, and none where there is no summary",
+   row_of(overview().json(), "tech")["productivity"] == "productive" and row_of(overview().json(), "field")["productivity"] is None)
 ok("Claude is shown the blocks in local time with input counts, nothing typed",
    [b["app"] for b in seen["payload"]["blocks"]] == ["Excel", "Chrome", "Excel"]
    and set(seen["payload"]["blocks"][0]) == {"start", "end", "app", "minutes", "titles", "keys", "clicks", "active_ratio"}
@@ -457,7 +462,7 @@ tool_reply = type("Reply", (), {"usage": None, "content": [type("Block", (), {
     "type": "tool_use", "name": "record_day_summary",
     "input": {"summary": " Used Excel. ", "entries": [
         {"start": "10:00:59", "end": "11:00", "minutes": 60, "category": "gaming", "description": "x", "confidence": "sure"}],
-        "not_captured": ["Meetings"] * 12},
+        "not_captured": ["Meetings"] * 12, "productivity": "great", "productivity_note": " Mostly Excel. "},
 })()]})()
 module, messages = _fake_anthropic(tool_reply)
 sys.modules["anthropic"] = module
@@ -468,7 +473,10 @@ ok("Claude is made to answer through the summary tool, with the rules cached",
 ok("whatever comes back is tidied: unknown category and confidence fall back, lists capped",
    result["summary"] == "Used Excel." and result["entries"][0]["category"] == "uncategorized"
    and result["entries"][0]["confidence"] == "low" and result["entries"][0]["start"] == "10:00"
-   and len(result["not_captured"]) == 8, result)
+   and len(result["not_captured"]) == 8 and result["productivity"] == "cant_tell"
+   and result["productivity_note"] == "Mostly Excel.", result)
+ok("the verdict is asked for in the tool", messages.sent["tools"][0]["input_schema"]["properties"]["productivity"]["enum"]
+   == ["productive", "partly_productive", "not_productive", "cant_tell"])
 module, messages = _fake_anthropic(type("Reply", (), {"usage": None, "content": []})())
 sys.modules["anthropic"] = module
 try:
@@ -478,7 +486,57 @@ except RuntimeError:
     no_answer = True
 ok("no answer from Claude is an error, never an empty summary", no_answer)
 del sys.modules["anthropic"]
+
+# ── C4 ─────────────────────────────────────────────────────────────────────────
+section("C4. Finished days are summarised on their own")
+from app.jobs.tracking_day_summaries import run_tracking_summaries  # noqa: E402
+
+DONE = D + timedelta(days=1)
+seed = Session()
+some_device = seed.query(TrackingDevice).first().id
+seed.add(TrackingActivityBlock(
+    user_id=NIGHT, device_id=some_device, local_day=DONE, started_at=karachi(DONE, "19:30"),
+    ended_at=karachi(DONE, "20:30"), app="Outlook", titles=["Inbox"], minutes=60, tz="Asia/Karachi",
+    keys=100, clicks=20, scrolls=1, mouse_px=10, active_samples=8, samples=10,
+))
+# The tech's day is still open (checked in two hours ago): its summary is cleared to show it waits.
+seed.query(TrackingDaySummary).filter(TrackingDaySummary.user_id == IDS["tech"]).delete()
+seed.commit()
+audits_before = seed.query(AuditLog).filter(AuditLog.action == "TRACKING_SUMMARY_WRITTEN").count()
+seed.close()
+
+settings.AI_EXTRACTION_ENABLED, settings.ANTHROPIC_API_KEY = True, "test-key"
+tracking_summary.write_summary = fake_write
+db = Session()
+first_pass = run_tracking_summaries(db)
+db.close()
+db = Session()
+night_row = db.query(TrackingDaySummary).filter(TrackingDaySummary.user_id == NIGHT, TrackingDaySummary.local_day == DONE).first()
+ok("a finished day is written with its verdict, by no one", first_pass["written"] == 1 and night_row is not None
+   and night_row.productivity == "productive" and night_row.generated_by_id is None, first_pass)
+ok("a day whose shift is still open waits",
+   db.query(TrackingDaySummary).filter(TrackingDaySummary.user_id == IDS["tech"]).count() == 0)
+ok("the automatic one is not a look in the audit log",
+   db.query(AuditLog).filter(AuditLog.action == "TRACKING_SUMMARY_WRITTEN").count() == audits_before)
+night_row.productivity = None  # written before verdicts existed
+db.commit()
+db.close()
+db = Session()
+ok("a summary with no verdict is rewritten once, then nothing is due",
+   run_tracking_summaries(db)["written"] == 1 and run_tracking_summaries(db)["written"] == 0)
+db.close()
+tracking_summary.write_summary = failing_write
+db = Session()
+db.query(TrackingDaySummary).filter(TrackingDaySummary.user_id == NIGHT).delete()
+db.commit()
+failed_pass = run_tracking_summaries(db)
+db.close()
+ok("Claude failing: counted, never raised", failed_pass == {"written": 0, "failed": 1}, failed_pass)
+tracking_summary.write_summary = real_write
 settings.AI_EXTRACTION_ENABLED, settings.ANTHROPIC_API_KEY = False, ""
+db = Session()
+ok("switched off: the pass does nothing", run_tracking_summaries(db).get("off") == 1)
+db.close()
 
 # ── D ──────────────────────────────────────────────────────────────────────────
 section("D. Live screen view")

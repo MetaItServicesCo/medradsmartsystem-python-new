@@ -21,6 +21,7 @@ import { asUtc, DEFAULT_EVENT_TIMEZONE } from '@/utils/attendanceTime'
 import { isRoughLocation } from '@/utils/markLocation'
 import TrackingMap, { type MapPin } from './TrackingMap'
 import TrackingDayDialog, { formatMinutes, MarkPlace, percent } from './TrackingDayDialog'
+import { ProductivityChip } from './TrackingDaySummaryCard'
 import ScreenViewDialog from './ScreenViewDialog'
 
 export const WARNING_LABELS: Record<TrackingWarning, string> = {
@@ -154,6 +155,7 @@ const TrackingOverviewPanel = ({ canWatchScreens }: Props) => {
                           {formatMinutes(person.activity.minutes)} · {percent(person.activity.active_ratio)} active
                         </Typography>
                         <Typography sx={{ color: '#6B7280', fontSize: '0.75rem' }}>Mostly {person.activity.top_app}</Typography>
+                        {person.productivity && <Box sx={{ mt: 0.5 }}><ProductivityChip value={person.productivity} /></Box>}
                       </>
                     ) : <Typography sx={{ color: '#9CA3AF', fontSize: '0.8rem' }}>Nothing yet</Typography>
                   ) : <Typography sx={{ color: '#9CA3AF', fontSize: '0.8rem' }}>Off</Typography>}

@@ -105,6 +105,14 @@ async def refresh_assistant_knowledge_base():
     schedule_startup_refresh()
 
 
+@app.on_event("startup")
+async def start_tracking_day_summaries():
+    """Write each finished tracked day's AI summary and verdict, every half hour."""
+    from app.jobs.tracking_day_summaries import start_tracking_summary_worker
+
+    start_tracking_summary_worker()
+
+
 @app.on_event("shutdown")
 async def stop_realtime_backplane():
     await websocket_manager.close()
