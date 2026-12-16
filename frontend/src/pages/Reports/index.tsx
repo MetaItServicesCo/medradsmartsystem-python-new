@@ -196,6 +196,15 @@ const Reports = () => {
     if (report) setSelectedService(report)
   }, [highlightedServiceRequestId, selectedService, serviceQ.data?.items, tab])
 
+  // Drop the request from the address too, or the effect above opens it again at once.
+  const closeServiceReport = () => {
+    setSelectedService(null)
+    if (!params.has('serviceRequest')) return
+    const next = new URLSearchParams(params)
+    next.delete('serviceRequest')
+    setParams(next, { replace: true })
+  }
+
   const openActions = (event: MouseEvent<HTMLElement>, item: ServiceReport | InspectionReport | ServiceHistoryReport) => {
     setActionAnchor(event.currentTarget)
     setActionItem(item)
@@ -435,7 +444,7 @@ const Reports = () => {
         )}
       </Menu>
 
-      <ServiceReportDialog report={selectedService} onClose={() => setSelectedService(null)} />
+      <ServiceReportDialog report={selectedService} onClose={closeServiceReport} />
       <InspectionReportDialog report={selectedInspection} onClose={() => setSelectedInspection(null)} />
       <HistoryDialog item={selectedHistory} onClose={() => setSelectedHistory(null)} />
     </Box>
