@@ -3,16 +3,20 @@
 A. "Convert to Invoice" bills only what no invoice has billed. The first
    invoice already carries period one and the one-time fees, so a one-period
    agreement converted straight away has nothing left to bill -- unless a fee
-   was left off the first invoice on purpose (removal, billed on collection),
-   the equipment came back late, or extra charges are entered. The periods it
-   bills are recorded, so the schedule never bills them again. An agreement
-   from before scheduled billing is billed whole, exactly as before.
+   was left off the first invoice on purpose (removal, billed on collection)
+   or the equipment came back late. The periods it bills are recorded, so the
+   schedule never bills them again. An agreement from before scheduled
+   billing is billed whole, exactly as before.
 B. An agreement can be kept open until returned: committed periods are the
    minimum term, then one period at a time while anything is out. Fixed-term
    agreements bill exactly as before.
 C. Changing a rental invoice's lines in Billing recalculates its tax by the
    rule it was made with (8.25% on rent and logistics, never on deposits or
    labor) -- unless Billing typed the tax in. Other edits leave tax alone.
+D. Create Final Invoice is offered once, only when the agreement is overdue
+   or its equipment is back with something left to bill; the days kept past
+   the end date are billed per item at the day rate (a month = 30 days, a
+   week = 7), and can be changed in the window.
 
     DATABASE_URL=sqlite:// venv312/Scripts/python.exe tests/test_rental_final_invoice_open_and_tax.py
 """
@@ -133,6 +137,14 @@ def rental_row(rental_id):
         db.close()
 
 
+def D_END(row):
+    return date.fromisoformat(row["end_date"])
+
+
+def listed(rental_id):
+    return next(item for item in http.get("/rentals", params={"limit": 500}).json()["items"] if item["id"] == rental_id)
+
+
 def convert(rental_id, **extra):
     return http.post(f"/rentals/{rental_id}/convert-to-invoice", json={"action": "convert_to_invoice", **extra})
 
@@ -178,14 +190,13 @@ r = agreement(committed=1, removal="0")
 first = invoices(r["id"])
 ok("a one-period agreement's first invoice carries period one and its fees", len(first) == 1
    and D(str(first[0].subtotal)) == D("1500.00"), [(i.invoice_number, i.subtotal) for i in first])
-c = convert(r["id"])
-ok("converting it straight away bills nothing twice: refused, nothing created",
-   c.status_code == 409 and "Nothing is left to bill" in c.json()["detail"] and len(invoices(r["id"])) == 1, c.text[:200])
-c = convert(r["id"], worked_hours="120.00", service_fee="80.00")
-final = invoices(r["id"])[-1]
-ok("extra charges alone are billed, untaxed (labor and service)", c.status_code == 200 and len(invoices(r["id"])) == 2
-   and D(str(final.subtotal)) == D("200.00") and D(str(final.tax_amount)) == D("0.00"), c.text[:200])
-ok("  and listed line by line", [l["item_number"] for l in editable_line_items(final.notes)] == ["WORKED-HOURS", "SERVICE-FEE"])
+c = convert(r["id"], worked_hours="120.00")
+ok("no final invoice while the equipment is out and the agreement is not overdue: refused, nothing created",
+   c.status_code == 409 and "once the agreement is overdue" in c.json()["detail"] and len(invoices(r["id"])) == 1, c.text[:200])
+set_return(r["id"], TODAY)
+c = convert(r["id"], worked_hours="120.00")
+ok("returned on time with nothing left to bill: still refused, nothing created",
+   c.status_code == 409 and len(invoices(r["id"])) == 1, c.text[:200])
 
 # RNT-000107: the removal fee taken off the first invoice on purpose, billed on collection.
 r = agreement(committed=1)
@@ -198,9 +209,11 @@ ok("(removal taken off the first invoice in Billing; its tax follows: 8.25% of $
 preview = http.get(f"/rentals/{r['id']}/final-invoice-preview").json()
 ok("the preview shows rent and setup billed, removal not", preview["unbilled_periods"] == 0 and D(preview["rent"]) == 0
    and {f["kind"]: f["already_billed"] for f in preview["fees"] if D(f["amount"]) > 0} == {"setup": True, "removal": False}, preview)
+ok("  not offered while the equipment is out", convert(r["id"]).status_code == 409 and len(invoices(r["id"])) == 1)
+set_return(r["id"], TODAY)
 c = convert(r["id"])
 final = invoices(r["id"])[-1]
-ok("the final invoice bills only the removal: $750 + $61.88 tax", c.status_code == 200
+ok("returned: the final invoice bills only the removal: $750 + $61.88 tax", c.status_code == 200
    and D(str(final.subtotal)) == D("750.00") and D(str(final.tax_amount)) == D("61.88")
    and D(str(final.total_amount)) == D("811.88"), (final.subtotal, final.tax_amount, final.total_amount))
 
@@ -222,22 +235,25 @@ DUP = duplicate.id
 db.close()
 ok("(an old duplicate made by Convert to Invoice before this fix)", convert(r["id"]).json().get("invoice_number") == "INV-RENTAL-DUP")
 cancel = http.put(f"/rentals/invoices/{DUP}", json={"status": "cancelled"})
+set_return(r["id"], TODAY)
 c = convert(r["id"])
 final = invoices(r["id"])[-1]
 ok("once Billing cancels it, the agreement converts again and bills only the removal: $811.88", cancel.status_code == 200
    and c.status_code == 200 and final.id != DUP and D(str(final.total_amount)) == D("811.88"), (cancel.text[:120], c.text[:160]))
 
-# Kept late: the extra period is billed once, and the schedule does not bill it again.
+# Kept late: the days past the end date are billed by the day ($750 a month = $25.00 a day).
 r = agreement(committed=1, removal="0", setup="0", start=TODAY - timedelta(days=45))
+late_days = (TODAY - D_END(r)).days
 set_return(r["id"], TODAY)
 c = convert(r["id"])
 final = invoices(r["id"])[-1]
-ok("returned late: the period beyond the one invoiced is billed", c.status_code == 200
-   and D(str(final.subtotal)) == D("750.00") and "period 2" in editable_line_items(final.notes)[0]["description"],
-   (c.text[:160], final.subtotal))
-ok("  and recorded as billed", rental_row(r["id"]).periods_billed == 2)
+ok("returned late: the days past the end date are billed at the day rate", c.status_code == 200
+   and D(str(final.subtotal)) == D("25.00") * late_days
+   and editable_line_items(final.notes)[0]["description"].startswith(f"Hospital Bed - overdue {late_days} days after"),
+   (c.text[:160], final.subtotal, late_days))
+ok("  the periods stay as invoiced", rental_row(r["id"]).periods_billed == 1)
 bill(40)
-ok("  so the schedule never bills it again", len(invoices(r["id"])) == 2)
+ok("  and the schedule bills nothing more", len(invoices(r["id"])) == 2)
 
 # An agreement from before scheduled billing: exactly as it always was.
 db = Session()
@@ -251,6 +267,7 @@ db.add(RentalItem(rental_id=legacy.id, part_id=BED, quantity=1, rental_rate=D("1
 db.commit()
 LEGACY = legacy.id
 db.close()
+set_return(LEGACY, TODAY)
 c = convert(LEGACY)
 final = invoices(LEGACY)[-1]
 ok("an agreement from before scheduled billing is billed whole, as before (2 months + setup)", c.status_code == 200
@@ -324,59 +341,83 @@ e = http.put(f"/rentals/invoices/{OLD}", json={"line_items": [{"item_number": "X
 ok("an invoice made before lines were stored keeps the tax as edited", e.status_code == 200
    and D(str(invoices_all()[[i.id for i in invoices_all()].index(OLD)].tax_amount)) == D("5.00"))
 
-print("\nD. An overdue agreement can always get another final invoice, never billing twice")
+print("\nD. Create Final Invoice: only when overdue or returned, the overdue days billed by the day")
+from types import SimpleNamespace  # noqa: E402
+rate = lambda freq, amount, **kw: rentals._day_rate(SimpleNamespace(billing_frequency=freq, **kw), amount)
+ok("a day of a month is the rate / 30, of a week / 7, of a quarter / 91, of a custom period its own length",
+   rate("monthly", "100") == D("3.33") and rate("weekly", "70") == D("10.00") and rate("quarterly", "910") == D("10.00")
+   and rate("custom", "70", start_date=TODAY, end_date=TODAY + timedelta(days=20), committed_periods=3) == D("10.00"))
+
 late = agreement(committed=1, removal="0", setup="0", start=TODAY - timedelta(days=45))
-first_final = convert(late["id"], worked_hours="100.00").json()
-row = next(item for item in http.get("/rentals", params={"limit": 200}).json()["items"] if item["id"] == late["id"])
-ok("(an overdue agreement that already has a final invoice)", row["is_overdue"] is True
-   and row["converted_invoice_id"] == first_final["id"], row.get("is_overdue"))
-before = len(invoices(late["id"]))
+late_days = (TODAY - D_END(late)).days
+row = listed(late["id"])
+ok("(an overdue agreement, its equipment still out)", row["is_overdue"] is True and late_days > 0, row.get("is_overdue"))
+ok("it offers Create Final Invoice", row["final_invoice_offered"] is True)
+preview = http.get(f"/rentals/{late['id']}/final-invoice-preview").json()
+ok("the preview counts the days past the end date, to today, at $25.00 a day",
+   [(o["days"], o["day_rate"]) for o in preview["overdue"]] == [(late_days, "25.00")] and D(preview["rent"]) == 0, preview.get("overdue"))
 c = convert(late["id"])
-ok("another final invoice with nothing left to bill is refused, not the old one handed back",
-   c.status_code == 409 and len(invoices(late["id"])) == before, c.text[:160])
-c = convert(late["id"], service_fee="50.00")
 final = invoices(late["id"])[-1]
-ok("with extra charges it bills only those", c.status_code == 200 and final.id != first_final["id"]
-   and D(str(final.subtotal)) == D("50.00") and [l["item_number"] for l in editable_line_items(final.notes)] == ["SERVICE-FEE"],
-   (c.text[:160], final.subtotal))
-ok("  becomes the agreement's final invoice, periods unchanged",
-   rental_row(late["id"]).converted_invoice_id == final.id and rental_row(late["id"]).periods_billed == 1)
+ok("the final invoice bills those days, taxed like rent", c.status_code == 200
+   and D(str(final.subtotal)) == D("25.00") * late_days
+   and D(str(final.tax_amount)) == rental_billing.rental_tax_on(D("25.00") * late_days, False), (c.text[:160], final.subtotal, final.tax_amount))
+ok("  one line: the item, its days and day rate", [(l["item_number"], l["quantity"], l["unit_price"]) for l in editable_line_items(final.notes)]
+   == [("MBTS0019", late_days, 25.0)], editable_line_items(final.notes))
+ok("  the periods stay as invoiced", rental_row(late["id"]).periods_billed == 1)
+ok("once made, it is no longer offered", listed(late["id"])["final_invoice_offered"] is False)
+again = convert(late["id"])
+ok("  and asking again hands back the same invoice, nothing new", again.status_code == 200 and again.json()["id"] == c.json()["id"]
+   and len(invoices(late["id"])) == 2, again.text[:160])
+
+edited = agreement(committed=1, removal="0", setup="0", start=TODAY - timedelta(days=45))
+item_id = edited["items"][0]["id"]
+c = convert(edited["id"], overdue_items=[{"item_id": item_id, "days": 2, "day_rate": "30.00"}])
+final = invoices(edited["id"])[-1]
+ok("days and day rate changed in the window are billed as changed: 2 days at $30", c.status_code == 200
+   and D(str(final.subtotal)) == D("60.00") and "overdue 2 days" in editable_line_items(final.notes)[0]["description"], (c.text[:160], final.subtotal))
+other = agreement(committed=1, removal="0", setup="0", start=TODAY - timedelta(days=45))
+c = convert(other["id"], overdue_items=[{"item_id": 999999, "days": 2, "day_rate": "30.00"}])
+ok("an item from another agreement is refused", c.status_code == 422 and len(invoices(other["id"])) == 1, c.text[:160])
+c = convert(other["id"], overdue_items=[{"item_id": other["items"][0]["id"], "days": -1, "day_rate": "30.00"}])
+ok("negative days are refused", c.status_code == 422 and len(invoices(other["id"])) == 1, c.text[:160])
 
 current = agreement(committed=1, removal="0", setup="0")
-made = convert(current["id"], worked_hours="10.00").json()
-again = convert(current["id"], worked_hours="10.00")
-ok("an agreement that is not overdue still has one final invoice: the same one comes back",
-   again.status_code == 200 and again.json()["id"] == made["id"] and len(invoices(current["id"])) == 2, again.text[:160])
+ok("not overdue, equipment out: not offered", listed(current["id"])["final_invoice_offered"] is False)
+set_return(current["id"], TODAY)
+ok("returned on time with nothing left: not offered", listed(current["id"])["final_invoice_offered"] is False)
+pickup = agreement(committed=1)
+opening = invoices(pickup["id"])[0]
+edit_lines(opening.id, lambda line: line["item_number"] != "REMOVAL")
+set_return(pickup["id"], TODAY)
+ok("returned with the removal fee still to bill: offered", listed(pickup["id"])["final_invoice_offered"] is True)
+opened = agreement(committed=1, removal="0", setup="0", open_ended=True, start=TODAY - timedelta(days=45))
+ok("an open agreement is never overdue: not offered while out", listed(opened["id"])["final_invoice_offered"] is False)
 
 db = Session()
 old = Rental(rental_number="RNT-LEGACY-LATE", created_by_id=BOSS, customer_name="Old", customer_email="o@x.example.com",
              customer_phone="1", customer_address="1 St", billing_frequency="monthly", security_deposit=D("0"),
-             start_date=TODAY - timedelta(days=60), end_date=TODAY - timedelta(days=1), status=RentalStatus.ACTIVE,
+             start_date=TODAY - timedelta(days=60), end_date=TODAY - timedelta(days=10), status=RentalStatus.ACTIVE,
              periods_billed=0, history=[])
 db.add(old)
 db.flush()
 db.add(RentalItem(rental_id=old.id, part_id=BED, quantity=1, rental_rate=D("100"), setup_fee=D("50"), removal_fee=D("0"),
-                  shipping_fee=D("0"), labor_fee=D("0"), security_deposit=D("0"), item_status="out", part_number="MBTS0019"))
+                  shipping_fee=D("0"), labor_fee=D("0"), security_deposit=D("0"), item_status="out", part_number="MBTS0019",
+                  part_description="Hospital Bed"))
+db.add(RentalItem(rental_id=old.id, part_id=BED, quantity=1, rental_rate=D("60"), setup_fee=D("0"), removal_fee=D("0"),
+                  shipping_fee=D("0"), labor_fee=D("0"), security_deposit=D("0"), item_status="returned", part_number="MBTS0020",
+                  part_description="Monitor", returned_at=TODAY - timedelta(days=7)))
 db.commit()
 OLD_LATE = old.id
 db.close()
-whole = convert(OLD_LATE)
-ok("(an old overdue agreement billed whole: 2 months + setup)", whole.status_code == 200
-   and D(str(invoices(OLD_LATE)[-1].subtotal)) == D("250.00"), whole.text[:160])
-preview = http.get(f"/rentals/{OLD_LATE}/final-invoice-preview").json()
-ok("its preview shows nothing left: rent, fees and periods already billed", preview["finalised"] is True
-   and D(preview["rent"]) == 0 and preview["unbilled_periods"] == 0 and all(f["already_billed"] for f in preview["fees"]), preview)
+ok("(an old agreement, overdue: one item out, one back 3 days late)", listed(OLD_LATE)["final_invoice_offered"] is True)
 c = convert(OLD_LATE)
-ok("  another final invoice with no extras is refused, so the agreement is not billed twice",
-   c.status_code == 409 and len(invoices(OLD_LATE)) == 1, c.text[:160])
-c = convert(OLD_LATE, service_fee="40.00")
-repeat = invoices(OLD_LATE)[-1]
-ok("  with extra charges it bills only those, line by line", c.status_code == 200 and D(str(repeat.subtotal)) == D("40.00")
-   and [l["item_number"] for l in editable_line_items(repeat.notes)] == ["SERVICE-FEE"], (c.text[:160], repeat.subtotal))
-http.put(f"/rentals/invoices/{repeat.id}", json={"status": "cancelled"})
-preview = http.get(f"/rentals/{OLD_LATE}/final-invoice-preview").json()
-ok("  cancelling the later one leaves the first still counted: nothing re-billed", preview["finalised"] is True
-   and D(preview["rent"]) == 0, preview)
+final = invoices(OLD_LATE)[-1]
+lines = editable_line_items(final.notes)
+ok("billed for its term (2 months of both items + setup) and each item's own overdue days",
+   c.status_code == 200 and D(str(final.subtotal)) == D("320") + D("50") + D("3.33") * 10 + D("2.00") * 3, (c.text[:160], final.subtotal))
+ok("  the overdue lines: 10 days at $3.33, 3 days at $2.00",
+   [(l["item_number"], l["quantity"], l["unit_price"]) for l in lines if "overdue" in l["description"]]
+   == [("MBTS0019", 10, 3.33), ("MBTS0020", 3, 2.0)], lines)
 
 print(f"\n{len(failures)} FAILED: {failures}" if failures else "\nALL PASSED")
 sys.exit(1 if failures else 0)

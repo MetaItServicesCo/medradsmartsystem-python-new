@@ -312,6 +312,13 @@ preview = http.get(f"/rentals/{r['id']}/final-invoice-preview").json()
 state = {c["label"]: (c["already_billed"], c["quantity"]) for c in preview["other_charges"]}
 ok("the final-invoice preview: Permit and Calibration billed; Cleaning for period 3, still unbilled; Disposal due",
    state == {"Permit": (True, 1), "Cleaning": (False, 1), "Calibration": (True, 1), "Disposal": (False, 1)}, state)
+session = Session()
+row = session.get(Rental, r["id"])
+row.actual_return_date = row.end_date  # returned on its end date: a final invoice is made at return
+for rental_item in row.items:
+    rental_item.item_status = RentalItemStatus.RETURNED.value
+session.commit()
+session.close()
 converted = http.post(f"/rentals/{r['id']}/convert-to-invoice", json={"action": "convert_to_invoice"})
 final = invoices(r["id"])[-1]
 ok("the final invoice bills period 3 with Cleaning, and Disposal untaxed: $135 + $9.08", converted.status_code == 200
@@ -341,7 +348,7 @@ ok("  so the final invoice bills them once: $45 + $3.71", converted.status_code 
    and sum(D(str(line["total_amount"])) for line in editable_line_items(final.notes) if line["item_number"].startswith("OTHER-")) == D("45.00"),
    (converted.text[:200], codes(final)))
 
-# "Every invoice" on a final invoice that bills extra periods: once per period.
+# Kept late: the days past the end are billed by the day; no new period, so "every invoice" is not billed again.
 r = agreement([{"label": "Cleaning", "amount": "10", "taxable": True, "bill_on": "every"}], committed=1, start=TODAY - timedelta(days=45))
 session = Session()
 row = session.get(Rental, r["id"])
@@ -353,9 +360,10 @@ session.close()
 converted = http.post(f"/rentals/{r['id']}/convert-to-invoice", json={"action": "convert_to_invoice"})
 final = invoices(r["id"])[-1]
 cleaning = [line for line in editable_line_items(final.notes) if line["item_number"].startswith("OTHER-")]
-ok("kept one period late: Cleaning billed for that period with the rent ($110 + $9.08)", converted.status_code == 200
-   and (final.subtotal, final.tax_amount) == (D("110.00"), D("9.08")) and len(cleaning) == 1 and cleaning[0]["quantity"] == 1,
-   (converted.text[:200], final.subtotal, final.tax_amount, cleaning))
+late_days = (TODAY - date.fromisoformat(r["end_date"])).days
+ok("kept late: the days past the end billed at $3.33 a day, Cleaning not billed again", converted.status_code == 200
+   and final.subtotal == D("3.33") * late_days and not cleaning,
+   (converted.text[:200], final.subtotal, late_days, cleaning))
 
 # Billing removes a taxable other charge from an invoice: its tax goes with it.
 r = agreement([{"label": "Cleaning", "amount": "100", "taxable": True, "bill_on": "first"}], committed=1)

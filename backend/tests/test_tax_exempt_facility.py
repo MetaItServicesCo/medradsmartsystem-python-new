@@ -38,7 +38,7 @@ from app.models.facility import Facility  # noqa: E402
 from app.models.inventory import InventoryPart  # noqa: E402
 from app.models.invoice import Invoice  # noqa: E402
 from app.models.modality import Modality, ModalityCategory  # noqa: E402
-from app.models.rental import Rental  # noqa: E402
+from app.models.rental import Rental, RentalItemStatus  # noqa: E402
 from app.models.service_request import Priority, ServiceRequest, ServiceRequestStatus  # noqa: E402
 from app.models.tier import Tier  # noqa: E402
 from app.models.user import User, UserRole, UserType  # noqa: E402
@@ -279,6 +279,17 @@ def bills(rental_id):
         db.close()
 
 
+def returned(rental_id):
+    """The equipment back on its end date: a final invoice is made at return."""
+    db = Session()
+    rental = db.get(Rental, rental_id)
+    rental.actual_return_date = rental.end_date
+    for item in rental.items:
+        item.item_status = RentalItemStatus.RETURNED.value
+    db.commit()
+    db.close()
+
+
 def bill_next(rental_id):
     db = Session()
     made = rental_billing._generate_period_invoice(db, db.get(Rental, rental_id))
@@ -323,10 +334,12 @@ unsigned = agreement(TAXED)
 r = http.put(f"{V1}/rentals/{unsigned}", json={"facility_id": EXEMPT, "customer_user_id": BUYER[EXEMPT], "customer_phone": "2145550100"})
 ok("moving an unsigned agreement to the exempt facility removes the tax from its invoice", r.status_code == 200
    and money(bills(unsigned)[0].tax_amount) == 0 and label(bills(unsigned)[0]) == "Tax (Exempt)", (r.text[:200], bills(unsigned)[0].tax_amount))
+returned(unsigned)
 preview = http.get(f"{V1}/rentals/{unsigned}/final-invoice-preview").json()
 r = http.post(f"{V1}/rentals/{unsigned}/convert-to-invoice", json={"action": "convert_to_invoice", "shipping_fee": "100"})
 final = bills(unsigned)[-1]
 ok("its final invoice has none", preview["tax_exempt"] and r.status_code == 200 and money(final.tax_amount) == 0 and money(final.total_amount) == money(final.subtotal) >= D("100"), r.text)
+returned(walk_in)
 r = http.post(f"{V1}/rentals/{walk_in}/convert-to-invoice", json={"action": "convert_to_invoice", "shipping_fee": "100"})
 final = bills(walk_in)[-1]  # rent and shipping: all of it taxable
 ok("  another customer's is taxed as before", r.status_code == 200 and money(final.tax_amount) == rental_billing.rental_tax_on(money(final.subtotal), False) > 0, r.text)

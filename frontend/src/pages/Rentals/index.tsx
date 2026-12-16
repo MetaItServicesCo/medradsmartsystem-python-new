@@ -691,6 +691,8 @@ const Rentals = () => {
   })
 
   const [convertAgreement, setConvertAgreement] = useState<Rental | null>(null)
+  // Overdue days and day rates changed in the Create Final Invoice window, by item.
+  const [overdueEdits, setOverdueEdits] = useState<Record<number, { days?: number; day_rate?: number }>>({})
   const [invoiceDetails, setInvoiceDetails] = useState<RentalInvoiceCreatePayload>(emptyInvoiceDetails())
 
   const [invoiceEdit, setInvoiceEdit] = useState<RentalInvoice | null>(null)
@@ -1737,6 +1739,7 @@ const Rentals = () => {
   const openConvertDialog = (rental: Rental) => {
     closeActions()
     setConvertAgreement(rental)
+    setOverdueEdits({})
     setInvoiceDetails({
       ...emptyInvoiceDetails(),
       payment_method: rental.converted_invoice_payment_method || 'bank_transfer',
@@ -1849,9 +1852,7 @@ const Rentals = () => {
   const itemsRemovalTotal = useMemo(() => (finalPreview ? unbilledFee('removal') : convertItems.reduce((sum, item) => sum + Number(item.removal_fee || 0), 0)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [convertItems, finalPreview])
-  const alreadyBilledNote = finalPreview?.finalised
-    ? `the whole agreement, on ${convertAgreement?.converted_invoice_number || 'its final invoice'}`
-    : finalPreview?.scheduled
+  const alreadyBilledNote = finalPreview?.scheduled
     ? [
       finalPreview.periods_billed > 0
         ? (finalPreview.periods_billed === 1 ? 'period 1' : `periods 1-${finalPreview.periods_billed}`)
@@ -1880,14 +1881,23 @@ const Rentals = () => {
   }, [finalPreview, convertItems, billingPeriods])
   const convertOtherTotal = convertOtherCharges.reduce((sum, charge) => sum + charge.amount * charge.quantity, 0)
   const convertOtherTaxable = convertOtherCharges.reduce((sum, charge) => sum + (charge.taxable ? charge.amount * charge.quantity : 0), 0)
+  // Days kept past the end date, per item: counted by the server, changeable here; taxed like rent.
+  const convertOverdue = (finalPreview?.overdue || []).map(row => ({
+    ...row,
+    days: overdueEdits[row.item_id]?.days ?? row.days,
+    day_rate: overdueEdits[row.item_id]?.day_rate ?? Number(row.day_rate),
+  }))
+  const overdueLineTotal = (row: { days: number; day_rate: number; quantity: number }) => (Math.round(row.day_rate * 100) / 100) * row.days * row.quantity
+  const convertOverdueTotal = convertOverdue.reduce((sum, row) => sum + overdueLineTotal(row), 0)
   const convertShippingTotal = Number(invoiceDetails.shipping_fee || 0) + itemsShippingTotal
   const convertSetupTotal = Number(invoiceDetails.setup_fee || 0) + itemsSetupTotal
   // Same tax rule as Sales: 8.25% on rent + shipping & packing + delivery & setup + removal.
   // Labor is non-taxable.
-  const convertTaxableBase = calculatedBaseRental + convertShippingTotal + convertSetupTotal + itemsRemovalTotal + convertOtherTaxable
+  const convertTaxableBase = calculatedBaseRental + convertOverdueTotal + convertShippingTotal + convertSetupTotal + itemsRemovalTotal + convertOtherTaxable
   const convertTaxAmount = finalPreview?.tax_exempt ? 0 : salesTaxOn(convertTaxableBase)
   const convertSubtotal =
     calculatedBaseRental +
+    convertOverdueTotal +
     Number(invoiceDetails.worked_hours || 0) +
     convertSetupTotal +
     Number(invoiceDetails.service_fee || 0) +
@@ -2115,7 +2125,12 @@ const Rentals = () => {
         .catch((e: any) => toast.error(e.response?.data?.detail || 'Could not mark rental quotation pending'))
       return
     }
-    convertMut.mutate({ id: convertAgreement.id, data: invoiceDetails })
+    convertMut.mutate({
+      id: convertAgreement.id,
+      data: convertOverdue.length
+        ? { ...invoiceDetails, overdue_items: convertOverdue.map(row => ({ item_id: row.item_id, days: row.days, day_rate: row.day_rate })) }
+        : invoiceDetails,
+    })
   }
 
   const renderAgreementsTable = (items: Rental[], emptyText: string) => (
@@ -2622,8 +2637,9 @@ const Rentals = () => {
           <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><CheckCircleIcon fontSize="small" /></ListItemIcon>
           Return Equipment
         </MenuItem>
-        {/* The agreement's final invoice: what no invoice has billed yet. One per agreement, unless Billing cancelled it; an overdue agreement can always get another. */}
-        {(actionAgreement?.is_overdue || !(actionAgreement?.converted_invoice_id && actionAgreement.converted_invoice_status !== 'cancelled')) && (
+        {/* The agreement's final invoice: what no invoice has billed yet, with the days kept past the end date.
+            Once per agreement (unless Billing cancelled it), when overdue or returned with something left to bill. */}
+        {actionAgreement?.final_invoice_offered && (
           <MenuItem sx={ACTION_MENU_ITEM} disabled={!actionAgreement || isDraftAction} onClick={() => actionAgreement && openConvertDialog(actionAgreement)}>
             <ListItemIcon sx={{ color: 'inherit', minWidth: 34 }}><ReceiptLongIcon fontSize="small" /></ListItemIcon>
             Create Final Invoice
@@ -3589,10 +3605,51 @@ const Rentals = () => {
                     {finalPreview && finalPreview.unbilled_periods > 0
                       ? `: ${finalPreview.unbilled_periods} more period${finalPreview.unbilled_periods === 1 ? '' : 's'} up to ${formatDate(finalPreview.last_day)}`
                       : ''}
-                    {finalPreview && finalPreview.unbilled_periods === 0 && !finalPreview.fees.some(fee => !fee.already_billed && Number(fee.amount) > 0)
+                    {finalPreview && finalPreview.unbilled_periods === 0 && !convertOverdue.length && !finalPreview.fees.some(fee => !fee.already_billed && Number(fee.amount) > 0)
                       ? '. Nothing is left to bill unless you add extra charges below.'
                       : '.'}
                   </Alert>
+                )}
+                {convertOverdue.length > 0 && (
+                  <Card data-overdue-days sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}` }}>
+                    <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>
+                      Overdue Days (after {formatDate(convertAgreement.end_date)})
+                    </Box>
+                    <Table size="small">
+                      <TableHead>
+                        <TableRow>
+                          <TableCell sx={{ fontWeight: 600 }}>Product / Part</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>Quantity</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>Days</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>Day Rate ($)</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 600 }}>Overdue Total</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {convertOverdue.map(row => (
+                          <TableRow key={row.item_id}>
+                            <TableCell sx={{ fontWeight: 600 }}>{row.item}</TableCell>
+                            <TableCell>{row.quantity}</TableCell>
+                            <TableCell sx={{ width: 140 }}>
+                              <NumericField
+                                showZero size="small" value={row.days}
+                                inputProps={{ min: 0, step: 1, 'aria-label': `Overdue days for ${row.item}` }}
+                                onChange={val => setOverdueEdits(p => ({ ...p, [row.item_id]: { ...p[row.item_id], days: Math.max(0, Math.floor(val)) } }))}
+                              />
+                            </TableCell>
+                            <TableCell sx={{ width: 140 }}>
+                              <NumericField
+                                showZero size="small" value={row.day_rate}
+                                inputProps={{ min: 0, step: 0.01, 'aria-label': `Day rate for ${row.item}` }}
+                                onChange={val => setOverdueEdits(p => ({ ...p, [row.item_id]: { ...p[row.item_id], day_rate: Math.max(0, val) } }))}
+                              />
+                            </TableCell>
+                            <TableCell align="right" sx={{ fontWeight: 600, color: '#047857' }}>{money(overdueLineTotal(row))}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Card>
                 )}
                 <Card sx={{ borderRadius: '14px', overflow: 'hidden', border: `1px solid ${SYSTEM_PANEL_BORDER}` }}>
                   <Box sx={{ background: SYSTEM_GRADIENT, color: '#fff', px: 2, py: 1.3, fontWeight: 600 }}>Rental Product Details</Box>
@@ -3628,6 +3685,7 @@ const Rentals = () => {
                       ))}
                       {[
                         ['Base Rental Total', calculatedBaseRental],
+                        ...(convertOverdue.length ? [['Overdue Days', convertOverdueTotal]] : []),
                         ['Security Deposit (held separately)', Number(convertAgreement.security_deposit || 0)],
                         ['Working Hours Fee', Number(invoiceDetails.worked_hours || 0)],
                         ['Shipping & Packing', convertShippingTotal],

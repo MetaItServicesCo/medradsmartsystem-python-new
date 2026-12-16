@@ -113,6 +113,8 @@ export interface Rental {
   customer_user_id: number | null
   customer_user_name: string | null
   is_overdue: boolean
+  /** Create Final Invoice is offered: once, when overdue or returned with something left to bill (agreements list). */
+  final_invoice_offered?: boolean
   items: RentalItem[]
   auto_charge: boolean
   auto_charge_authorized_at: string | null
@@ -268,6 +270,8 @@ export interface RentalInvoiceCreatePayload {
   action?: string | null
   due_date?: string | null
   notes?: string | null
+  /** The overdue days to bill, as changed in the window. */
+  overdue_items?: Array<{ item_id: number; days: number; day_rate: number }>
 }
 
 export interface RentalItemPayload {
@@ -474,8 +478,6 @@ export interface RentalFinalInvoicePreview {
   /** The customer's facility is tax exempt. */
   tax_exempt?: boolean
   scheduled: boolean
-  /** An older agreement already billed whole by a final invoice: only extra charges are left. */
-  finalised?: boolean
   last_day: string | null
   periods_billed: number
   periods_covered: number
@@ -488,6 +490,8 @@ export interface RentalFinalInvoicePreview {
     id: string; code: string; label: string; item: string; amount: string; taxable: boolean
     bill_on: OtherChargeBillOn; period: number | null; quantity: number; already_billed: boolean
   }>
+  /** Each item kept past the end date: its days (to its return, or today) at the day rate. */
+  overdue?: Array<{ item_id: number; item: string; code: string; description: string; quantity: number; days: number; day_rate: string }>
 }
 
 export const fetchRentalFinalInvoicePreview = async (id: number): Promise<RentalFinalInvoicePreview> => {

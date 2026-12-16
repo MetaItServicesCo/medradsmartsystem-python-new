@@ -84,6 +84,8 @@ from app.utils.rate_limit import enforce_rate_limit, request_ip
 from app.utils.rental_billing import (
     generate_deposit_invoice,
     advance_billing_date,
+    all_items_returned,
+    period_days,
     projected_period,
     projected_billing_schedule,
     billing_period_date,
@@ -343,6 +345,17 @@ class RentalInvoiceCreate(BaseModel):
     action: Optional[str] = None
     due_date: Optional[date] = None
     notes: Optional[str] = None
+    # The overdue days to bill, as changed in the window; left out, the days counted are billed.
+    overdue_items: Optional[list["RentalOverdueItemIn"]] = None
+
+
+class RentalOverdueItemIn(BaseModel):
+    item_id: int
+    days: int = Field(ge=0, le=3650)
+    day_rate: Decimal = Field(ge=0)
+
+
+RentalInvoiceCreate.model_rebuild()
 
 
 class RentalInvoiceUpdate(BaseModel):
@@ -2132,7 +2145,20 @@ def list_rentals(
         )
     total = query.count()
     rentals = query.order_by(Rental.created_at.desc()).offset(skip).limit(limit).all()
-    return {"items": [_rental_response(item) for item in rentals], "total": total, "skip": skip, "limit": limit}
+    return {
+        "items": [
+            {
+                **_rental_response(item),
+                # Create Final Invoice: once, when overdue or returned with something left to bill.
+                "final_invoice_offered": (
+                    not (item.converted_invoice and item.converted_invoice.status != InvoiceStatus.CANCELLED)
+                    and _final_invoice_due(db, item)
+                ),
+            }
+            for item in rentals
+        ],
+        "total": total, "skip": skip, "limit": limit,
+    }
 
 
 @router.post("/preview-schedule")
@@ -2863,15 +2889,71 @@ def _final_other_charges(items: list[RentalItem], every_periods: int, billed_ids
     return rows
 
 
+def _day_rate(rental: Rental, rate: Any) -> Decimal:
+    """One day of a period's rate: a month counts 30 days, a quarter 91, a week 7."""
+    freq = _frequency_value(rental.billing_frequency)
+    if freq == "custom":
+        days = Decimal(max(1, (rental.end_date - rental.start_date).days + 1)) / Decimal(max(1, int(rental.committed_periods or 1)))
+    else:
+        days = Decimal(period_days(freq))
+    return (_money(rate) / days).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _overdue_rows(rental: Rental, items: list[RentalItem]) -> list[dict[str, Any]]:
+    """Days each item was kept past the agreement's end date, to its return
+    (or today, while it is still out), billed at the item's day rate."""
+    if rental.open_ended or rental.end_date is None:
+        return []
+    rows = []
+    for item in items:
+        if item.item_status == RentalItemStatus.RETURNED.value:
+            back = item.returned_at or rental.actual_return_date
+        else:
+            back = date.today()
+        days = max(0, (back - rental.end_date).days) if back else 0
+        rate = _day_rate(rental, item.rental_rate)
+        if days > 0 and rate > 0:
+            rows.append({
+                "item_id": item.id,
+                "item": rental_item_label(item),
+                "code": item.part_number or "Rental",
+                "description": item.part_description or "Rental product",
+                "quantity": max(1, int(item.quantity or 1)),
+                "days": days,
+                "day_rate": rate,
+            })
+    return rows
+
+
+def _final_invoice_left(plan: dict[str, Any]) -> bool:
+    """The plan still bills something: rent, overdue days, a fee or another charge."""
+    return bool(
+        plan["rent"] > 0
+        or plan["overdue"]
+        or any(not fee["already_billed"] and fee["amount"] > 0 for fee in plan["fees"])
+        or any(not charge["already_billed"] and charge["quantity"] > 0 for charge in plan["other_charges"])
+    )
+
+
+def _final_invoice_due(db: Session, rental: Rental, plan: Optional[dict[str, Any]] = None) -> bool:
+    """A final invoice is made when the agreement is overdue, or when its
+    equipment is back and something is still to bill -- never before."""
+    if _is_overdue(rental):
+        return True
+    if rental.status not in {RentalStatus.ACTIVE, RentalStatus.COMPLETED} or not all_items_returned(rental):
+        return False
+    return _final_invoice_left(plan or _final_invoice_plan(db, rental))
+
+
 def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
     """What a final invoice may still bill, and what is already on an invoice.
 
     An agreement billed by schedule has already invoiced its periods and its
-    one-time fees, so its final invoice bills only what is left: periods the
-    equipment was kept beyond those invoiced, and any fee no invoice carries
-    (one left off the first invoice on purpose, to bill on collection). An
-    agreement from before scheduled billing has no such invoices, and is
-    billed for its whole duration exactly as it always was.
+    one-time fees, so its final invoice bills only what is left: periods not
+    yet invoiced, and any fee no invoice carries (one left off the first
+    invoice on purpose, to bill on collection). An agreement from before
+    scheduled billing has no such invoices, and is billed for its whole term.
+    Either way, days kept past a fixed end date are billed by the day.
     """
     items = list(rental.items or [])
     freq = _frequency_value(rental.billing_frequency)
@@ -2888,38 +2970,30 @@ def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
     last_day = rental.actual_return_date or (
         date.today() if rental.open_ended else rental.end_date
     )
+    if not rental.open_ended and rental.end_date is not None and last_day > rental.end_date:
+        # Periods run to the end date; the days kept after it are billed as overdue.
+        last_day = rental.end_date
+    overdue = _overdue_rows(rental, items)
 
     if not scheduled:
         days = max(1, (last_day - rental.start_date).days)
         periods = _period_count(days, freq)
-        # A live final invoice already billed this agreement whole, so another
-        # one (an overdue agreement) bills only the extra charges entered.
-        final_ids = {rental.converted_invoice_id} | {
-            (entry.get("details") or {}).get("invoice_id")
-            for entry in (rental.history or [])
-            if isinstance(entry, dict) and entry.get("action") == "converted_to_invoice"
-        }
-        finalised = any(invoice.id in final_ids for invoice in invoices)
-        billable = 0 if finalised else periods
         return {
             "scheduled": False,
-            "finalised": finalised,
             "last_day": last_day,
             "periods_billed": 0,
             "periods_covered": periods,
-            "unbilled_periods": billable,
+            "unbilled_periods": periods,
             "rent_per_period": per_period,
-            "rent": per_period * Decimal(billable),
+            "rent": per_period * Decimal(periods),
             "fees": [
                 {"kind": kind, "code": code, "description": label,
                  "amount": sum((_money(getattr(item, field)) for item in items), Decimal("0")),
-                 "already_billed": finalised}
+                 "already_billed": False}
                 for kind, field, code, label in ONE_TIME_FEES
             ],
-            "other_charges": [
-                {**charge, "already_billed": charge["already_billed"] or finalised}
-                for charge in _final_other_charges(items, billable, set())
-            ],
+            "other_charges": _final_other_charges(items, periods, set()),
+            "overdue": overdue,
         }
 
     billed_codes: set[str] = set()
@@ -2948,6 +3022,7 @@ def _final_invoice_plan(db: Session, rental: Rental) -> dict[str, Any]:
         "other_charges": _final_other_charges(
             items, unbilled, {charge_id for charge_id in map(charge_id_from_code, billed_codes) if charge_id},
         ),
+        "overdue": overdue,
     }
 
 
@@ -2978,6 +3053,7 @@ def final_invoice_preview(
         "rent": str(plan["rent"]),
         "fees": [{**fee, "amount": str(fee["amount"])} for fee in plan["fees"]],
         "other_charges": [{**charge, "amount": str(charge["amount"])} for charge in plan["other_charges"]],
+        "overdue": [{**row, "day_rate": str(row["day_rate"])} for row in plan["overdue"]],
     }
 
 
@@ -3028,19 +3104,41 @@ def convert_to_invoice(
         return _rental_response(rental)
         
     # One final invoice per agreement -- but one Billing cancelled no longer
-    # counts, so the agreement can be finished again. An overdue agreement can
-    # always get another; it bills only what no invoice has billed yet.
-    if (
-        rental.converted_invoice
-        and rental.converted_invoice.status != InvoiceStatus.CANCELLED
-        and not _is_overdue(rental)
-    ):
+    # counts, so the agreement can be finished again.
+    if rental.converted_invoice and rental.converted_invoice.status != InvoiceStatus.CANCELLED:
         return _invoice_response(rental.converted_invoice)
 
     # Only what no invoice has billed yet: unbilled periods and fees (an
-    # agreement from before scheduled billing is billed whole, as it was).
+    # agreement from before scheduled billing is billed whole, as it was),
+    # and the days kept past the end date.
     plan = _final_invoice_plan(db, rental)
+    if not _final_invoice_due(db, rental, plan):
+        raise HTTPException(
+            status_code=409,
+            detail="A final invoice is made once the agreement is overdue, or its equipment is returned with something left to bill.",
+        )
     items = list(rental.items or [])
+    # Overdue days, as the window shows them -- the days and day rate can be changed there.
+    if payload.overdue_items is None:
+        overdue = plan["overdue"]
+    elif payload.overdue_items and (rental.open_ended or rental.end_date is None):
+        raise HTTPException(status_code=422, detail="This agreement has no end date to be overdue from")
+    else:
+        by_id = {item.id: item for item in items}
+        overdue = []
+        for entry in payload.overdue_items:
+            item = by_id.get(entry.item_id)
+            if item is None:
+                raise HTTPException(status_code=422, detail=f"Item {entry.item_id} is not on this agreement")
+            if entry.days > 0 and _money(entry.day_rate) > 0:
+                overdue.append({
+                    "code": item.part_number or "Rental",
+                    "description": item.part_description or "Rental product",
+                    "quantity": max(1, int(item.quantity or 1)),
+                    "days": entry.days,
+                    "day_rate": _money(entry.day_rate),
+                })
+    overdue_total = sum((row["day_rate"] * row["days"] * row["quantity"] for row in overdue), Decimal("0"))
     base_rental_amount = plan["rent"]
     unbilled_fee = {fee["kind"]: (Decimal("0") if fee["already_billed"] else fee["amount"]) for fee in plan["fees"]}
     items_shipping = unbilled_fee["shipping"]
@@ -3061,16 +3159,14 @@ def convert_to_invoice(
     other_taxable = sum((charge["amount"] * charge["quantity"] for charge in other_due if charge["taxable"]), Decimal("0"))
     # Same tax rule as Sales: 8.25% on rent + shipping & packing + delivery & setup +
     # removal/pickup (all logistics). Labor and other service fees are non-taxable.
-    taxable_base = base_rental_amount + shipping_fee + setup_fee + removal_fee + other_taxable
+    taxable_base = base_rental_amount + overdue_total + shipping_fee + setup_fee + removal_fee + other_taxable
     # Half a cent rounds up, as the screens show it: 8.25% of $450 is $37.13.
     tax_amount = rental_tax_on(taxable_base, is_tax_exempt(rental))
 
-    subtotal = base_rental_amount + worked_hours + setup_fee + service_fee + shipping_fee + removal_fee + application_fee + items_labor + other_total
+    subtotal = base_rental_amount + overdue_total + worked_hours + setup_fee + service_fee + shipping_fee + removal_fee + application_fee + items_labor + other_total
     discount_amount = (subtotal * raw_discount / Decimal("100")).quantize(Decimal("0.01")) if payload.discount_type == "percent" else raw_discount
     total_amount = subtotal + tax_amount - discount_amount
-    # Billed line by line: everything but an old agreement's first, whole-duration invoice.
-    itemised = plan["scheduled"] or plan.get("finalised", False)
-    if itemised and subtotal <= 0:
+    if plan["scheduled"] and subtotal <= 0:
         raise HTTPException(
             status_code=409,
             detail=(
@@ -3094,6 +3190,14 @@ def convert_to_invoice(
                     "{} - {} ({})".format(item.part_description or "Rental product", span, _frequency_value(rental.billing_frequency)),
                     _money(item.rental_rate), quantity * unbilled_periods,
                 ))
+    for row in overdue:
+        final_lines.append(_invoice_line(
+            row["code"],
+            "{} - overdue {} day{} after {}".format(
+                row["description"], row["days"], "" if row["days"] == 1 else "s", rental.end_date.strftime("%m/%d/%Y"),
+            ),
+            row["day_rate"], row["days"] * row["quantity"],
+        ))
     for code, label, amount in (
         ("SHIP-PACK", "Shipping & Packing", shipping_fee),
         ("DEL-SETUP", "Delivery & Setup", setup_fee),
@@ -3141,7 +3245,8 @@ def convert_to_invoice(
                 payload.notes or f"Final rental invoice for agreement {rental.rental_number}.",
                 {"line_items": final_lines, "labels": {"tax": rental_tax_label(is_tax_exempt(rental))}},
             )
-            if itemised
+            # Line by line, except an old agreement's whole-term invoice with nothing overdue, as before.
+            if plan["scheduled"] or overdue
             else payload.notes or f"Rental invoice for agreement {rental.rental_number}."
         ),
     )
