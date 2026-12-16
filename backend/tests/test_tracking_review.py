@@ -52,7 +52,8 @@ from app.models.tracking import (  # noqa: E402
 )
 from app.api.v1.endpoints.tracking import _hash_token  # noqa: E402
 from app.models.user import User, UserRole, UserType  # noqa: E402
-from app.utils import read_cache, tracking_live  # noqa: E402
+from app.utils import read_cache, tracking_live, tracking_summary  # noqa: E402
+from app.models.tracking import TrackingDaySummary  # noqa: E402
 
 read_cache.settings.READ_CACHE_ENABLED = False
 settings.API_RATE_LIMIT = 100000
@@ -296,14 +297,16 @@ ok("apps, most used first", [a["app"] for a in day["apps"]] == ["Excel", "Chrome
    day["apps"])
 ok("the timeline in order, with titles", [b["app"] for b in day["blocks"]] == ["Excel", "Chrome", "Excel"]
    and day["blocks"][0]["titles"] == ["Excel window"])
-ok("the shift is shown, still open", len(day["shifts"]) == 1 and day["shifts"][0]["open"] is True)
 # The check-in was two hours ago, which just after midnight in Karachi is yesterday.
 check_in_day = (NOW - timedelta(minutes=120)).replace(tzinfo=timezone.utc).astimezone(KARACHI).date()
 marks_day = as_user("hr").get(f"{API}/people/{IDS['tech']}/day", params={"date": check_in_day.isoformat(), "tz": "Asia/Karachi"}).json()
+ok("the shift is shown on its check-in's day, still open",
+   len(marks_day["shifts"]) == 1 and marks_day["shifts"][0]["open"] is True, marks_day["shifts"])
 ok("the day's marks, with where each was made; the rejected one left out",
    [(m["event_type"], m["location_place"]) for m in marks_day["marks"]] == [("check_in", "Shahrah-e-Faisal, Karachi")], marks_day["marks"])
 ok("the day's totals", day["totals"]["minutes"] == 60 and day["totals"]["keys"] == 540)
-field_day = as_user("boss").get(f"{API}/people/{IDS['field']}/day", params={"date": TODAY_LOCAL.isoformat()}).json()
+field_in_day = (NOW - timedelta(minutes=180)).replace(tzinfo=timezone.utc).astimezone(KARACHI).date()
+field_day = as_user("boss").get(f"{API}/people/{IDS['field']}/day", params={"date": field_in_day.isoformat()}).json()
 ok("field's route for the day, in order", [p["lat"] for p in field_day["points"]] == [24.80, 24.86], field_day["points"])
 db = Session()
 ok("each look is in the audit log", db.query(AuditLog).filter(AuditLog.action == "TRACKING_EVIDENCE_VIEWED").count() == 3)
@@ -312,6 +315,170 @@ ok("an unknown time zone is refused",
    as_user("boss").get(f"{API}/people/{IDS['tech']}/day", params={"date": TODAY_LOCAL.isoformat(), "tz": "Mars/Base"}).status_code == 400)
 ok("a customer's account has no day",
    as_user("boss").get(f"{API}/people/{IDS['client']}/day", params={"date": TODAY_LOCAL.isoformat()}).status_code == 404)
+
+# ── C2 ─────────────────────────────────────────────────────────────────────────
+section("C2. A night shift stays on the day it began")
+
+
+def karachi(day, hhmm, plus_days=0):
+    local = datetime.combine(day + timedelta(days=plus_days), datetime.strptime(hhmm, "%H:%M").time(), tzinfo=KARACHI)
+    return local.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+D = TODAY_LOCAL - timedelta(days=3)
+seed = Session()
+night = User(username="night", email="night@medrad.test", full_name="Night", hashed_password=HASH,
+             user_type=UserType.EMPLOYEE, role=UserRole.TECHNICIAN, is_active=True)
+forgot = User(username="forgot", email="forgot@medrad.test", full_name="Forgot", hashed_password=HASH,
+              user_type=UserType.EMPLOYEE, role=UserRole.TECHNICIAN, is_active=True)
+seed.add_all([night, forgot])
+seed.flush()
+for kind, when in (
+    (AttendanceEventType.CHECK_IN, karachi(D, "19:00")),
+    (AttendanceEventType.BREAK_START, karachi(D, "23:30")),
+    (AttendanceEventType.BREAK_END, karachi(D, "00:15", 1)),
+    (AttendanceEventType.CHECK_OUT, karachi(D, "04:00", 1)),
+    (AttendanceEventType.CHECK_IN, karachi(D, "19:01", 1)),
+    (AttendanceEventType.CHECK_OUT, karachi(D, "23:00", 1)),
+):
+    seed.add(AttendanceEvent(user_id=night.id, event_type=kind, event_time=when, source=AttendanceSource.FACE,
+                             verification_status=AttendanceVerificationStatus.VERIFIED))
+for hhmm, plus, lat in (("02:00", 1, 1.0), ("20:00", 1, 2.0)):
+    seed.add(TrackingLocationSample(user_id=night.id, lat=lat, lon=lat, recorded_at=karachi(D, hhmm, plus), received_at=NOW))
+# Forgot to check out at night; checked in again 14 hours later.
+for kind, when in ((AttendanceEventType.CHECK_IN, karachi(D, "18:00")), (AttendanceEventType.CHECK_IN, karachi(D, "08:00", 1))):
+    seed.add(AttendanceEvent(user_id=forgot.id, event_type=kind, event_time=when, source=AttendanceSource.FACE,
+                             verification_status=AttendanceVerificationStatus.VERIFIED))
+seed.commit()
+NIGHT, FORGOT = night.id, forgot.id
+seed.close()
+
+
+def day_of(user_id, day):
+    return as_user("hr").get(f"{API}/people/{user_id}/day", params={"date": day.isoformat(), "tz": "Asia/Karachi"}).json()
+
+
+def spans(body):
+    return [(s["start"][:16], s["end"][:16]) for s in body["shifts"]]
+
+
+iso = lambda moment: moment.isoformat()[:16]  # noqa: E731
+first, second = day_of(NIGHT, D), day_of(NIGHT, D + timedelta(days=1))
+ok("the night shift shows whole on its own day, past midnight, split only by the break",
+   spans(first) == [(iso(karachi(D, "19:00")), iso(karachi(D, "23:30"))), (iso(karachi(D, "00:15", 1)), iso(karachi(D, "04:00", 1)))],
+   spans(first))
+ok("...with its check-in, break and 4 AM check-out",
+   [m["event_type"] for m in first["marks"]] == ["check_in", "break_start", "break_end", "check_out"], first["marks"])
+ok("...and the point from 2 AM", [p["lat"] for p in first["points"]] == [1.0], first["points"])
+ok("the next day shows only its own evening shift, not last night's tail",
+   spans(second) == [(iso(karachi(D, "19:01", 1)), iso(karachi(D, "23:00", 1)))], spans(second))
+ok("...and only its own check-in and check-out", [m["event_type"] for m in second["marks"]] == ["check_in", "check_out"],
+   second["marks"])
+ok("...and its own point", [p["lat"] for p in second["points"]] == [2.0], second["points"])
+missed = day_of(FORGOT, D + timedelta(days=1))
+ok("a missed check-out does not swallow the next morning's shift",
+   [s[0] for s in spans(missed)] == [iso(karachi(D, "08:00", 1))] and [m["event_type"] for m in missed["marks"]] == ["check_in"],
+   spans(missed))
+
+# ── C3 ─────────────────────────────────────────────────────────────────────────
+section("C3. The AI summary of a day")
+summary_url = f"{API}/people/{IDS['tech']}/day/summary"
+params = {"date": TODAY_LOCAL.isoformat(), "tz": "Asia/Karachi"}
+ok("switched off: the day says so and has no summary",
+   day_of(IDS["tech"], TODAY_LOCAL)["summary_enabled"] is False and day_of(IDS["tech"], TODAY_LOCAL)["summary"] is None)
+ok("switched off: writing one is refused, plainly", as_user("hr").post(summary_url, params=params).status_code == 503)
+
+settings.AI_EXTRACTION_ENABLED, settings.ANTHROPIC_API_KEY = True, "test-key"
+seen = {}
+
+
+def fake_write(payload, day_text):
+    seen["payload"], seen["day"] = payload, day_text
+    return {"summary": "Worked in Excel and Chrome.", "entries": [
+        {"start": "10:00", "end": "10:30", "minutes": 30, "category": "documentation",
+         "description": "Excel, sheet not named", "confidence": "low"}], "not_captured": ["Phone calls"]}
+
+
+real_write = tracking_summary.write_summary
+tracking_summary.write_summary = fake_write
+ok("only HR and the super admin can have one written",
+   as_user("tech").post(summary_url, params=params).status_code == 403
+   and as_user("admin").post(summary_url, params=params).status_code == 403)
+ok("a day with no desktop activity has nothing to summarise",
+   as_user("hr").post(f"{API}/people/{IDS['field']}/day/summary", params=params).status_code == 400)
+response = as_user("hr").post(summary_url, params=params)
+ok("HR has it written", response.status_code == 200 and response.json()["summary"] == "Worked in Excel and Chrome.", response.text[:300])
+ok("...from what it covers", response.json()["block_count"] == 3 and response.json()["minutes"] == 60, response.json())
+ok("Claude is shown the blocks in local time with input counts, nothing typed",
+   [b["app"] for b in seen["payload"]["blocks"]] == ["Excel", "Chrome", "Excel"]
+   and set(seen["payload"]["blocks"][0]) == {"start", "end", "app", "minutes", "titles", "keys", "clicks", "active_ratio"}
+   and len(seen["payload"]["blocks"][0]["start"]) == 5 and seen["day"] == TODAY_LOCAL.isoformat(), seen)
+body = day_of(IDS["tech"], TODAY_LOCAL)
+ok("the day now carries it", body["summary_enabled"] is True and body["summary"]["entries"][0]["category"] == "documentation"
+   and body["summary"]["not_captured"] == ["Phone calls"], body["summary"])
+
+
+def failing_write(payload, day_text):
+    raise RuntimeError("Claude is down")
+
+
+tracking_summary.write_summary = failing_write
+response = as_user("boss").post(summary_url, params=params)
+ok("Claude failing: a plain error, and the last summary is kept",
+   response.status_code == 502 and day_of(IDS["tech"], TODAY_LOCAL)["summary"]["summary"] == "Worked in Excel and Chrome.",
+   response.text[:200])
+tracking_summary.write_summary = lambda payload, day_text: {**fake_write(payload, day_text), "summary": "Rewritten."}
+as_user("boss").post(summary_url, params=params)
+db = Session()
+rows = db.query(TrackingDaySummary).filter(TrackingDaySummary.user_id == IDS["tech"]).all()
+ok("regenerating replaces it, one per day", len(rows) == 1 and rows[0].summary == "Rewritten." and rows[0].generated_by_id == IDS["boss"])
+ok("each one written is in the audit log", db.query(AuditLog).filter(AuditLog.action == "TRACKING_SUMMARY_WRITTEN").count() == 2)
+db.close()
+tracking_summary.write_summary = real_write
+
+
+class _FakeMessages:
+    def __init__(self, reply):
+        self.reply, self.sent = reply, None
+
+    def create(self, **kwargs):
+        self.sent = kwargs
+        return self.reply
+
+
+def _fake_anthropic(reply):
+    messages = _FakeMessages(reply)
+    module = type(sys)("anthropic")
+    module.Anthropic = lambda **kwargs: type("Client", (), {"messages": messages})()
+    return module, messages
+
+
+tool_reply = type("Reply", (), {"usage": None, "content": [type("Block", (), {
+    "type": "tool_use", "name": "record_day_summary",
+    "input": {"summary": " Used Excel. ", "entries": [
+        {"start": "10:00:59", "end": "11:00", "minutes": 60, "category": "gaming", "description": "x", "confidence": "sure"}],
+        "not_captured": ["Meetings"] * 12},
+})()]})()
+module, messages = _fake_anthropic(tool_reply)
+sys.modules["anthropic"] = module
+result = tracking_summary.write_summary({"shifts": [], "blocks": []}, "2026-12-16")
+ok("Claude is made to answer through the summary tool, with the rules cached",
+   messages.sent["tool_choice"] == {"type": "tool", "name": "record_day_summary"}
+   and messages.sent["system"][0]["cache_control"] == {"type": "ephemeral"})
+ok("whatever comes back is tidied: unknown category and confidence fall back, lists capped",
+   result["summary"] == "Used Excel." and result["entries"][0]["category"] == "uncategorized"
+   and result["entries"][0]["confidence"] == "low" and result["entries"][0]["start"] == "10:00"
+   and len(result["not_captured"]) == 8, result)
+module, messages = _fake_anthropic(type("Reply", (), {"usage": None, "content": []})())
+sys.modules["anthropic"] = module
+try:
+    tracking_summary.write_summary({"shifts": [], "blocks": []}, "2026-12-16")
+    no_answer = False
+except RuntimeError:
+    no_answer = True
+ok("no answer from Claude is an error, never an empty summary", no_answer)
+del sys.modules["anthropic"]
+settings.AI_EXTRACTION_ENABLED, settings.ANTHROPIC_API_KEY = False, ""
 
 # ── D ──────────────────────────────────────────────────────────────────────────
 section("D. Live screen view")
@@ -370,8 +537,22 @@ if have_redis:
         with viewer() as boss_view:
             ok("the super admin is watching", boss_view.receive_json() == {"status": "viewing"})
             ok("...and only now is the agent told to capture", tech_agent.receive_text() == '{"cmd":"start"}')
+            ok("an agent that reports no screens: the viewer gets no choice",
+               boss_view.receive_json() == {"screens": 0, "screen": 0})
             tech_agent.send_bytes(b"\xff\xd8frame-one")
             ok("a frame reaches the viewer as sent", boss_view.receive_bytes() == b"\xff\xd8frame-one")
+            tech_agent.send_text('{"screens": 2}')
+            ok("the agent has two screens: the viewer is told, main screen shown",
+               boss_view.receive_json() == {"screens": 2, "screen": 0})
+            boss_view.send_text('{"screen": 1}')
+            ok("the viewer picks the second screen: the agent is told",
+               tech_agent.receive_text() == '{"cmd": "screen", "index": 1}')
+            ok("...and the viewer sees it is now shown", boss_view.receive_json() == {"screens": 2, "screen": 1})
+            boss_view.send_text('{"screen": 99}')
+            boss_view.send_text('not json')
+            boss_view.send_text('{"screen": 0}')
+            ok("nonsense is ignored; back to the main screen",
+               tech_agent.receive_text() == '{"cmd": "screen", "index": 0}')
         ok("the viewer leaves: the agent is told to stop", tech_agent.receive_text() == '{"cmd":"stop"}')
         db = Session()
         actions = [row.action for row in db.query(AuditLog).filter(AuditLog.action.like("TRACKING_SCREEN_VIEW_%")).all()]
@@ -388,7 +569,8 @@ if have_redis:
             tech_agent.receive_text()
             tech_agent.close()
             try:
-                boss_view.receive_bytes()
+                while True:
+                    boss_view.receive_text()  # the screens notes, then the close
                 code = None
             except WebSocketDisconnect as exc:
                 code = exc.code

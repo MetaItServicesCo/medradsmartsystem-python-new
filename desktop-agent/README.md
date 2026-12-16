@@ -23,7 +23,8 @@ Tracker desktop app.
 - **The notice comes first.** Nothing is collected until the person agrees to
   the tracking notice, in the app or in MedRad.
 - **Screen view** captures nothing until a super admin opens the viewer, and
-  only while the person is checked in.
+  only while the person is checked in. It shows the main screen. On a laptop
+  with more screens, the viewer has a Main screen / Second screen switch.
 - **Offline** activity waits on the laptop and is sent when the connection
   returns.
 - **One day per shift.** A night shift is filed under the day of its check-in.

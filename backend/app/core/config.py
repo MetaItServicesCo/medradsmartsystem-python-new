@@ -104,6 +104,11 @@ class Settings(BaseSettings):
     DASHBOARD_AI_MODEL: str = ""
     DASHBOARD_AI_TIMEOUT_SECONDS: int = 15
 
+    # Tracking: Claude's account of a person's desktop activity for a day. Same
+    # key and gate; blank model reuses AI_EXTRACTION_MODEL.
+    TRACKING_AI_MODEL: str = ""
+    TRACKING_AI_TIMEOUT_SECONDS: int = 60
+
     # Super Admin assistant. The agent runs as a separate service and reaches
     # the read-only tool API over the private Docker network; it never receives
     # database credentials. Requests must carry BOTH this shared key and the

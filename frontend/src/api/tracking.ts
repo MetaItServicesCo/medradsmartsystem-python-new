@@ -137,6 +137,28 @@ export interface TrackingPersonDay {
   apps: { app: string; minutes: number; keys: number; clicks: number }[]
   blocks: TrackingDayBlock[]
   points: TrackingDayPoint[]
+  /** Claude's account of the day's desktop activity, once written. */
+  summary: TrackingDaySummary | null
+  /** False when AI is switched off on this server. */
+  summary_enabled: boolean
+}
+
+export interface TrackingDaySummary {
+  summary: string
+  entries: {
+    start: string
+    end: string
+    minutes: number
+    category: string
+    description: string
+    confidence: 'high' | 'medium' | 'low'
+  }[]
+  not_captured: string[]
+  /** What it was written from, to tell when newer activity has arrived. */
+  block_count: number
+  minutes: number
+  model: string
+  generated_at: string
 }
 
 export const fetchTrackingOverview = async (date: string): Promise<TrackingOverview> => {
@@ -146,6 +168,11 @@ export const fetchTrackingOverview = async (date: string): Promise<TrackingOverv
 
 export const fetchTrackingPersonDay = async (userId: number, date: string, tz: string): Promise<TrackingPersonDay> => {
   const res = await apiClient.get(`/tracking/people/${userId}/day`, { params: { date, tz } })
+  return res.data
+}
+
+export const writeTrackingDaySummary = async (userId: number, date: string, tz: string): Promise<TrackingDaySummary> => {
+  const res = await apiClient.post(`/tracking/people/${userId}/day/summary`, null, { params: { date, tz } })
   return res.data
 }
 

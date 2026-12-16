@@ -30,6 +30,9 @@ _PRUNE_LOCK_KEY = "medrad:tracking:pruned"
 SCREEN_AGENT_KEY = "medrad:tracking:screen:agent:{user_id}"
 SCREEN_VIEWERS_KEY = "medrad:tracking:screen:viewers:{user_id}"
 SCREEN_FRAMES_CHANNEL = "medrad:tracking:screen:frames:{user_id}"
+# How many screens the agent reports, and which one the viewer picked (0 = main).
+SCREEN_COUNT_KEY = "medrad:tracking:screen:count:{user_id}"
+SCREEN_CHOICE_KEY = "medrad:tracking:screen:choice:{user_id}"
 
 
 def screens_live(user_ids: Iterable[int]) -> set[int]:

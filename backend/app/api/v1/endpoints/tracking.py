@@ -18,6 +18,7 @@ Three kinds of caller:
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Literal, Optional
@@ -26,6 +27,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import authenticate_credentials
@@ -38,6 +40,7 @@ from app.models.tracking import (
     TRACKING_CONSENT_VERSION,
     TRACKING_FEATURES,
     TrackingActivityBlock,
+    TrackingDaySummary,
     TrackingDevice,
     TrackingLocationSample,
     TrackingPairingCode,
@@ -47,10 +50,11 @@ from app.models.user import User
 from app.utils.attendance_rules import DEFAULT_EVENT_TIMEZONE
 from app.utils.facility_access import is_facility_scoped_user
 from app.utils.logging import log_activity
-from app.utils import tracking_live
+from app.utils import tracking_live, tracking_summary
 from app.utils.rate_limit import enforce_rate_limit, request_ip
 
 router = APIRouter()
+logger = logging.getLogger("medrad.tracking")
 
 # A check-in nobody checked out of stops counting as a shift after this long,
 # so a forgotten check-out does not leave somebody tracked overnight.
@@ -164,6 +168,11 @@ def _shift_intervals(db: Session, user_id: int, start: datetime, end: datetime) 
     intervals: list[tuple[datetime, datetime]] = []
     opened: Optional[datetime] = None
     for event_type, event_time in rows:
+        if event_type == AttendanceEventType.CHECK_IN and opened is not None:
+            # A new check-in starts a new shift, as attendance pairs them; a
+            # missed check-out never swallows the next shift.
+            intervals.append((opened, min(event_time, opened + MAX_OPEN_SHIFT)))
+            opened = None
         if event_type in OPENING_EVENTS:
             if opened is None:
                 opened = event_time
@@ -173,6 +182,52 @@ def _shift_intervals(db: Session, user_id: int, start: datetime, end: datetime) 
     if opened is not None:
         intervals.append((opened, opened + MAX_OPEN_SHIFT))
     return [(a, b) for a, b in intervals if b >= start and a <= end]
+
+
+def _belongs_to_day(db: Session, user_id: int, start: datetime, end: datetime):
+    """A test for whether a moment belongs to the day [start, end).
+
+    A moment belongs to the shift of the latest check-in at or before it (within
+    MAX_OPEN_SHIFT), and a shift to the day it began -- the same rule attendance
+    pairs night shifts by. So last night's 4 AM check-out is last night's, and a
+    shift that runs past midnight stays whole on its own day. A moment with no
+    check-in to belong to falls on its calendar day.
+    """
+    check_ins = [
+        moment for (moment,) in db.query(AttendanceEvent.event_time).filter(
+            AttendanceEvent.user_id == user_id,
+            AttendanceEvent.event_type == AttendanceEventType.CHECK_IN,
+            AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
+            AttendanceEvent.event_time >= start - MAX_OPEN_SHIFT,
+            AttendanceEvent.event_time < end + MAX_OPEN_SHIFT,
+        ).order_by(AttendanceEvent.event_time).all()
+    ]
+
+    def belongs(moment: datetime) -> bool:
+        owner = next((c for c in reversed(check_ins) if c <= moment), None)
+        anchor = owner if owner is not None and moment - owner <= MAX_OPEN_SHIFT else moment
+        return start <= anchor < end
+
+    return belongs
+
+
+def _day_bounds(day: date, tz: str) -> tuple[datetime, datetime]:
+    """The day's midnight-to-midnight in the person's zone, as naive UTC."""
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(status_code=400, detail="Unknown time zone")
+    start = datetime.combine(day, time.min, tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
+    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
+    return start, end
+
+
+def _day_shift_pieces(db: Session, user_id: int, start: datetime, end: datetime, belongs) -> list[tuple[datetime, datetime]]:
+    """The checked-in stretches of the shifts that began this day, in full."""
+    return [
+        (a, b) for a, b in _shift_intervals(db, user_id, start - MAX_OPEN_SHIFT, end + MAX_OPEN_SHIFT)
+        if belongs(a)
+    ]
 
 
 def _within(intervals: list[tuple[datetime, datetime]], moment: datetime) -> bool:
@@ -566,12 +621,7 @@ def person_day(
     user = db.query(User).filter(User.id == user_id).first()
     if not user or is_facility_scoped_user(user):
         raise HTTPException(status_code=404, detail="User not found")
-    try:
-        zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise HTTPException(status_code=400, detail="Unknown time zone")
-    start = datetime.combine(day, time.min, tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
-    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone).astimezone(timezone.utc).replace(tzinfo=None)
+    start, end = _day_bounds(day, tz)
 
     blocks = (
         db.query(TrackingActivityBlock)
@@ -579,32 +629,41 @@ def person_day(
         .order_by(TrackingActivityBlock.started_at, TrackingActivityBlock.id)
         .all()
     )
-    points = (
-        db.query(TrackingLocationSample)
-        .filter(
-            TrackingLocationSample.user_id == user.id,
-            TrackingLocationSample.recorded_at >= start,
-            TrackingLocationSample.recorded_at < end,
-        )
-        .order_by(TrackingLocationSample.recorded_at)
-        .all()
-    )
+    # The shifts that began this day, in full -- as attendance counts them and as
+    # the desktop app files activity (local_day above) -- and what belongs to them.
+    belongs = _belongs_to_day(db, user.id, start, end)
+    wide_start, wide_end = start - MAX_OPEN_SHIFT, end + MAX_OPEN_SHIFT
+    points = [
+        point for point in (
+            db.query(TrackingLocationSample)
+            .filter(
+                TrackingLocationSample.user_id == user.id,
+                TrackingLocationSample.recorded_at >= wide_start,
+                TrackingLocationSample.recorded_at < wide_end,
+            )
+            .order_by(TrackingLocationSample.recorded_at)
+            .all()
+        ) if belongs(point.recorded_at)
+    ]
+    now = datetime.utcnow()
     shifts = [
-        {"start": max(a, start), "end": min(b, end), "open": b > datetime.utcnow()}
-        for a, b in _shift_intervals(db, user.id, start, end)
+        {"start": a, "end": min(b, now), "open": b > now}
+        for a, b in _day_shift_pieces(db, user.id, start, end, belongs)
     ]
     # Every check-in, break and check-out that counts, with where it was made.
-    marks = (
-        db.query(AttendanceEvent)
-        .filter(
-            AttendanceEvent.user_id == user.id,
-            AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
-            AttendanceEvent.event_time >= start,
-            AttendanceEvent.event_time < end,
-        )
-        .order_by(AttendanceEvent.event_time, AttendanceEvent.id)
-        .all()
-    )
+    marks = [
+        mark for mark in (
+            db.query(AttendanceEvent)
+            .filter(
+                AttendanceEvent.user_id == user.id,
+                AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
+                AttendanceEvent.event_time >= wide_start,
+                AttendanceEvent.event_time < wide_end,
+            )
+            .order_by(AttendanceEvent.event_time, AttendanceEvent.id)
+            .all()
+        ) if belongs(mark.event_time)
+    ]
 
     apps: dict[str, dict[str, int]] = {}
     for block in blocks:
@@ -648,7 +707,93 @@ def person_day(
             {"lat": p.lat, "lon": p.lon, "accuracy_m": p.accuracy_m, "speed_mps": p.speed_mps, "recorded_at": p.recorded_at}
             for p in points
         ],
+        "summary": _summary_payload(
+            db.query(TrackingDaySummary)
+            .filter(TrackingDaySummary.user_id == user.id, TrackingDaySummary.local_day == day)
+            .first()
+        ),
+        "summary_enabled": tracking_summary.enabled(),
     }
+
+
+def _summary_payload(row: Optional[TrackingDaySummary]) -> Optional[dict[str, Any]]:
+    if row is None:
+        return None
+    return {
+        "summary": row.summary,
+        "entries": row.entries or [],
+        "not_captured": row.not_captured or [],
+        "block_count": row.block_count,
+        "minutes": row.minutes,
+        "model": row.model,
+        "generated_at": row.generated_at,
+    }
+
+
+@router.post("/people/{user_id}/day/summary")
+def write_person_day_summary(
+    user_id: int,
+    day: date = Query(..., alias="date"),
+    tz: str = Query("Asia/Karachi", max_length=64),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_tracking_reviewer),
+) -> Any:
+    """Claude writes (or rewrites) the account of one person's desktop activity
+    for a day, from that day's activity blocks. Read-only for pay."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or is_facility_scoped_user(user):
+        raise HTTPException(status_code=404, detail="User not found")
+    start, end = _day_bounds(day, tz)
+    if not tracking_summary.enabled():
+        raise HTTPException(status_code=503, detail="AI summaries are switched off on this server")
+    blocks = (
+        db.query(TrackingActivityBlock)
+        .filter(TrackingActivityBlock.user_id == user.id, TrackingActivityBlock.local_day == day)
+        .order_by(TrackingActivityBlock.started_at, TrackingActivityBlock.id)
+        .all()
+    )
+    if not blocks:
+        raise HTTPException(status_code=400, detail="There is no desktop activity to summarise for this day")
+    now = datetime.utcnow()
+    pieces = _day_shift_pieces(db, user.id, start, end, _belongs_to_day(db, user.id, start, end))
+    payload = tracking_summary.prompt_payload(blocks, [(a, None if b > now else b) for a, b in pieces], tz)
+    try:
+        result = tracking_summary.write_summary(payload, day.isoformat())
+    except Exception:
+        logger.exception("Tracking day summary failed for user %s on %s", user.id, day)
+        raise HTTPException(status_code=502, detail="The AI summary could not be written just now. Try again in a minute.")
+
+    values = {
+        **result,
+        "block_count": len(blocks),
+        "minutes": sum(block.minutes or 0 for block in blocks),
+        "model": tracking_summary.model_name()[:64],
+        "generated_at": datetime.utcnow(),
+        "generated_by_id": current_user.id,
+    }
+    row = (
+        db.query(TrackingDaySummary)
+        .filter(TrackingDaySummary.user_id == user.id, TrackingDaySummary.local_day == day)
+        .first()
+    )
+    if row is None:
+        row = TrackingDaySummary(user_id=user.id, local_day=day, **values)
+        db.add(row)
+    else:
+        for key, value in values.items():
+            setattr(row, key, value)
+    log_activity(db, "users", user.id, "TRACKING_SUMMARY_WRITTEN", current_user, {"date": day.isoformat()})
+    try:
+        db.commit()
+    except IntegrityError:
+        # Someone else wrote it at the same moment; keep theirs.
+        db.rollback()
+        row = (
+            db.query(TrackingDaySummary)
+            .filter(TrackingDaySummary.user_id == user.id, TrackingDaySummary.local_day == day)
+            .first()
+        )
+    return _summary_payload(row)
 
 
 def _device_payload(device: TrackingDevice) -> dict[str, Any]:

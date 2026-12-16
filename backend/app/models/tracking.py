@@ -133,3 +133,27 @@ class TrackingLocationSample(Base):
     heading_deg = Column(Float, nullable=True)
     recorded_at = Column(DateTime, nullable=False)
     received_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class TrackingDaySummary(Base):
+    """Claude's plain account of one person's desktop activity for one day.
+
+    Derived from the day's activity blocks, which stay the record: a summary only
+    describes them, never judges, and never touches pay. `block_count` and
+    `minutes` are what it was written from, so a stale one can be spotted.
+    """
+
+    __tablename__ = "tracking_day_summaries"
+    __table_args__ = (UniqueConstraint("user_id", "local_day", name="uq_tracking_day_summary"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    local_day = Column(Date, nullable=False)
+    summary = Column(String(2000), nullable=False)
+    entries = Column(JSON, nullable=False, default=list)
+    not_captured = Column(JSON, nullable=False, default=list)
+    block_count = Column(Integer, nullable=False, default=0)
+    minutes = Column(Integer, nullable=False, default=0)
+    model = Column(String(64), nullable=False)
+    generated_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    generated_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

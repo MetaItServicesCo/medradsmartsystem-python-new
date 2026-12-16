@@ -22,6 +22,7 @@ import { fetchTrackingPersonDay, type TrackingMark } from '@/api/tracking'
 import { asUtc, DEFAULT_EVENT_TIMEZONE } from '@/utils/attendanceTime'
 import { accuracyLabel, isRoughLocation, markDevice } from '@/utils/markLocation'
 import TrackingMap, { type MapPin } from './TrackingMap'
+import TrackingDaySummaryCard from './TrackingDaySummaryCard'
 
 interface Props {
   person: { user_id: number; full_name: string; timezone?: string } | null
@@ -107,8 +108,9 @@ export const MarkPlace = ({ mark, prefix = '' }: { mark: TrackingMark | null; pr
 const TrackingDayDialog = ({ person, date, onClose }: Props) => {
   // Their own zone, so a day is their day and its times are their times.
   const tz = person?.timezone || DEFAULT_EVENT_TIMEZONE
+  const queryKey = ['tracking-day', person?.user_id, date, tz]
   const query = useQuery({
-    queryKey: ['tracking-day', person?.user_id, date, tz],
+    queryKey,
     queryFn: () => fetchTrackingPersonDay(person!.user_id, date, tz),
     enabled: Boolean(person),
     staleTime: 60_000,
@@ -142,6 +144,7 @@ const TrackingDayDialog = ({ person, date, onClose }: Props) => {
         {query.isError && <Typography sx={{ color: '#B91C1C' }}>Could not load this day.</Typography>}
         {day && (
           <Box sx={{ display: 'grid', gap: 2.5 }}>
+            {person && <TrackingDaySummaryCard userId={person.user_id} date={date} tz={tz} day={day} queryKey={queryKey} />}
             <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
               <Stat label="Shifts" value={day.shifts.length
                 ? day.shifts.map((s) => `${timeIn(s.start, tz)}-${s.open ? 'now' : timeIn(s.end, tz)}`).join(', ')

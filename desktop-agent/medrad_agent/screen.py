@@ -2,8 +2,8 @@
 
 While the person is checked in, this holds a WebSocket open to MedRad. It
 captures **nothing** until the server says an admin is actually watching (a start
-signal, sent when the first viewer connects); then it grabs the primary screen,
-JPEG-encodes a downscaled frame a few times a second, and pushes it. On the stop
+signal, sent when the first viewer connects); then it grabs the screen the viewer
+picked (the main one unless told otherwise), JPEG-encodes a downscaled frame a few times a second, and pushes it. On the stop
 signal it goes idle again. So a screen is only ever captured while someone is
 looking, and only while the person is checked in.
 
@@ -14,6 +14,7 @@ still runs on a machine or a test box that doesn't have them.
 from __future__ import annotations
 
 import io
+import json
 import logging
 import threading
 import time
@@ -35,6 +36,7 @@ class ScreenStreamer(threading.Thread):
         self._token = token
         self._stop = threading.Event()
         self._viewing = threading.Event()  # set only while an admin is watching
+        self._screen = 0  # which screen to send: 0 is the main one
 
     def request_stop(self) -> None:
         self._stop.set()
@@ -47,6 +49,7 @@ class ScreenStreamer(threading.Thread):
             log.info("websockets not installed; live screen view disabled")
             return
 
+        _match_screen_grabber_dpi()
         headers = {"Authorization": f"Bearer {self._token}"}
         while not self._stop.is_set():
             try:
@@ -63,6 +66,8 @@ class ScreenStreamer(threading.Thread):
         frames, on this one thread — no second socket, no lock."""
         interval = 1.0 / FPS
         next_frame = 0.0
+        self._screen = 0  # the server assumes the main screen on every new connection
+        reported = None
         while not self._stop.is_set():
             try:
                 msg = ws.recv(timeout=0.05)
@@ -80,7 +85,14 @@ class ScreenStreamer(threading.Thread):
             if now < next_frame:
                 time.sleep(min(0.02, next_frame - now))
                 continue
-            frame = _capture_jpeg()
+            screens = list_screens()
+            try:
+                if len(screens) != reported:
+                    ws.send(json.dumps({"screens": len(screens)}))
+                    reported = len(screens)
+            except connection_closed:
+                return
+            frame = _capture_jpeg(screens, self._screen)
             if frame is not None:
                 try:
                     ws.send(frame)
@@ -90,19 +102,57 @@ class ScreenStreamer(threading.Thread):
 
     def _on_control(self, msg: str | bytes) -> None:
         text = msg.decode(errors="ignore") if isinstance(msg, bytes) else msg
-        if '"start"' in text:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return
+        cmd = data.get("cmd") if isinstance(data, dict) else None
+        if cmd == "start":
             self._viewing.set()
-        elif '"stop"' in text:
+        elif cmd == "stop":
             self._viewing.clear()
+        elif cmd == "screen":
+            index = data.get("index")
+            if isinstance(index, int) and not isinstance(index, bool) and index >= 0:
+                self._screen = index
 
 
-def _capture_jpeg() -> bytes | None:
+def _match_screen_grabber_dpi() -> None:
+    """Pillow grabs in physical pixels (per-monitor DPI aware); list the screens the
+    same way on this thread, or a scaled second screen would be cropped wrong."""
+    try:
+        import ctypes
+
+        ctypes.windll.user32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-3))  # PER_MONITOR_AWARE
+    except Exception:  # noqa: BLE001 - not Windows or older Windows
+        pass
+
+
+def list_screens() -> list[tuple[int, int, int, int]]:
+    """Each screen's (left, top, right, bottom) on the desktop: the main one first,
+    then the others left to right. Empty if they can't be listed."""
+    try:
+        import win32api
+
+        found = []
+        for handle, _dc, rect in win32api.EnumDisplayMonitors():
+            is_main = bool(win32api.GetMonitorInfo(handle)["Flags"] & 1)  # MONITORINFOF_PRIMARY
+            found.append((not is_main, rect[0], rect[1], tuple(rect)))
+        return [entry[3] for entry in sorted(found)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _capture_jpeg(screens: list[tuple[int, int, int, int]], index: int) -> bytes | None:
     try:
         from PIL import ImageGrab
     except Exception:  # noqa: BLE001
         return None
     try:
-        img = ImageGrab.grab()  # primary screen
+        if 0 < index < len(screens):
+            img = ImageGrab.grab(bbox=screens[index], all_screens=True)
+        else:
+            img = ImageGrab.grab()  # the main screen, also when the picked one was unplugged
         if img.width > MAX_WIDTH:
             height = round(img.height * MAX_WIDTH / img.width)
             img = img.resize((MAX_WIDTH, height))
