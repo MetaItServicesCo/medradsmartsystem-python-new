@@ -42,19 +42,6 @@ const Row = ({ label, value }: { label: string; value: string }) => (
   <div className="ui-row"><span>{label}</span><strong>{value}</strong></div>
 )
 
-const REQUESTS = [
-  { facility: 'Brookvale Dialysis Center', item: 'Infusion pump · occlusion alarm', number: '2184', tone: 'work', status: 'In progress' },
-  { facility: 'Harlow Street Surgery', item: 'Defibrillator · battery check', number: '2183', tone: 'open', status: 'Assigned' },
-  { facility: 'Pinecrest Imaging', item: 'Patient monitor · SpO2 reading', number: '2181', tone: 'done', status: 'Completed' },
-  { facility: 'Westmere Family Clinic', item: 'Autoclave · door seal', number: '2179', tone: 'open', status: 'Assigned' },
-  { facility: 'Oakbridge Rehab', item: 'Suction pump · low vacuum', number: '2176', tone: 'done', status: 'Completed' },
-  { facility: 'Southfork Urgent Care', item: 'ECG cart · lead fault', number: '2174', tone: 'work', status: 'In progress' },
-  { facility: 'Marlow Dental Group', item: 'Dental chair · hydraulics', number: '2171', tone: 'done', status: 'Completed' },
-  { facility: 'Brookvale Dialysis Center', item: 'Dialysis machine · PM visit', number: '2168', tone: 'done', status: 'Completed' },
-  { facility: 'Pinecrest Imaging', item: 'Ultrasound · probe cable', number: '2165', tone: 'open', status: 'Assigned' },
-  { facility: 'Harlow Street Surgery', item: 'Electrosurgical unit · PM visit', number: '2161', tone: 'done', status: 'Completed' },
-] as const
-
 /** The request's state at each step of the platform story: 0 received ... 4 paid. */
 const STAGES = [
   { chip: 'New', tone: 'open' },
@@ -73,37 +60,15 @@ const ACTIVITY = [
 ] as const
 
 /**
- * The product itself: the request list beside the open request. The page's
+ * The product itself: one open request. The page's
  * scroll story sets the stage; each step fills in what the job has reached.
  */
 export function PlatformApp({ stage }: { stage: number }) {
   const at = Math.max(0, Math.min(4, stage))
   const state = STAGES[at]
   return (
-    <div className="ui lp-app" data-stage={at} role="img" aria-label="MedRad's service request list beside the open request, which goes from received to assigned, worked, invoiced and paid">
-      <div className="lp-app__pane lp-app__pane--list">
-        <div className="ui-window__bar"><span className="ui-dots" aria-hidden="true"><i /><i /><i /></span><span className="ui-window__title">Service requests</span></div>
-        <div className="ui-list">
-          <div className="ui-list__side" aria-hidden="true">
-            <span className="is-on">Open</span><span>Assigned</span><span>Completed</span><span>All</span>
-          </div>
-          <div className="ui-list__rows">
-            {REQUESTS.map((request, index) => (
-              <div className={`ui-list__row${index === 0 ? ' is-selected' : ''}`} key={request.number}>
-                <div>
-                  <strong>{request.facility}</strong>
-                  <span>{request.item}</span>
-                </div>
-                <div className="ui-list__end">
-                  <span className="ui-mono">SR-00{request.number}</span>
-                  {index === 0 ? <Chip tone={state.tone}>{state.chip}</Chip> : <Chip tone={request.tone}>{request.status}</Chip>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="lp-app__pane lp-app__pane--open">
+    <div className="ui lp-app" data-stage={at} role="img" aria-label="One open service request in MedRad, which goes from received to assigned, worked, invoiced and paid">
+      <div className="lp-app__pane">
         <div className="ui-window__body">
           <div className="ui-head">
             <div>

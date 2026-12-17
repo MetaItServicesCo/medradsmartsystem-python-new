@@ -182,7 +182,7 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 @keyframes lp-follow { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes lp-film { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
 
-/* ---------------------------------------------------------------- the platform: a pinned stage */
+/* ---------------------------------------------------------------- the platform: one job, on a pinned stage */
 .medrad-landing .lp-story { --enter: 1; --progress: 0; position: relative; height: calc(100svh + 2600px); }
 .medrad-landing .lp-story__stage { position: sticky; top: 0; height: 100svh; min-height: 680px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; row-gap: 28px; padding: calc(var(--nav) + 40px) 0 32px; overflow: clip; }
 .medrad-landing .lp-story__stage::before { content: none; position: absolute; left: 50%; top: 58%; width: min(1100px, 90vw); height: 60%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(var(--glow), .3), transparent); pointer-events: none; opacity: var(--enter); }
@@ -201,6 +201,22 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .lp-story__num { font-family: var(--font-mono); font-size: 12px; color: var(--faint); }
 .medrad-landing .lp-story__steps strong { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; }
 .medrad-landing .lp-story__text { font-size: 14px; line-height: 1.5; color: var(--muted); }
+/* beside each other from 1024: the app on the left, the heading and an upright list of steps on the
+   right, where only the step being shown opens its line. The tour above is the centred one. */
+@media (min-width: 1024px) {
+  .medrad-landing .lp-story__stage { grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 7fr) minmax(0, 5fr); column-gap: 72px; padding-inline: max(var(--gut), calc((100% - 1280px) / 2)); }
+  .medrad-landing .lp-story__frame { grid-area: 1 / 1 / -1 / 2; align-self: center; justify-self: stretch; width: auto; max-height: 640px; }
+  .medrad-landing .lp-story__head { grid-area: 2 / 2; width: auto; margin: 0; text-align: left; }
+  .medrad-landing .lp-story__track { grid-area: 3 / 2; width: auto; margin: 0; }
+  .medrad-landing .lp-story__steps { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .medrad-landing .lp-story__steps li { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 8px; align-items: baseline; row-gap: 0; padding: 9px 0 9px 20px; }
+  .medrad-landing .lp-story__bar { position: absolute; inset: 0 auto 0 0; width: 2px; height: auto; margin: 0; border-radius: 0; }
+  .medrad-landing .lp-story__bar i { background: linear-gradient(var(--violet), var(--pink)); transform-origin: 50% 0; transform: scaleY(0); }
+  .medrad-landing .lp-story__steps li:is(.is-done, .is-active) .lp-story__bar i { transform: scaleY(1); }
+  .medrad-landing .lp-story__steps strong { font-size: 17px; }
+  .medrad-landing .lp-story__text { grid-column: 2; max-height: 0; overflow: hidden; font-size: 15px; transition: max-height .4s var(--ease); }
+  .medrad-landing .lp-story__steps li.is-active .lp-story__text { max-height: 72px; }
+}
 
 /* ---------------------------------------------------------------- tour: the film of the app
    Set out like the platform section below it: centred head, the app in its panel, numbered steps.
@@ -374,17 +390,6 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .ui-activity li { transition: opacity .35s var(--ease), transform .35s var(--ease); }
 .medrad-landing .ui-activity li:not(.is-on) { opacity: .2; transform: translateX(-4px); }
 .medrad-landing .ui-activity .ui-mono { display: inline-block; width: 48px; }
-.medrad-landing .ui-list { display: grid; grid-template-columns: 112px minmax(0, 1fr); height: calc(100% - 40px); }
-.medrad-landing .ui-list__side { display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; border-right: 1px solid rgba(255, 255, 255, .07); background: #0f0d24; }
-.medrad-landing .ui-list__side span { padding: 6px 10px; border-radius: 8px; color: #a39dc6; font-weight: 500; }
-.medrad-landing .ui-list__side .is-on { background: rgba(var(--glow), .22); color: #fff; }
-.medrad-landing .ui-list__rows { display: flex; flex-direction: column; }
-.medrad-landing .ui-list__row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
-.medrad-landing .ui-list__row > div:first-child { display: flex; flex-direction: column; min-width: 0; }
-.medrad-landing .ui-list__row strong { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.medrad-landing .ui-list__row span { color: #a39dc6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.medrad-landing .ui-list__row.is-selected { background: rgba(var(--glow), .1); box-shadow: inset 2px 0 0 var(--violet-light); }
-.medrad-landing .ui-list__end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .medrad-landing .ui-segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, .05); }
 .medrad-landing .ui-segment span { display: grid; place-items: center; height: 30px; border-radius: 999px; font-weight: 500; color: #a39dc6; transition: background-color .25s var(--ease), color .25s var(--ease); }
 .medrad-landing .ui-segment .is-on { background: rgba(var(--glow), .35); color: #fff; }
@@ -403,17 +408,13 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .ui-select.is-empty { color: #a39dc6; border-style: dashed; }
 
 /* the platform window inside the pinned stage */
-.medrad-landing .lp-app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); height: 100%; background: #121029; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 60px 120px -50px rgba(0, 0, 0, .95), 0 0 0 1px rgba(0, 0, 0, .6); }
+.medrad-landing .lp-app { display: grid; height: 100%; background: #121029; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 60px 120px -50px rgba(0, 0, 0, .95), 0 0 0 1px rgba(0, 0, 0, .6); }
 .medrad-landing .lp-app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-.medrad-landing .lp-app__pane + .lp-app__pane { border-left: 1px solid rgba(255, 255, 255, .07); }
 .medrad-landing .lp-app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 72px; background: linear-gradient(transparent, #121029); pointer-events: none; }
-.medrad-landing .lp-app__pane--open .ui-window__body { padding: 22px 28px; }
+.medrad-landing .lp-app__pane .ui-window__body { padding: 22px 28px; }
 
 /* ---------------------------------------------------------------- 1024 to 1279 */
 @media (max-width: 1279px) {
-  .medrad-landing .lp-app { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-  .medrad-landing .ui-list { grid-template-columns: minmax(0, 1fr); }
-  .medrad-landing .ui-list__side { display: none; }
   .medrad-landing .lp-stack__card { padding: 32px; gap: 28px; }
 }
 
@@ -431,9 +432,6 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
   .medrad-landing .lp-story__steps { grid-template-columns: minmax(0, 1fr); }
   .medrad-landing .lp-story__steps li:not(.is-active) { display: none; }
   .medrad-landing .lp-story__steps li .lp-story__bar { background: linear-gradient(90deg, var(--line), var(--line)); }
-  .medrad-landing .lp-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .medrad-landing .lp-app__pane--list { display: none; }
-  .medrad-landing .lp-app__pane + .lp-app__pane { border-left: 0; }
   .medrad-landing .lp-stack__slot { position: relative; height: auto; padding-top: 0; margin-bottom: 20px; }
   .medrad-landing .lp-stack__card { top: 0; height: auto; grid-template-columns: minmax(0, 1fr); transform: none; filter: none; }
   .medrad-landing .lp-stack__num { margin-bottom: 0; }
@@ -460,7 +458,7 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
   .medrad-landing .lp-stats { font-size: 13px; }
   .medrad-landing .lp-stats__icon { width: 28px; height: 28px; }
   .medrad-landing .lp-story__stage { min-height: 600px; row-gap: 20px; padding-top: calc(var(--nav) + 28px); }
-  .medrad-landing .lp-app__pane--open .ui-window__body { padding: 16px; }
+  .medrad-landing .lp-app__pane .ui-window__body { padding: 16px; }
   .medrad-landing .ui-grid2 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .medrad-landing .lp-stack__card { padding: 24px; border-radius: 24px; gap: 20px; }
   .medrad-landing .lp-stack__panel { min-height: 260px; padding: 20px 0; border-radius: 16px; }

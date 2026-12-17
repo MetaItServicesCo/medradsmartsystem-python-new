@@ -298,30 +298,6 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="platform" ref={storyRef} className="lp-story" aria-labelledby="lp-platform-h" data-step={storyStep}>
-          <div className="lp-story__stage">
-            <div className="lp-wrap wrap lp-story__head">
-              <p className="lp-eyebrow">The platform</p>
-              <h2 id="lp-platform-h">Every service request <span className="lp-accent">in one place</span></h2>
-            </div>
-            <div className="lp-story__frame" data-visual>
-              <PlatformApp stage={storyStep} />
-            </div>
-            <div className="lp-wrap wrap lp-story__track">
-              <ol className="lp-story__steps">
-                {STORY.map(([title, text], index) => (
-                  <li key={title} className={index === storyStep ? 'is-active' : index < storyStep ? 'is-done' : ''} aria-current={index === storyStep ? 'step' : undefined}>
-                    <span className="lp-story__bar" aria-hidden="true"><i /></span>
-                    <span className="lp-story__num">{String(index + 1).padStart(2, '0')}</span>
-                    <strong>{title}</strong>
-                    <span className="lp-story__text">{text}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-
         <section id="billing" ref={stackRef} className="lp-stack-section" aria-labelledby="lp-billing-h">
           <div className="lp-wrap wrap lp-stack__head">
             <p className="lp-eyebrow" data-reveal>Billing and payments</p>
@@ -386,6 +362,30 @@ export default function Landing() {
             </div>
             <div className="lp-span-6 lp-start-7 lp-tour__frame lp-glass-card" data-visual data-scrub="wipe">
               <div className="lp-tour__stage" key={role.id}><RoleScreen role={role.screen} /></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="platform" ref={storyRef} className="lp-story" aria-labelledby="lp-platform-h" data-step={storyStep}>
+          <div className="lp-story__stage">
+            <div className="lp-wrap wrap lp-story__head">
+              <p className="lp-eyebrow">The platform</p>
+              <h2 id="lp-platform-h">Every service request <span className="lp-accent">in one place</span></h2>
+            </div>
+            <div className="lp-story__frame" data-visual>
+              <PlatformApp stage={storyStep} />
+            </div>
+            <div className="lp-wrap wrap lp-story__track">
+              <ol className="lp-story__steps">
+                {STORY.map(([title, text], index) => (
+                  <li key={title} className={index === storyStep ? 'is-active' : index < storyStep ? 'is-done' : ''} aria-current={index === storyStep ? 'step' : undefined}>
+                    <span className="lp-story__bar" aria-hidden="true"><i /></span>
+                    <span className="lp-story__num">{String(index + 1).padStart(2, '0')}</span>
+                    <strong>{title}</strong>
+                    <span className="lp-story__text">{text}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           </div>
         </section>
