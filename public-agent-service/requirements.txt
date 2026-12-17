@@ -1,0 +1,10 @@
+# Website agent dependencies. Same pins as agent-service, minus what it does not use:
+# no Anthropic SDK (Groq is reached through its OpenAI-compatible API).
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+httpx==0.28.1
+pydantic==2.13.5
+pydantic-settings==2.15.0
+openai==3.7.0
+langgraph==1.2.11
+langchain-core==1.6.1

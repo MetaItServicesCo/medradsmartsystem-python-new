@@ -386,6 +386,45 @@ services:
       retries: 3
       start_period: 20s
 
+  # The AI assistant on the public website (landing page). Holds the Groq and
+  # Anam keys and nothing else: NO database credentials, NO published port. Only
+  # the backend calls it, with the internal key; the backend keeps the chats and
+  # writes leads. Off until PUBLIC_AGENT_ENABLED=true and the keys are set.
+  public_agent:
+    build:
+      context: ./public-agent-service
+      dockerfile: Dockerfile
+    container_name: medrad_public_agent
+    restart: unless-stopped
+    init: true
+    environment:
+      - PUBLIC_AGENT_ENABLED=${PUBLIC_AGENT_ENABLED:-false}
+      - INTERNAL_KEY=${ASSISTANT_INTERNAL_KEY:-}
+      - PUBLIC_AGENT_NAME=${PUBLIC_AGENT_NAME:-Alex}
+      - PUBLIC_AGENT_GROQ_API_KEY=${PUBLIC_AGENT_GROQ_API_KEY:-}
+      - PUBLIC_AGENT_MODEL=${PUBLIC_AGENT_MODEL:-openai/gpt-oss-120b}
+      - PUBLIC_AGENT_REASONING_EFFORT=${PUBLIC_AGENT_REASONING_EFFORT:-low}
+      - ANAM_API_KEY=${ANAM_API_KEY:-}
+      - ANAM_AVATAR_ID=${ANAM_AVATAR_ID:-}
+      - ANAM_VOICE_ID=${ANAM_VOICE_ID:-}
+      - ANAM_AVATAR_MODEL=${ANAM_AVATAR_MODEL:-}
+      - ANAM_MAX_SESSION_SECONDS=${ANAM_MAX_SESSION_SECONDS:-300}
+      - PUBLIC_AGENT_DAILY_VIDEO_MINUTES=${PUBLIC_AGENT_DAILY_VIDEO_MINUTES:-30}
+      - LOG_LEVEL=${PUBLIC_AGENT_LOG_LEVEL:-INFO}
+    networks:
+      - medrad_network
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8300/health',timeout=4).status==200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+
   # Natural voice for the assistant: Piper for speech, faster-whisper for
   # transcription. CPU-only and torch-free. Holds no application data and has no
   # database access — it receives text or audio and returns the other.

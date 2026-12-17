@@ -8,11 +8,14 @@
   tinted in MedRad's brand. Colours follow the app and the login page: violet #7161D8, pink
   #F05D92, the violet M with its pink dot, on a deep indigo ground from the app's #1E1B4B.
 */
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BulkPanel, FlowDiagram, PauseButton, PayLinkPanel, PdfPanel, PlatformApp, ReceiptPanel, RentalPanel, RoleScreen, SquarePanel, TechnicianPhone } from './mocks'
 import { useHeroEntrance, useHeroVideo, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage, useTourVideo } from './motion'
 import './landing.css'
+
+// The AI assistant, loaded after the page; it shows itself only when switched on.
+const AgentWidget = lazy(() => import('./AgentWidget'))
 
 /** Where "Request a demo" leads. There is no demo-request inbox yet, so it opens sign-in as before. */
 const DEMO_HREF = '/login'
@@ -448,6 +451,7 @@ export default function Landing() {
           </div>
         </div>
       </footer>
+      <Suspense fallback={null}><AgentWidget /></Suspense>
     </div>
   )
 }
