@@ -11,13 +11,14 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BulkPanel, FlowDiagram, PauseButton, PayLinkPanel, PdfPanel, PlatformApp, ReceiptPanel, RentalPanel, RoleScreen, SquarePanel, TechnicianPhone } from './mocks'
-import { useHeroEntrance, useHeroVideo, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage } from './motion'
+import { useHeroEntrance, useHeroVideo, useHoverIntent, useKitMoments, useLandingHead, usePausableLoop, useScrollMotion, useStackCards, useStoryStage, useTourVideo } from './motion'
 import './landing.css'
 
 /** Where "Request a demo" leads. There is no demo-request inbox yet, so it opens sign-in as before. */
 const DEMO_HREF = '/login'
 
 const NAV = [
+  { label: 'Tour', id: 'tour' },
   { label: 'Platform', id: 'platform', mega: true },
   { label: 'Billing', id: 'billing' },
   { label: 'Roles', id: 'roles' },
@@ -28,6 +29,12 @@ const MEGA = [
   { heading: 'Service', links: [['Service requests', 'Assign, log hours, close', 'platform'], ['Inspections', 'Checklists and PDF reports', 'billing'], ['Quotations', 'Priced, approved, invoiced', 'platform']] },
   { heading: 'Stock and sales', links: [['Inventory', 'Parts and stock levels', 'platform'], ['Rentals', 'Charged every month', 'billing'], ['Lease to own', 'Payments toward purchase', 'billing']] },
 ] as const
+
+/** The tour film's chapters: where each area starts in /landing-kit/media/medrad-tour.mp4 (seconds). */
+const TOUR_CHAPTERS = [
+  ['Dashboard', 3.2], ['Service', 9.1], ['Inspections', 15.8], ['Sales', 21.1], ['Rentals', 26.4], ['HR', 31.6], ['Attendance', 36.7],
+] as const
+const TOUR_STARTS = TOUR_CHAPTERS.map(([, start]) => start)
 
 /** The platform story: one service request, from the call to the payment. */
 const STORY = [
@@ -116,6 +123,8 @@ export default function Landing() {
   const mega = useHoverIntent(150)
   const payLoop = usePausableLoop()
   const film = useHeroVideo(videoRef)
+  const tourRef = useRef<HTMLVideoElement>(null)
+  const tour = useTourVideo(tourRef, TOUR_STARTS)
   const storyStep = useStoryStage(storyRef, STORY.length)
 
   useHeroEntrance(heroRef)
@@ -236,7 +245,7 @@ export default function Landing() {
             <p className="lp-hero__lead" data-enter-follow>MedRad keeps facilities, equipment, service requests, inspections and invoices in one record, so a job goes from request to paid invoice without retyping.</p>
             <div className="lp-btn-row" data-enter-follow>
               <Link className="lp-btn lp-btn--primary" to={DEMO_HREF}>Request a demo<Arrow /></Link>
-              <a className="lp-btn lp-btn--secondary" href="#platform">See the platform</a>
+              <a className="lp-btn lp-btn--secondary" href="#tour">Watch the tour</a>
             </div>
           </div>
           <div className="lp-wrap wrap lp-hero__foot">
@@ -246,6 +255,52 @@ export default function Landing() {
               <li data-enter-follow><span className="lp-stats__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.4" width="11" height="19.2" rx="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 18.4h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></span>Works in any phone browser</li>
             </ul>
             {!film.still && <PauseButton paused={film.paused} onToggle={film.toggle} label="the background film" />}
+          </div>
+        </section>
+
+        <section id="tour" className="lp-section lp-tourv" aria-labelledby="lp-tourv-h">
+          <div className="lp-wrap wrap lp-tourv__inner">
+            <div className="lp-tourv__head">
+              <p className="lp-eyebrow" data-reveal>The real app</p>
+              <h2 id="lp-tourv-h" data-reveal style={{ ['--i' as string]: 1 }}>Seven parts of the business, <span className="lp-accent">one record</span></h2>
+              <p className="lp-head__line" data-reveal style={{ ['--i' as string]: 2 }}>A 46-second walk through MedRad itself, with sample data: the dashboard, service, inspections, sales, rentals, HR and attendance.</p>
+            </div>
+            <div className="lp-tourv__frame" data-visual>
+              <video
+                ref={tourRef}
+                className="lp-tourv__video"
+                src="/landing-kit/media/medrad-tour.mp4"
+                poster="/landing-kit/media/medrad-tour-poster.jpg"
+                preload="none"
+                muted
+                loop
+                playsInline
+                aria-label="MedRad tour: the dashboard, service requests, inspections, sales, rentals, HR and attendance"
+                onClick={tour.toggle}
+              />
+              {tour.paused && (
+                <button type="button" className="lp-tourv__play" onClick={tour.toggle} aria-label="Play the MedRad tour">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+                </button>
+              )}
+              <div className="lp-tourv__controls">
+                <button type="button" className="lp-pause" onClick={tour.toggleSound} aria-label={tour.muted ? 'Turn the tour sound on' : 'Turn the tour sound off'} aria-pressed={!tour.muted}>
+                  {tour.muted
+                    ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5zM11 6l3.5 4M14.5 6 11 10" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                </button>
+                <PauseButton paused={tour.paused} onToggle={tour.toggle} label="the MedRad tour" />
+              </div>
+            </div>
+            <ol className="lp-tourv__chapters" aria-label="Tour chapters">
+              {TOUR_CHAPTERS.map(([name], index) => (
+                <li key={name}>
+                  <button type="button" onClick={() => tour.seek(index)} aria-current={index === tour.chapter ? 'step' : undefined}>
+                    <span className="lp-tourv__num">{String(index + 1).padStart(2, '0')}</span>{name}
+                  </button>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 

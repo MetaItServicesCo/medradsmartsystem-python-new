@@ -346,3 +346,56 @@ export function useHoverIntent(delay = 150) {
     leave: () => { window.clearTimeout(timer.current); setOpen(false) },
   }
 }
+
+/**
+ * The tour film: it loads nothing but its poster until asked (preload="none"), plays muted
+ * while at least a third of it is on screen and pauses off screen. Under reduced motion and
+ * on phones it waits for a press instead. Chapters are start times in seconds.
+ */
+export function useTourVideo(videoRef: RefObject<HTMLVideoElement>, chapters: readonly number[]) {
+  const [still] = useState(holdStill)
+  const [paused, setPaused] = useState(still)
+  const [muted, setMuted] = useState(true)
+  const [inView, setInView] = useState(false)
+  const [chapter, setChapter] = useState(0)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.35 })
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [videoRef])
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    video.muted = muted
+    if (paused || !inView) { video.pause(); return }
+    const playing = video.play()
+    if (playing && typeof playing.catch === 'function') playing.catch(() => setPaused(true))
+  }, [videoRef, paused, muted, inView])
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    const onTime = () => {
+      let index = 0
+      chapters.forEach((start, i) => { if (video.currentTime + 0.05 >= start) index = i })
+      setChapter(index)
+    }
+    video.addEventListener('timeupdate', onTime)
+    return () => video.removeEventListener('timeupdate', onTime)
+  }, [videoRef, chapters])
+  return {
+    still,
+    paused,
+    muted,
+    chapter,
+    toggle: () => setPaused(value => !value),
+    toggleSound: () => setMuted(value => !value),
+    seek: (index: number) => {
+      const video = videoRef.current
+      if (video) video.currentTime = chapters[index]
+      setChapter(index)
+      setPaused(false)
+    },
+  }
+}

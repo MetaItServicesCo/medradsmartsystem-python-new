@@ -202,6 +202,28 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .lp-story__steps strong { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; }
 .medrad-landing .lp-story__text { font-size: 14px; line-height: 1.5; color: var(--muted); }
 
+/* ---------------------------------------------------------------- tour: the real app on film */
+.medrad-landing .lp-tourv { display: flex; align-items: center; padding-top: calc(var(--nav) + 48px); padding-bottom: 56px; }
+.medrad-landing .lp-tourv__inner { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.medrad-landing .lp-tourv__head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.medrad-landing .lp-tourv__head .lp-eyebrow { margin-bottom: 14px; }
+.medrad-landing .lp-tourv__head .lp-head__line { margin-top: 16px; text-align: center; }
+/* the frame keeps the film, the chapters and the head on one screen: its width follows the height left */
+.medrad-landing .lp-tourv__frame { position: relative; width: min(100%, 1120px, calc((100svh - var(--nav) - 330px) * 16 / 9)); min-width: min(100%, 560px); aspect-ratio: 16 / 9; border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line-strong); background: #0d0b24; box-shadow: 0 50px 100px -50px rgba(0, 0, 0, .95), 0 0 0 6px rgba(255, 255, 255, .02); }
+.medrad-landing .lp-tourv__video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.medrad-landing .lp-tourv__play { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; background: rgba(101, 80, 189, .88); color: #fff; box-shadow: 0 20px 50px -14px rgba(var(--glow), .8); transition: transform .2s var(--ease); }
+.medrad-landing .lp-tourv__play:hover { transform: scale(1.05); }
+.medrad-landing .lp-tourv__play:active { transform: scale(.97); }
+.medrad-landing .lp-tourv__play svg { width: 30px; height: 30px; margin-left: 4px; }
+.medrad-landing .lp-tourv__controls { position: absolute; z-index: 4; right: 14px; bottom: 14px; display: flex; gap: 10px; }
+.medrad-landing .lp-tourv__controls .lp-pause { position: relative; right: auto; bottom: auto; }
+.medrad-landing .lp-tourv__chapters { list-style: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.medrad-landing .lp-tourv__chapters button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; font-size: 14px; color: var(--muted); transition: color .2s var(--ease), border-color .2s var(--ease), background-color .2s var(--ease); }
+.medrad-landing .lp-tourv__chapters button:hover { color: var(--ink); border-color: var(--line-strong); }
+.medrad-landing .lp-tourv__chapters button[aria-current] { color: #fff; border-color: rgba(155, 142, 240, .55); background: rgba(113, 97, 216, .22); }
+.medrad-landing .lp-tourv__num { font-family: var(--font-mono); font-size: 11px; color: var(--faint); }
+.medrad-landing .lp-tourv__chapters button[aria-current] .lp-tourv__num { color: #c4bcff; }
+
 /* ---------------------------------------------------------------- billing: sticky stacking cards */
 .medrad-landing .lp-stack-section { position: relative; padding: var(--padt) 0 12vh; }
 .medrad-landing .lp-stack__head { text-align: center; display: flex; flex-direction: column; align-items: center; }
