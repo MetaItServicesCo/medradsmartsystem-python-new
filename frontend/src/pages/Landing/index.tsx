@@ -32,7 +32,7 @@ const MEGA = [
 
 /** The tour film's chapters: where each area starts in /landing-kit/media/medrad-app-tour.mp4 (seconds). */
 const TOUR_CHAPTERS = [
-  ['Dashboard', 0], ['Service requests', 6.1], ['Inspections', 12.9], ['Sales', 18.2], ['Rentals', 23.5], ['HR', 28.7], ['Attendance', 33.8],
+  ['Dashboard', 0], ['Service', 6.1], ['Inspections', 12.9], ['Sales', 18.2], ['Rentals', 23.5], ['HR', 28.7], ['Attendance', 33.8],
 ] as const
 const TOUR_STARTS = TOUR_CHAPTERS.map(([, start]) => start)
 
@@ -258,57 +258,43 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* The tour band: the app's own light ground, so the film of the real app sits in it edge to edge. */}
         <section id="tour" className="lp-section lp-tourv" aria-labelledby="lp-tourv-h">
           <div className="lp-wrap wrap lp-tourv__inner">
-            <div className="lp-tourv__head">
-              <p className="lp-eyebrow" data-reveal>The real app</p>
-              <h2 id="lp-tourv-h" data-reveal style={{ ['--i' as string]: 1 }}>Seven parts of the business, <span className="lp-accent">one record</span></h2>
-              <p className="lp-head__line" data-reveal style={{ ['--i' as string]: 2 }}>A 40-second walk through MedRad itself, with sample data: the dashboard, service, inspections, sales, rentals, HR and attendance.</p>
-            </div>
-            <div className="lp-tourv__stage" data-visual data-scrub="rise">
-              <div className="lp-tourv__window">
-                <div className="ui-window__bar lp-tourv__bar">
-                  <span className="ui-dots" aria-hidden="true"><i /><i /><i /></span>
-                  <span className="ui-window__title">MedRad · {TOUR_CHAPTERS[tour.chapter][0]}</span>
-                  <span className="lp-tourv__controls">
-                    <button type="button" className="lp-tourv__ctl" onClick={tour.toggleSound} aria-label={tour.muted ? 'Turn the tour sound on' : 'Turn the tour sound off'} aria-pressed={!tour.muted}>
-                      {tour.muted
-                        ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5zM11 6l3.5 4M14.5 6 11 10" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                        : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5zM11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                    </button>
-                    <button type="button" className="lp-tourv__ctl" onClick={tour.toggle} aria-label={tour.paused ? 'Play the MedRad tour' : 'Pause the MedRad tour'} aria-pressed={tour.paused}>
-                      {tour.paused
-                        ? <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor" /></svg>
-                        : <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3.5h2.5v9H4.5zM9 3.5h2.5v9H9z" fill="currentColor" /></svg>}
-                    </button>
-                  </span>
-                </div>
-                <div className="lp-tourv__screen">
-                  <video
-                    ref={tourRef}
-                    className="lp-tourv__video"
-                    src="/landing-kit/media/medrad-app-tour.mp4"
-                    poster="/landing-kit/media/medrad-app-tour-poster.jpg"
-                    preload="none"
-                    muted
-                    loop
-                    playsInline
-                    aria-label="MedRad tour: the dashboard, service requests, inspections, sales, rentals, HR and attendance"
-                    onClick={tour.toggle}
-                  />
-                  {tour.paused && (
-                    <button type="button" className="lp-tourv__play" onClick={tour.toggle} aria-label="Play the MedRad tour">
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
-                    </button>
-                  )}
-                </div>
+            <div className="lp-grid lp-tourv__head">
+              <div className="lp-span-6">
+                <p className="lp-eyebrow">The real app</p>
+                <h2 id="lp-tourv-h">Seven parts of the business, <span className="lp-accent">one record</span></h2>
               </div>
+              <p className="lp-span-5 lp-tourv__line">Forty seconds of MedRad itself, filmed with sample data, from the morning dashboard to the HR attendance check.</p>
             </div>
-            <ol className="lp-tourv__chapters" aria-label="Tour chapters">
+            <div className="lp-tourv__frame" data-visual>
+              <video
+                ref={tourRef}
+                className="lp-tourv__video"
+                src="/landing-kit/media/medrad-app-tour.mp4?v=3"
+                poster="/landing-kit/media/medrad-app-tour-poster.jpg"
+                preload="none"
+                muted
+                loop
+                playsInline
+                aria-label="MedRad tour: the dashboard, service requests, inspections, sales, rentals, HR and attendance"
+                onClick={tour.toggle}
+              />
+              {tour.paused && (
+                <button type="button" className="lp-tourv__play" onClick={tour.toggle} aria-label="Play the MedRad tour">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+                </button>
+              )}
+              {!tour.paused && <PauseButton paused={tour.paused} onToggle={tour.toggle} label="the MedRad tour" />}
+            </div>
+            <ol className="lp-tourv__steps" aria-label="Tour chapters">
               {TOUR_CHAPTERS.map(([name], index) => (
-                <li key={name}>
+                <li key={name} className={index === tour.chapter ? 'is-active' : undefined}>
                   <button type="button" onClick={() => tour.seek(index)} aria-current={index === tour.chapter ? 'step' : undefined}>
-                    <span className="lp-tourv__num">{String(index + 1).padStart(2, '0')}</span>{name}
+                    <span className="lp-tourv__bar" aria-hidden="true"><i style={{ transform: `scaleX(${index < tour.chapter ? 1 : index === tour.chapter ? tour.progress : 0})` }} /></span>
+                    <span className="lp-tourv__num">{String(index + 1).padStart(2, '0')}</span>
+                    <strong>{name}</strong>
                   </button>
                 </li>
               ))}

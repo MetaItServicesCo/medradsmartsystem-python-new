@@ -348,16 +348,17 @@ export function useHoverIntent(delay = 150) {
 }
 
 /**
- * The tour film: it loads nothing but its poster until asked (preload="none"), plays muted
- * while at least a third of it is on screen and pauses off screen. Under reduced motion and
- * on phones it waits for a press instead. Chapters are start times in seconds.
+ * The tour film: it loads nothing but its poster until asked (preload="none"), plays muted and
+ * looped while at least a third of it is on screen and pauses off screen; never with sound.
+ * Under reduced motion and on phones it waits for a press. Chapters are start times in seconds;
+ * progress is how far the current chapter has played, 0 to 1, for its step bar.
  */
 export function useTourVideo(videoRef: RefObject<HTMLVideoElement>, chapters: readonly number[]) {
   const [still] = useState(holdStill)
   const [paused, setPaused] = useState(still)
-  const [muted, setMuted] = useState(true)
   const [inView, setInView] = useState(false)
   const [chapter, setChapter] = useState(0)
+  const [progress, setProgress] = useState(0)
   useEffect(() => {
     const video = videoRef.current
     if (!video || typeof IntersectionObserver === 'undefined') return
@@ -368,18 +369,21 @@ export function useTourVideo(videoRef: RefObject<HTMLVideoElement>, chapters: re
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
-    video.muted = muted
+    video.muted = true
     if (paused || !inView) { video.pause(); return }
     const playing = video.play()
     if (playing && typeof playing.catch === 'function') playing.catch(() => setPaused(true))
-  }, [videoRef, paused, muted, inView])
+  }, [videoRef, paused, inView])
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
     const onTime = () => {
+      const time = video.currentTime + 0.05
       let index = 0
-      chapters.forEach((start, i) => { if (video.currentTime + 0.05 >= start) index = i })
+      chapters.forEach((start, i) => { if (time >= start) index = i })
+      const end = chapters[index + 1] ?? (video.duration || chapters[index] + 6)
       setChapter(index)
+      setProgress(Math.min(1, Math.max(0, (time - chapters[index]) / (end - chapters[index]))))
     }
     video.addEventListener('timeupdate', onTime)
     return () => video.removeEventListener('timeupdate', onTime)
@@ -387,14 +391,14 @@ export function useTourVideo(videoRef: RefObject<HTMLVideoElement>, chapters: re
   return {
     still,
     paused,
-    muted,
     chapter,
+    progress,
     toggle: () => setPaused(value => !value),
-    toggleSound: () => setMuted(value => !value),
     seek: (index: number) => {
       const video = videoRef.current
       if (video) video.currentTime = chapters[index]
       setChapter(index)
+      setProgress(0)
       setPaused(false)
     },
   }
