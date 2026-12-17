@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   Dialog, DialogContent, DialogActions, Box, Typography, IconButton,
@@ -59,6 +59,13 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
   const [viewMod, setViewMod] = useState<Modality | null>(null)
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search.trim())
+  const formRef = useRef<HTMLDivElement>(null)
+  // The form opens above the list, so from further down it would open out of
+  // sight. After the render, and after the closed menu has given focus back.
+  const openForm = () => {
+    setShowForm(true)
+    setTimeout(() => formRef.current?.scrollIntoView({ block: 'nearest' }))
+  }
 
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ['modalities', deferredSearch],
@@ -82,7 +89,16 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
 
   const createMut = useMutation({
     mutationFn: (d: ModalityCreate) => createModality(d),
-    onSuccess: () => { toast.success('Modality created!'); queryClient.invalidateQueries({ queryKey: ['modalities'] }); resetForm() },
+    onSuccess: created => {
+      toast.success('Modality created!')
+      queryClient.invalidateQueries({ queryKey: ['modalities'] })
+      resetForm()
+      // Open its modality, so a new sub-modality is seen where it was added.
+      if (everyModality.some(m => m.id === created.parent_id)) {
+        setExpandedId(created.parent_id)
+        setTimeout(() => document.getElementById(`modality-${created.parent_id}`)?.scrollIntoView({ block: 'center' }))
+      }
+    },
     onError: (e: any) => toast.error(e.response?.data?.detail || 'Failed'),
   })
 
@@ -133,14 +149,14 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
   const handleEdit = (mod: Modality) => {
     setEditingId(mod.id)
     setForm({ name: mod.name, category: mod.category, description: mod.description || '', parent_id: mod.parent_id, inspection_form_id: mod.inspection_form_id ?? null })
-    setShowForm(true)
+    openForm()
     closeMenu()
   }
 
   const handleAddSub = (parentId: number) => {
     const parent = everyModality.find(m => m.id === parentId)
     setForm({ name: '', category: parent?.category || 'imaging', description: '', parent_id: parentId, inspection_form_id: null })
-    setShowForm(true)
+    openForm()
     setEditingId(null)
     closeMenu()
   }
@@ -155,7 +171,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
 
     return (
       <Box key={mod.id}>
-        <Box sx={{
+        <Box id={`modality-${mod.id}`} sx={{
           display: 'flex', alignItems: 'center', gap: 1.5,
           p: 1.5, pl: 1.5 + depth * 3, borderRadius: '12px',
           backgroundColor: viewMod?.id === mod.id ? '#F7F6FC' : '#FAFAFA',
@@ -237,7 +253,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
           <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.75)' }}>Manage modalities and sub-modalities</Typography>
         </Box>
         {canManage && (
-          <Button size="small" startIcon={<AddIcon />} onClick={() => { resetForm(); setShowForm(true) }}
+          <Button size="small" startIcon={<AddIcon />} onClick={() => { resetForm(); openForm() }}
             sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', border: '1px solid', borderRadius: '10px', fontSize: '0.75rem' }}>
             Add Modality
           </Button>
@@ -262,7 +278,7 @@ const ModalitiesModal = ({ open, onClose }: Props) => {
         )}
         {/* Form */}
         {showForm && canManage && (
-          <Box sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
+          <Box ref={formRef} sx={{ mb: 3, p: 2.5, borderRadius: '16px', backgroundColor: '#F7F6FC', border: '1px solid rgba(101,80,189,0.12)' }}>
             <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700, mb: 1.5, display: 'block' }}>
               {editingId ? 'Edit Modality' : form.parent_id ? 'Add Sub-Modality' : 'New Modality'}
             </Typography>

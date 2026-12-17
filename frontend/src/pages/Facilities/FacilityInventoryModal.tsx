@@ -68,7 +68,7 @@ interface Props {
   mode: 'view' | 'add'
 }
 
-// The modality a Super Admin has typed, made when the item is saved.
+// The modality or sub-modality a Super Admin has typed, made when the item is saved.
 const NEW_MODALITY = -1
 
 const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
@@ -189,10 +189,13 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
   // visible form can be chosen instead; the old list works as before.
   const currentListType = onCurrentList(modalities, selectedParent)
   const typeForm = defaultFormFor(modalities, selectedParent, selectedSub)
+  // The old list is view only, so nothing is added to it.
+  const canAddSubModality = canAddModality && (selectedParentMod === NEW_MODALITY || Boolean(selectedParent && !selectedParent.is_legacy))
 
   const selectedAssetModalityId = useMemo(() => {
     if (!selectedParentMod || selectedParentMod === NEW_MODALITY) return undefined
-    if (subModalities.length > 0) return selectedSubMod ? Number(selectedSubMod) : undefined
+    // A new sub-modality has no form yet, so its modality's forms are offered.
+    if (subModalities.length > 0 && selectedSubMod !== NEW_MODALITY) return selectedSubMod ? Number(selectedSubMod) : undefined
     return Number(selectedParentMod)
   }, [selectedParentMod, selectedSubMod, subModalities.length])
 
@@ -340,17 +343,20 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
       return
     }
 
-    if (finalModalityId === NEW_MODALITY) {
+    const subName = newSubModalityName.trim()
+    if (selectedParentMod === NEW_MODALITY || subName) {
       // Made now, then picked like any other, so a failed save is not made twice.
       setSavingModality(true)
       try {
-        const created = await createModality({ name: newModalityName, category: 'imaging' })
-        setSelectedParentMod(created.id)
-        setNewModalityName('')
-        finalModalityId = created.id
-        const subName = newSubModalityName.trim()
+        let parent = { id: Number(selectedParentMod), category: selectedParent?.category || 'imaging' }
+        if (selectedParentMod === NEW_MODALITY) {
+          parent = await createModality({ name: newModalityName, category: 'imaging' })
+          setSelectedParentMod(parent.id)
+          setNewModalityName('')
+          finalModalityId = parent.id
+        }
         if (subName) {
-          const sub = await createModality({ name: subName, category: created.category, parent_id: created.id })
+          const sub = await createModality({ name: subName, category: parent.category, parent_id: parent.id })
           setSelectedSubMod(sub.id)
           setNewSubModalityName('')
           finalModalityId = sub.id
@@ -438,6 +444,7 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                 onChange={value => {
                   setSelectedParentMod(value)
                   setSelectedSubMod('')
+                  setNewSubModalityName('')
                   if (value !== NEW_MODALITY) setNewModalityName('')
                   // A new type: the form it gives, or none until its sub-modality is chosen.
                   const parent = modalities.find(m => m.id === Number(value))
@@ -456,13 +463,25 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                   label="Sub-Modality"
                   value={selectedSubMod}
                   required
-                  options={subModalities.map((sub: any) => ({
-                    value: sub.id,
-                    label: sub.name,
-                    keywords: sub.description || '',
-                  }))}
+                  options={[
+                    ...subModalities.map((sub: any) => ({
+                      value: sub.id,
+                      label: sub.name,
+                      keywords: sub.description || '',
+                    })),
+                    ...(newSubModalityName ? [{ value: NEW_MODALITY, label: newSubModalityName, secondary: 'New, added on save' }] : []),
+                  ]}
+                  onCreate={canAddSubModality ? text => {
+                    setNewSubModalityName(text)
+                    setSelectedSubMod(NEW_MODALITY)
+                    if (currentListType) {
+                      const given = defaultFormFor(modalities, selectedParent, null)
+                      setForm(prev => ({ ...prev, inspection_form_id: given?.id ?? null }))
+                    }
+                  } : undefined}
                   onChange={value => {
                     setSelectedSubMod(value)
+                    if (value !== NEW_MODALITY) setNewSubModalityName('')
                     // The sub-modality gives the form; it can still be changed for this asset.
                     if (currentListType) {
                       const sub = subModalities.find(item => item.id === Number(value))
@@ -472,7 +491,7 @@ const FacilityInventoryModal = ({ open, onClose, facility, mode }: Props) => {
                   }}
                   noOptionsText="No matching sub-modalities"
                 />
-              ) : selectedParentMod === NEW_MODALITY ? (
+              ) : canAddSubModality ? (
                 <TextField size="small" label="Sub-Modality" value={newSubModalityName}
                   onChange={e => setNewSubModalityName(e.target.value)}
                   helperText="Optional: leave empty for none" />
