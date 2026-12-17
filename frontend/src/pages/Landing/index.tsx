@@ -258,22 +258,18 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* The tour band: the app's own light ground, so the film of the real app sits in it edge to edge. */}
         <section id="tour" className="lp-section lp-tourv" aria-labelledby="lp-tourv-h">
           <div className="lp-wrap wrap lp-tourv__inner">
-            <div className="lp-grid lp-tourv__head">
-              <div className="lp-span-6">
-                <p className="lp-eyebrow">The real app</p>
-                <h2 id="lp-tourv-h">Seven parts of the business, <span className="lp-accent">one record</span></h2>
-              </div>
-              <p className="lp-span-5 lp-tourv__line">Forty seconds of MedRad itself, filmed with sample data, from the morning dashboard to the HR attendance check.</p>
+            <div className="lp-tourv__head">
+              <p className="lp-eyebrow">The tour, with sample data</p>
+              <h2 id="lp-tourv-h">Seven parts of the business, <span className="lp-accent">one record</span></h2>
             </div>
             <div className="lp-tourv__frame" data-visual>
               <video
                 ref={tourRef}
                 className="lp-tourv__video"
-                src="/landing-kit/media/medrad-app-tour.mp4?v=3"
-                poster="/landing-kit/media/medrad-app-tour-poster.jpg"
+                src="/landing-kit/media/medrad-app-tour.mp4?v=4"
+                poster="/landing-kit/media/medrad-app-tour-poster.jpg?v=4"
                 preload="none"
                 muted
                 loop

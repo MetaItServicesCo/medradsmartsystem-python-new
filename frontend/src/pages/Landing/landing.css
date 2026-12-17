@@ -202,44 +202,33 @@ html:has(.medrad-landing) { scroll-padding-top: 0; scroll-behavior: auto; }
 .medrad-landing .lp-story__steps strong { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; }
 .medrad-landing .lp-story__text { font-size: 14px; line-height: 1.5; color: var(--muted); }
 
-/* ---------------------------------------------------------------- tour: the page's one light band
-   The app's own ground (#e1e8f2, sampled from the film's edges), so the film of the real app sits
-   in it edge to edge instead of in a box. Ink and violet come from the app. */
-.medrad-landing .lp-tourv { --band: #e1e8f2; --band-ink: #1e1b4b; --band-text: #4b4868; --band-line: rgba(30, 27, 75, .12);
-  min-height: calc(100svh - var(--nav) - 24px); scroll-margin-top: calc(var(--nav) + 12px); overflow-x: clip; display: flex; align-items: center; margin: 0 12px; border-radius: 32px; background: var(--band); color: var(--band-ink);
-  padding-top: 56px; padding-bottom: 44px; }
+/* ---------------------------------------------------------------- tour: the film of the app
+   Set out like the platform section below it: centred head, the app in its panel, numbered steps.
+   The film itself is graded to the panel colour (#121029). */
+.medrad-landing .lp-tourv { min-height: 100svh; display: flex; align-items: center; padding-top: calc(var(--nav) + 32px); padding-bottom: 32px; }
 .medrad-landing .lp-tourv__inner { display: flex; flex-direction: column; gap: 28px; }
-.medrad-landing .lp-tourv__head { align-items: end; row-gap: var(--s-4); }
-.medrad-landing .lp-tourv__head .lp-eyebrow { margin-bottom: 14px; color: #6550bd; }
-.medrad-landing .lp-tourv .lp-accent { color: #6550bd; }
-.medrad-landing .lp-tourv__line { grid-column: 8 / span 5; font-size: 17px; line-height: 1.6; color: var(--band-text); }
+.medrad-landing .lp-tourv__head { text-align: center; }
+.medrad-landing .lp-tourv__head .lp-eyebrow { margin-bottom: 14px; }
 /* the film keeps head, film and steps on one screen: its width follows the height left */
-.medrad-landing .lp-tourv__frame { position: relative; align-self: center; width: min(100%, calc((100svh - 425px) * 16 / 9)); min-width: min(100%, 560px); aspect-ratio: 16 / 9; }
-/* the film's own edge is the band colour; a soft mask melts the last pixels into the band */
-.medrad-landing .lp-tourv__video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; background: var(--band);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 1.5%, #000 98.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); -webkit-mask-composite: source-in;
-          mask: linear-gradient(90deg, transparent, #000 1.5%, #000 98.5%, transparent), linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); mask-composite: intersect; }
-.medrad-landing .lp-tourv__frame .lp-pause { right: 3%; bottom: 5%; }
-.medrad-landing .lp-tourv__play { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #6550bd; color: #fff; box-shadow: 0 18px 40px -14px rgba(101, 80, 189, .7); transition: transform .2s var(--ease); }
+.medrad-landing .lp-tourv__frame { position: relative; align-self: center; width: min(100%, calc((100svh - 372px) * 16 / 9)); min-width: min(100%, 560px); aspect-ratio: 16 / 9; background: #121029; border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; overflow: hidden; box-shadow: 0 60px 120px -50px rgba(0, 0, 0, .95); }
+.medrad-landing .lp-tourv__video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.medrad-landing .lp-tourv__play { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--mark); color: #fff; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .8); transition: transform .2s var(--ease); }
 .medrad-landing .lp-tourv__play:hover { transform: scale(1.05); }
 .medrad-landing .lp-tourv__play:active { transform: scale(.97); }
 .medrad-landing .lp-tourv__play svg { width: 28px; height: 28px; margin-left: 4px; }
-/* steps: the platform section's numbered steps, the bar filling as each area plays */
-.medrad-landing .lp-tourv__steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 16px; }
-.medrad-landing .lp-tourv__steps button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: var(--band-ink); opacity: .5; transition: opacity .3s var(--ease); }
+.medrad-landing .lp-tourv__steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 20px; }
+.medrad-landing .lp-tourv__steps button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; color: var(--ink); opacity: .55; transition: opacity .3s var(--ease); }
 .medrad-landing .lp-tourv__steps button:hover, .medrad-landing .lp-tourv__steps .is-active button { opacity: 1; }
-.medrad-landing .lp-tourv__bar { display: block; width: 100%; height: 2px; margin-bottom: 10px; border-radius: 2px; background: var(--band-line); overflow: hidden; }
+.medrad-landing .lp-tourv__bar { display: block; width: 100%; height: 2px; margin-bottom: 10px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .medrad-landing .lp-tourv__bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--violet), var(--pink)); transform-origin: 0 50%; transition: transform .3s linear; }
-.medrad-landing .lp-tourv__num { font-family: var(--font-mono); font-size: 12px; color: var(--band-text); }
-.medrad-landing .lp-tourv__steps strong { font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
-.medrad-landing .lp-tourv :is(a, button):focus-visible { outline-color: #6550bd; }
+.medrad-landing .lp-tourv__num { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.medrad-landing .lp-tourv__steps strong { font-size: 15.5px; font-weight: 500; letter-spacing: -.01em; }
 @media (max-width: 1023px) {
-  .medrad-landing .lp-tourv__head > * { grid-column: 1 / -1; }
   .medrad-landing .lp-tourv__steps { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; }
 }
 @media (max-width: 639px) {
-  .medrad-landing .lp-tourv { margin: 0 8px; border-radius: 24px; padding-top: 64px; }
   .medrad-landing .lp-tourv__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .medrad-landing .lp-tourv__play { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .medrad-landing .lp-tourv__bar i { transition: none; }
