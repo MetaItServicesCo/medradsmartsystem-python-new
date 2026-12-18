@@ -1,6 +1,8 @@
 """Website agent configuration. Everything is off until PUBLIC_AGENT_ENABLED=true."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,8 +13,11 @@ class Settings(BaseSettings):
     INTERNAL_KEY: str = ""
     # How the agent introduces itself; the widget shows the same name from the backend.
     PUBLIC_AGENT_NAME: str = "Crystal"
-    # Taking contact details and adding leads. Off for now; the code stays for later.
+    # Taking name and email or phone. Off: the backend keeps no leads, so contact details are never asked for.
     PUBLIC_AGENT_LEADS: bool = False
+    # After this many visitor messages without permission to contact, the chat is flagged
+    # for a person once and the assistant mentions a representative.
+    PUBLIC_AGENT_ESCALATE_AFTER: int = 10
 
     # The brain: an open model on Groq, through its OpenAI-compatible API.
     PUBLIC_AGENT_GROQ_API_KEY: str = ""
@@ -24,6 +29,19 @@ class Settings(BaseSettings):
     PUBLIC_AGENT_MAX_TOKENS: int = 900
     PUBLIC_AGENT_TIMEOUT_SECONDS: float = 25.0
 
+    # Knowledge base search (search_kb): a Chroma index inside this service, built from the
+    # guide when the image is built. No database. Without search the agent does not answer.
+    KB_INDEX_DIR: str = str(Path(__file__).resolve().parents[1] / "kb_index")
+    KB_EMBED_MODEL: str = "BAAI/bge-small-en-v1.5"
+    # Where the model files are; the image has them baked in. Empty: fastembed's default cache.
+    KB_MODEL_DIR: str = ""
+    # The cross-encoder that decides whether a piece really answers the query.
+    KB_RERANK_MODEL: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    # Reranker score a piece needs to count as evidence. Set from tests/kb_golden.py.
+    KB_MIN_RERANK: float = 1.0
+    # At most this many guide sections go to the model per search.
+    KB_MAX_SECTIONS: int = 3
+
     # The face and voice. Anam's own AI stays off: it only speaks our answers.
     ANAM_API_KEY: str = ""
     ANAM_AVATAR_ID: str = ""
@@ -33,6 +51,8 @@ class Settings(BaseSettings):
     ANAM_API_URL: str = "https://api.anam.ai"
     # One video chat lasts at most this long; Anam ends it.
     ANAM_MAX_SESSION_SECONDS: int = 300
+    # Anam listens in this language only, so nearby talk in other languages isn't written out.
+    ANAM_LANGUAGE_CODE: str = "en"
     # Video minutes allowed per day across all visitors; the backend counts them.
     PUBLIC_AGENT_DAILY_VIDEO_MINUTES: int = 30
 

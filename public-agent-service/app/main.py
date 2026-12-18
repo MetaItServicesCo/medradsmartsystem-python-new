@@ -4,13 +4,14 @@ from __future__ import annotations
 import json
 import logging
 import secrets
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import anam
+from app import anam, kb
 from app.config import settings
 from app.graph import answer
 from app.prompts import UNAVAILABLE
@@ -18,7 +19,15 @@ from app.prompts import UNAVAILABLE
 logging.basicConfig(level=getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO))
 logger = logging.getLogger("public_agent.main")
 
-app = FastAPI(title="MedRad website agent", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await kb.sync()  # open the Chroma index and load the models; until then the agent does not answer
+    yield
+
+
+app = FastAPI(title="MedRad website agent", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 class Turn(BaseModel):
@@ -39,6 +48,8 @@ class ChatRequest(BaseModel):
     history: list[Turn] = Field(default_factory=list, max_length=60)
     contact: Contact = Field(default_factory=Contact)
     consent: Literal["none", "asked", "given", "declined"] = "none"
+    messages: int = Field(default=0, ge=0, le=1000)  # visitor messages earlier in this chat
+    escalated: bool = False                           # the chat was already passed to a person
 
 
 def _require_internal(key: str | None) -> None:
@@ -51,12 +62,14 @@ def _require_internal(key: str | None) -> None:
 async def health() -> dict[str, object]:
     return {
         "status": "ok",
-        "chat": settings.chat_ready(),
+        # No search, no answers: the backend then hides the assistant from new visitors.
+        "chat": settings.chat_ready() and kb.ready(),
         "video": settings.video_ready(),
         "name": settings.PUBLIC_AGENT_NAME,
         "model": settings.PUBLIC_AGENT_MODEL,
         "daily_video_minutes": settings.PUBLIC_AGENT_DAILY_VIDEO_MINUTES,
         "max_video_seconds": settings.ANAM_MAX_SESSION_SECONDS,
+        "search": kb.ready(),
     }
 
 
@@ -71,14 +84,15 @@ async def chat(payload: ChatRequest, x_internal_key: str | None = Header(None, a
     async def lines():
         wrote = False
         try:
-            async for event in answer(payload.message, payload.spoken, [t.model_dump() for t in payload.history], contact, payload.consent):
+            async for event in answer(payload.message, payload.spoken, [t.model_dump() for t in payload.history],
+                                      contact, payload.consent, payload.messages, payload.escalated):
                 wrote = wrote or event["type"] == "delta"
                 yield json.dumps(event) + "\n"
         except Exception:  # noqa: BLE001 - a model outage still gets a polite reply, never a broken stream
             logger.exception("Website agent run failed")
             if not wrote:
                 yield json.dumps({"type": "delta", "text": UNAVAILABLE}) + "\n"
-            yield json.dumps({"type": "done", "saved": {}, "ask_consent": False, "failed": True}) + "\n"
+            yield json.dumps({"type": "done", "saved": {}, "ask_consent": False, "escalate": None, "failed": True}) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 

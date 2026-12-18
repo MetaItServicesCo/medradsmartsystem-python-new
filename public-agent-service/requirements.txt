@@ -8,3 +8,8 @@ pydantic-settings==2.15.0
 openai==3.7.0
 langgraph==1.2.11
 langchain-core==1.6.1
+# Knowledge base search: local CPU embeddings and reranker (ONNX), a Chroma index in the image,
+# and a stemmer for the word index. No database driver: this service never reaches Postgres.
+fastembed==0.10.0
+chromadb==1.5.9
+py-rust-stemmers==0.1.8

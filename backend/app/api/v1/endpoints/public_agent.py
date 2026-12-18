@@ -1,9 +1,9 @@
-"""The AI assistant on the public website: chat, video avatar and leads.
+"""The AI assistant on the public website: chat and video avatar.
 
 No sign-in. The thinking is done by the website agent service
 (public-agent-service, private network, internal key); this file keeps each
-visitor's chat in Redis, applies the limits, starts the avatar, and, only when
-the visitor taps Yes, adds them to Leads with source "website".
+visitor's chat in Redis, applies the limits and starts the avatar. It writes
+nothing to the database: no leads or contact details are kept.
 
 Switched on and configured in the service's own settings; when the service is
 off or unreachable every route here says the assistant is unavailable.
@@ -18,31 +18,25 @@ import re
 import secrets
 import time
 from datetime import datetime, timezone
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 
 import httpx
 import redis
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field
 
 from app.core.config import settings
-from app.db.base import get_db
-from app.models.lead import Lead
-from app.schemas.lead import LeadCreate
-from app.utils.logging import log_activity
 from app.utils.rate_limit import enforce_rate_limit, request_ip
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SERVICE_URL = os.getenv("PUBLIC_AGENT_SERVICE_URL", "http://public_agent:8300").rstrip("/")
-SESSION_SECONDS = 30 * 60            # a chat is forgotten 30 minutes after its last message
+SESSION_SECONDS = 5 * 60             # a chat is forgotten 5 minutes after its last message
 MAX_MESSAGES = 30                    # per chat
 MAX_VIDEO_STARTS = 3                 # per chat
 HISTORY_TURNS = 20                   # turns sent to the agent with each message
-CONSENT_WORDING = "Yes, the MedRad team may contact me about my enquiry, using the details I gave in this chat."
 UNAVAILABLE = "The assistant is not available right now."
 EXPIRED = "This chat has ended. Please start a new one."
 _CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
@@ -59,10 +53,6 @@ class SessionIn(BaseModel):
 class ChatIn(SessionIn):
     message: str = Field(min_length=1, max_length=1000)
     spoken: bool = False
-
-
-class ConsentIn(SessionIn):
-    answer: Literal["yes", "no"]
 
 
 # ------------------------------------------------------------------ plumbing
@@ -156,8 +146,8 @@ def start_session(request: Request) -> dict[str, Any]:
     if not health.get("chat"):
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE)
     session_id = secrets.token_urlsafe(24)
-    _save(_store(), session_id, {"history": [], "contact": {}, "consent": "none", "interest": None,
-                                 "wants_person": False, "lead_id": None, "messages": 0, "video_starts": 0, "video": None})
+    _save(_store(), session_id, {"history": [], "contact": {}, "consent": "none",
+                                 "messages": 0, "video_starts": 0, "video": None})
     return {"session_id": session_id, "name": health.get("name") or "Assistant", "video": bool(health.get("video"))}
 
 
@@ -177,7 +167,8 @@ def chat(payload: ChatIn, request: Request) -> StreamingResponse:
         card = "Please don't share card numbers here. I can't take payments, and this chat isn't the place for them."
         return _events(iter([_sse("delta", {"text": card}), _sse("done", {"consent": None})]))
     body = {"message": message, "spoken": payload.spoken, "history": chat_state["history"][-HISTORY_TURNS:],
-            "contact": chat_state["contact"], "consent": chat_state["consent"]}
+            "contact": chat_state["contact"], "consent": chat_state["consent"],
+            "messages": chat_state["messages"], "escalated": bool(chat_state.get("escalation"))}
     try:
         upstream = _stream_client.send(_stream_client.build_request(
             "POST", f"{SERVICE_URL}/internal/v1/chat", json=body,
@@ -207,34 +198,29 @@ def chat(payload: ChatIn, request: Request) -> StreamingResponse:
             upstream.close()
         if not answer:
             yield _sse("delta", {"text": UNAVAILABLE})
-        ask = _remember(store, payload, message, "".join(answer).strip(), done)
-        yield _sse("done", {"consent": {"wording": CONSENT_WORDING} if ask else None})
+        _remember(store, payload, message, "".join(answer).strip(), done)
+        yield _sse("done", {"consent": None})  # no contact permission buttons: leads are not kept
 
     return _events(relay())
 
 
-def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, done: dict[str, Any]) -> bool:
-    """Save the turn and anything the agent saved. Re-read first: the stream took a while."""
+def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, done: dict[str, Any]) -> None:
+    """Save the turn and the escalation flag; contact details are never kept. Re-read first: the stream took a while."""
     try:
         chat_state = _load(store, payload.session_id)
     except HTTPException:
-        return False
-    saved = done.get("saved") or {}
-    for field in ("name", "email", "phone", "company"):
-        if saved.get(field):
-            chat_state["contact"][field] = saved[field]
-    if saved.get("interest"):
-        chat_state["interest"] = saved["interest"]
-    if saved.get("wants_person"):
-        chat_state["wants_person"] = True
-    ask = bool(done.get("ask_consent")) and chat_state["consent"] != "given"
-    if ask:
-        chat_state["consent"] = "asked"
+        return
+    escalate = done.get("escalate") or {}
+    if escalate and not chat_state.get("escalation"):
+        # The escalation-to-a-person flag: raised once per chat, kept with the chat and logged for the team.
+        reason = str(escalate.get("reason") or "")[:200]
+        chat_state["escalation"] = {"reason": reason, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        logger.warning("Website chat escalated to a person: chat %s, reason: %s",
+                       hashlib.sha256(payload.session_id.encode()).hexdigest()[:12], reason)
     chat_state["history"] += [{"role": "user", "text": ("(spoken) " if payload.spoken else "") + message},
                               {"role": "assistant", "text": answer}]
     chat_state["messages"] += 1
     _save(store, payload.session_id, chat_state)
-    return ask
 
 
 def _sse(event: str, data: dict[str, Any]) -> str:
@@ -245,58 +231,6 @@ def _events(stream) -> StreamingResponse:
     # Same headers as the staff assistant's stream, so proxies pass each piece on at once.
     return StreamingResponse(stream, media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
-
-
-@router.post("/consent")
-def consent(payload: ConsentIn, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """The visitor tapped Yes or No. Only Yes creates a lead, once per chat."""
-    _limit(request, "consent", 10, 60)
-    store = _store()
-    chat_state = _load(store, payload.session_id)
-    if chat_state["consent"] != "asked":
-        raise HTTPException(status.HTTP_409_CONFLICT, "There is nothing to answer yet.")
-    if payload.answer == "no":
-        chat_state["consent"] = "declined"
-        reply = "No problem. I won't pass your details on. Is there anything else I can help with?"
-    else:
-        if not chat_state["lead_id"]:
-            chat_state["lead_id"] = _create_lead(db, payload.session_id, chat_state)
-        chat_state["consent"] = "given"
-        first = (chat_state["contact"].get("name") or "").split(" ")[0]
-        reply = f"Thank you{', ' + first if first else ''}. The MedRad team will be in touch soon. Anything else I can help with?"
-    chat_state["history"] += [{"role": "user", "text": f"(tapped {payload.answer.title()} on the contact permission buttons)"},
-                              {"role": "assistant", "text": reply}]
-    _save(store, payload.session_id, chat_state)
-    return {"answer": reply}
-
-
-def _create_lead(db: Session, session_id: str, chat_state: dict[str, Any]) -> int:
-    contact = chat_state["contact"]
-    asked = [t["text"].removeprefix("(spoken) ")[:200] for t in chat_state["history"]
-             if t["role"] == "user" and not t["text"].startswith("(tapped")][-10:]
-    lines = ["From the AI assistant on the MedRad website."]
-    if chat_state["wants_person"]:
-        lines.append("Asked to speak to a person.")
-    if chat_state["interest"]:
-        lines.append(f"Interested in: {chat_state['interest']}")
-    lines.append(f'Consent: tapped Yes to "{CONSENT_WORDING}" on {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC.')
-    lines.append(f"Chat reference: {hashlib.sha256(session_id.encode()).hexdigest()[:12]}")
-    lines += ["What they asked:"] + [f"- {q}" for q in asked]
-    try:
-        lead_in = LeadCreate(name=contact.get("name"), company=contact.get("company"), email=contact.get("email"),
-                             phone=contact.get("phone"), source="website", source_url=settings.PUBLIC_APP_URL,
-                             notes="\n".join(lines)[:5000])
-    except ValidationError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Those details couldn't be saved. Please check your name and email or phone.") from exc
-    if not (lead_in.email or lead_in.phone):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "An email address or phone number is needed first.")
-    now = datetime.utcnow()
-    lead = Lead(**lead_in.model_dump(), created_by_id=None, created_at=now, updated_at=now)
-    db.add(lead)
-    db.flush()
-    log_activity(db, "leads", lead.id, "CREATE", None, {"name": lead.name, "source": "website", "via": "website assistant"})
-    db.commit()
-    return lead.id
 
 
 @router.post("/avatar/start")

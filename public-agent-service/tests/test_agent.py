@@ -22,10 +22,10 @@ from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import anam, contact, knowledge  # noqa: E402
+from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import FALLBACK, UNAVAILABLE  # noqa: E402
+from app.prompts import ASK_CONTACT, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
 
 failures: list[str] = []
 
@@ -83,6 +83,13 @@ while not server.started:
     time.sleep(0.05)
 settings.PUBLIC_AGENT_BASE_URL = f"http://127.0.0.1:{port}/v1"
 
+
+
+async def _no_index() -> None:  # the real index and models are checked by tests/kb_golden.py
+    return None
+
+
+kb.sync = _no_index
 # One event loop for the whole run, as under uvicorn: the Groq client keeps its connections.
 api = TestClient(app).__enter__()
 KEY = {"X-Internal-Key": "k" * 40}
@@ -100,11 +107,31 @@ def ask(message: str, replies: list[dict], **body) -> dict:
             "types": [e["type"] for e in events], "content_type": response.headers["content-type"]}
 
 
+# ------------------------------------------------------------------ a stand-in for search (the real one is in kb_golden.py)
+searched: list[str] = []
+INTRO = [{"section": "2. MedRad in brief", "content": "MedRad is service software for biomedical teams.", "score": 7.1}]
+passages = {"value": INTRO}
+
+
+async def fake_search(query):
+    searched.append(query)
+    return passages["value"]
+
+
+kb.search = fake_search
+kb._ready = True
+
+
+def names(request: dict) -> list[str]:
+    return [t["function"]["name"] for t in request.get("tools", [])]
+
+
 # ------------------------------------------------------------------ knowledge base and name
 ok("guide text loaded", len(knowledge.TEXT.split()) > 3000)
 ok("AI Assistant line fixed", "AI assistant for signed-in users" in knowledge.TEXT and "for Super Admins" not in knowledge.TEXT)
 ok("named Crystal by default", settings.PUBLIC_AGENT_NAME == "Crystal" and api.get("/health").json()["name"] == "Crystal")
 ok("lead capture off by default", settings.PUBLIC_AGENT_LEADS is False)
+settings.PUBLIC_AGENT_LEADS = False  # the checks below up to "lead capture" are for leads off
 
 # ------------------------------------------------------------------ contact rules (kept for when leads return)
 said = "Hi, I'm Sara Khan from Acme Imaging. my email is sara.khan at acme dot com and phone +1 (555) 123-4567"
@@ -117,24 +144,43 @@ ok("company the visitor gave is kept", contact.check("company", "Acme Imaging", 
 ok("part of a word is not a name", contact.check("name", "Kha", said) is None)
 
 # ------------------------------------------------------------------ streamed answers
-r = ask("What is MedRad?", [{"content": "MedRad is **service software** for biomedical teams."}])
+r = ask("Hello!", [{"content": "Hi, I'm **Crystal**. What would you like to know about MedRad?"}])
 ok("answer streams in several pieces", len(r["deltas"]) > 3, r["deltas"])
-ok("pieces join into the answer, markdown removed", r["answer"] == "MedRad is service software for biomedical teams.", r["answer"])
-ok("stream ends with done", r["types"][-1] == "done" and r["done"]["ask_consent"] is False)
+ok("pieces join into the answer, markdown removed", r["answer"] == "Hi, I'm Crystal. What would you like to know about MedRad?", r["answer"])
+ok("stream ends with done, nothing escalated", r["types"][-1] == "done" and r["done"]["ask_consent"] is False and r["done"]["escalate"] is None, r["done"])
 ok("sent as one JSON object per line", r["content_type"].startswith("application/x-ndjson"))
 req = seen[0]
-ok("one model call per answer", len(seen) == 1)
+ok("small talk: one model call, no search", len(seen) == 1 and searched == [])
 ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "low")
-ok("rules and whole guide come first (cacheable)", req["messages"][0]["role"] == "system" and knowledge.TEXT[:200] in req["messages"][0]["content"])
+ok("rules come first (cacheable), the guide is never sent whole",
+   req["messages"][0]["role"] == "system" and knowledge.RULES[:200] in req["messages"][0]["content"]
+   and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
+ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 3, len(req["messages"][0]["content"]))
+ok("leads off: search_kb and escalate_to_human offered, model chooses", names(req) == ["search_kb", "escalate_to_human"] and req["tool_choice"] == "auto", req.get("tools"))
 ok("no citation rule any more", "[Section" not in req["messages"][0]["content"])
-ok("leads off: no tools offered", "tools" not in req)
-ok("leads off: points to Request a demo", "Request a demo button" in req["messages"][0]["content"] and "save_contact" not in req["messages"][0]["content"])
-ok("introduces itself as Crystal", req["messages"][0]["content"].startswith("You are Crystal"))
-ok("visitor's message last", req["messages"][-1] == {"role": "user", "content": "What is MedRad?"})
+
+# ------------------------------------------------------------------ strict rules in the prompt
+system = req["messages"][0]["content"]
+ok("prompt: knows nothing about MedRad itself", "You know nothing about MedRad yourself" in system and "never guess" in system)
+ok("prompt: answer only what the passages state", "Answer only what the passages state" in system)
+ok("prompt: escalate when the guide has nothing", "call escalate_to_human" in system)
+ok("prompt: misheard names mean MedRad", "Madrid" in system and "Mad Rad" in system)
+ok("prompt: unclear or side talk is not answered", "talking to someone else" in system and "Could you say it again?" in system)
+ok("prompt: always English", "Always reply in English" in system)
+ok("leads off: no contact details taken", "save_contact" not in system and "Do not take their contact details" in system)
+ok("introduces itself as Crystal", system.startswith("You are Crystal"))
+ok("visitor's message last", req["messages"][-1] == {"role": "user", "content": "Hello!"})
+
+r = ask("उसमें वो करवा दें? है ना?", [{"content": "should not be used"}], spoken=True)
+ok("spoken Hindi script: no model call", len(seen) == 0, seen)
+ok("spoken Hindi script: asked to repeat", r["answer"] == "Sorry, I didn't catch that. Could you say it again in English?" and r["types"][-1] == "done", r)
+r = ask("Ten minutes में", [{"content": "should not be used"}], spoken=True)
+ok("mostly English with one Hindi word still answered", len(seen) == 1)
+r = ask("नमस्ते", [{"content": "Hello! How can I help with MedRad?"}])
+ok("typed text in another script still goes to the model", len(seen) == 1)
 
 r = ask("hi", [{"content": ""}])
-ok("empty reply gives the fallback", r["answer"] == FALLBACK, r)
-
+ok("empty reply: passed to a person, never silence", r["answer"] == ESCALATED and r["done"]["escalate"] == {"reason": "the assistant had no answer"}, r)
 r = ask("hello", [{"fail": True}, {"fail": True}])
 ok("model outage gives a polite reply", r["answer"] == UNAVAILABLE and r["done"].get("failed") is True, r)
 
@@ -144,6 +190,74 @@ ok("spoken message marked for the model", seen[0]["messages"][-1]["content"] == 
 ok("history passed in order", [m["role"] for m in seen[0]["messages"][1:3]] == ["user", "assistant"])
 ok("state note says it was spoken", "The latest message was spoken" in seen[0]["messages"][-2]["content"])
 
+# ------------------------------------------------------------------ search_kb: answers only from evidence
+searched.clear()
+r = ask("Uh, can you give me a brief introduction of Madrid?", [
+    {"content": None, "tools": [("search_kb", {"query": "MedRad introduction overview"})]},
+    {"content": "MedRad is service software for biomedical teams."},
+], spoken=True)
+first, second = seen
+ok("the model's own query is searched (misheard name fixed by it)", searched == ["MedRad introduction overview"], searched)
+tool_msg = second["messages"][-1]
+ok("passages go back to the model with their section", tool_msg["role"] == "tool" and tool_msg["content"].startswith("[2. MedRad in brief]\nMedRad is service software"), tool_msg)
+ok("with evidence the model answers freely", second["tool_choice"] == "auto")
+ok("answer streamed after the search", r["answer"] == "MedRad is service software for biomedical teams." and len(r["deltas"]) > 3, r)
+ok("two model calls for a question, not escalated", len(seen) == 2 and r["done"]["escalate"] is None)
+
+passages["value"] = []
+searched.clear()
+r = ask("Do you integrate with Epic?", [
+    {"content": None, "tools": [("search_kb", {"query": "Epic EHR integration"})]},
+    {"content": None, "tools": [("search_kb", {"query": "hospital system integration"})]},
+    {"content": "should never be called"},
+])
+ok("no evidence: the model is told not to answer", seen[1]["messages"][-1]["content"] == graph.NO_EVIDENCE)
+ok("no evidence: next call must be a tool (search again or escalate)", seen[1]["tool_choice"] == "required" and names(seen[1]) == ["search_kb", "escalate_to_human"], seen[1].get("tool_choice"))
+ok("two empty searches: escalated by code, no third call", len(seen) == 2 and searched == ["Epic EHR integration", "hospital system integration"], (len(seen), searched))
+ok("escalation reply is fixed text", r["answer"] == NO_ANSWER + ESCALATED, r["answer"])
+ok("escalation flag raised with the reason", r["done"]["escalate"] == {"reason": "not in the guide: hospital system integration"}, r["done"])
+
+r = ask("Is there an SLA?", [
+    {"content": None, "tools": [("search_kb", {"query": "MedRad uptime SLA"})]},
+    {"content": None, "tools": [("escalate_to_human", {"reason": "asks about an uptime SLA"})]},
+])
+ok("model may escalate itself after no evidence", r["answer"] == NO_ANSWER + ESCALATED and r["done"]["escalate"] == {"reason": "asks about an uptime SLA"}, r)
+
+r = ask("Do you work with Cerner?", [
+    {"content": None, "tools": [("search_kb", {"query": "Cerner integration"})]},
+    {"content": "Yes, MedRad integrates with Cerner and Epic out of the box."},
+])
+ok("a made-up answer after no evidence is never shown", "Cerner" not in r["answer"] and r["answer"] == NO_ANSWER + ESCALATED, r["answer"])
+ok("and the chat is escalated", r["done"]["escalate"] == {"reason": "not in the guide"}, r["done"])
+
+passages["value"] = INTRO
+r = ask("Can I talk to a real person?", [{"content": None, "tools": [("escalate_to_human", {"reason": "asked for a person"})]}])
+ok("asked for a person: one call, fixed reply, flag raised", len(seen) == 1 and r["answer"] == ESCALATED and r["done"]["escalate"] == {"reason": "asked for a person"}, r)
+r = ask("What does it cost?", [{"content": "Pricing is something our team handles.", "tools": [("escalate_to_human", {"reason": "pricing"})]}])
+ok("the model's own words then the fixed escalation", r["answer"] == "Pricing is something our team handles. " + ESCALATED, r["answer"])
+
+r = ask("One more thing about rentals", [{"content": "Sure, what would you like to know?"}], messages=9)
+ok("long chat: flag raised once, model told to mention a representative",
+   r["done"]["escalate"] == {"reason": "long conversation without permission to contact"} and "representatives can help" in seen[0]["messages"][-2]["content"], r["done"])
+r = ask("And another", [{"content": "Go ahead."}], messages=12, escalated=True)
+ok("long chat already escalated: no second flag", r["done"]["escalate"] is None and "representative" not in seen[0]["messages"][-2]["content"], r["done"])
+r = ask("Short chat", [{"content": "Hi."}], messages=3)
+ok("short chat: no flag", r["done"]["escalate"] is None)
+
+searched.clear()
+r = ask("tell me more", [{"content": None, "tools": [("search_kb", {"query": "x"})]}] * 5 + [{"content": "Here is what I found."}])
+ok("search loop stops after four rounds", len(searched) == 4 and len(seen) == 5 and "tools" not in seen[-1], (len(searched), len(seen)))
+r = ask("what?", [{"content": None, "tools": [("save_contact", {"name": "x"})]}])
+ok("a tool not offered is never run: escalated instead", r["answer"] == ESCALATED and len(seen) == 1 and r["done"]["saved"] == {}, (len(seen), r))
+ok("health says search is on", api.get("/health").json()["search"] is True and api.get("/health").json()["chat"] is True)
+
+kb._ready = False
+kb._last_try = time.monotonic()  # no background retry during the test
+r = ask("What is MedRad?", [{"content": "should not be used"}])
+ok("search unavailable: no model call, no whole guide, fixed reply", len(seen) == 0 and r["answer"] == SEARCH_DOWN, r)
+ok("search unavailable: health hides the assistant", api.get("/health").json()["chat"] is False)
+kb._ready = True
+
 # ------------------------------------------------------------------ lead capture, when switched on
 settings.PUBLIC_AGENT_LEADS = True
 r = ask("I'd like a demo. I'm Sara Khan, sara@acme.com", [
@@ -151,7 +265,7 @@ r = ask("I'd like a demo. I'm Sara Khan, sara@acme.com", [
     {"content": None, "tools": [("ask_permission", {})]},
     {"content": "Thanks Sara. Please tap Yes or No below."},
 ])
-ok("leads on: tools offered", {t["function"]["name"] for t in seen[0]["tools"]} == {"save_contact", "ask_permission"})
+ok("leads on: tools offered", names(seen[0]) == ["search_kb", "escalate_to_human", "save_contact", "ask_permission"], names(seen[0]))
 ok("leads on: streamed tool calls are read", r["done"]["saved"] == {"name": "Sara Khan", "email": "sara@acme.com", "interest": "a demo"}, r["done"])
 ok("leads on: buttons requested", r["done"]["ask_consent"] is True)
 ok("leads on: answer streamed after the tools", r["answer"] == "Thanks Sara. Please tap Yes or No below.", r["answer"])
@@ -161,10 +275,49 @@ r = ask("I want a call", [
     {"content": "May I have your name?"},
 ])
 ok("leads on: invented contact refused, no buttons", r["done"]["saved"] == {} and r["done"]["ask_consent"] is False, r["done"])
-loop = [{"content": None, "tools": [("save_contact", {})]}] * 3 + [{"content": "Let me help."}]
+loop = [{"content": None, "tools": [("save_contact", {})]}] * 4 + [{"content": "Let me help."}]
 r = ask("hi", list(loop))
-ok("leads on: tool loop stops after three rounds", r["answer"] == "Let me help." and "tools" not in seen[-1], len(seen))
+ok("leads on: tool loop stops after four rounds", r["answer"] == "Let me help." and len(seen) == 5 and "tools" not in seen[-1], len(seen))
+r = ask("Can I talk to someone about rentals?", [{"content": None, "tools": [("escalate_to_human", {"reason": "rental questions"})]}])
+ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["escalate"] == {"reason": "rental questions"}, r)
+r = ask("Talk to someone", [{"content": None, "tools": [("escalate_to_human", {"reason": "wants a call"})]}],
+        contact={"name": "Sara Khan", "email": "sara@acme.com"}, consent="given")
+ok("leads on: no contact question once permission was given", r["answer"] == ESCALATED, r["answer"])
+system = seen[0]["messages"][0]["content"]
+ok("leads on: name and email or phone asked together", "Ask for the name and an email address or phone number together" in system)
+ok("leads on: permission asked in the same turn as saving", "call ask_permission in the same turn" in system)
+r = ask("This looks useful", [{"content": "Glad it helps."}], messages=9)
+ok("leads on: long chat offers to have the team get in touch", "offer to have them get in touch" in seen[0]["messages"][-2]["content"] and r["done"]["escalate"] is not None)
+r = ask("thanks", [{"content": "You're welcome."}], contact={"name": "Sara Khan", "email": "sara@acme.com"}, consent="asked")
+ok("leads on: the model knows what is saved and that the buttons are showing",
+   "name: Sara Khan" in seen[0]["messages"][-2]["content"] and "Yes/No buttons are showing" in seen[0]["messages"][-2]["content"])
 settings.PUBLIC_AGENT_LEADS = False
+
+# ------------------------------------------------------------------ the guide as pieces (small-to-big)
+every = kb.pieces()
+ok("every guide section is indexed", {p.section for p in every} == set(range(len(knowledge.SECTIONS))), len(every))
+ok("the answering rules are not indexed (they are in the prompt)", all(knowledge.RULES[:60] not in p.text for p in every))
+ok("pieces keep every sentence of the guide",
+   all(sentence in "\n".join(p.text for p in every if p.section == s)
+       for s, (_h, body) in enumerate(knowledge.SECTIONS) for line in body.splitlines() if line.strip()
+       for sentence in kb._SENTENCE.split(line.strip())))
+ok("a question is kept with its answer", all("\nA:" in p.text for p in every if p.text.startswith("Q:")))
+card = [p.text for p in every if "Card | Paid on the invoice page" in p.text and p.text.count("\n") == 1]
+ok("a table row carries the table's header", card and card[0].startswith("Way to pay | How it works"), card)
+bill = [p.text for p in every if p.text.endswith("- Bill daily, weekly, every two weeks, monthly, quarterly or on a custom schedule.")]
+ok("a bullet carries the line that introduces it", bill and bill[0].startswith("What you can do in Rentals:"), bill)
+ok("tables and lists are also searchable whole", any(p.text.count("\n") > 15 and "Dashboard |" in p.text for p in every))
+windows = kb._pieces_of(("text", "", ["One a. Two b. Three c. Four d. Five e."]))
+ok("paragraphs split into sentence windows that overlap", windows == ["One a. Two b. Three c.", "Three c. Four d. Five e."], windows)
+ok("pieces are small", sorted(len(p.text) for p in every)[len(every) // 2] < 200)
+rentals = next(s for s in range(len(knowledge.SECTIONS)) if kb.title(s) == "Rentals")
+ok("a short section is returned whole", kb.context(rentals, {3}) == knowledge.SECTIONS[rentals][1])
+general = next(s for s in range(len(knowledge.SECTIONS)) if kb.title(s) == "General questions")
+hipaa = next(b for b, blk in enumerate(kb._BLOCKS[general]) if "HIPAA" in blk[2][0])
+text = kb.context(general, {hipaa})
+ok("a long section returns its opening and the matched block whole",
+   text.startswith("Q: What is MedRad?") and "Is MedRad HIPAA compliant?\nA: I can't confirm" in text and "Do I need to install" not in text, text)
+ok("version is stable for the same guide", kb.version() == kb.version())
 
 # ------------------------------------------------------------------ access and switches
 ok("no key refused", api.post("/internal/v1/chat", json={"message": "hi"}).status_code == 401)
@@ -179,6 +332,7 @@ settings.PUBLIC_AGENT_ENABLED = True
 body = anam.token_request()
 ok("Anam's own AI switched off", body["personaConfig"]["llmId"] == "CUSTOMER_CLIENT_V1")
 ok("Anam persona named Crystal", body["personaConfig"]["name"] == "Crystal")
+ok("Anam listens in English only", body["personaConfig"]["languageCode"] == "en")
 ok("session length capped", body["personaConfig"]["maxSessionLengthSeconds"] == 300)
 ok("token single use, two minutes", body["maxSessions"] == 1 and body["expiresInSeconds"] == 120)
 

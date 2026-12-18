@@ -33,8 +33,9 @@ def client() -> AsyncOpenAI:
 
 
 async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
-                 on_text: Callable[[str], Awaitable[None] | None]) -> Reply:
-    """One completion. Text is handed to on_text as it arrives; tool calls are collected."""
+                 on_text: Callable[[str], Awaitable[None] | None], tool_choice: str = "auto") -> Reply:
+    """One completion. Text is handed to on_text as it arrives; tool calls are collected.
+    tool_choice "required" makes the model call one of the tools instead of writing an answer."""
     request: dict[str, Any] = {
         "model": settings.PUBLIC_AGENT_MODEL,
         "messages": messages,
@@ -43,7 +44,7 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
     }
     if tools:
         request["tools"] = tools
-        request["tool_choice"] = "auto"
+        request["tool_choice"] = tool_choice
     if settings.PUBLIC_AGENT_REASONING_EFFORT.strip():
         request["reasoning_effort"] = settings.PUBLIC_AGENT_REASONING_EFFORT.strip()
 

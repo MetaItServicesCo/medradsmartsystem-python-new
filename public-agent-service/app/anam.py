@@ -24,6 +24,8 @@ def token_request() -> dict[str, Any]:
         "llmId": "CUSTOMER_CLIENT_V1",
         "maxSessionLengthSeconds": settings.ANAM_MAX_SESSION_SECONDS,
     }
+    if settings.ANAM_LANGUAGE_CODE.strip():
+        persona["languageCode"] = settings.ANAM_LANGUAGE_CODE.strip()
     if settings.ANAM_AVATAR_MODEL.strip():
         persona["avatarModel"] = settings.ANAM_AVATAR_MODEL.strip()
     # The token is only good for starting one session within two minutes.

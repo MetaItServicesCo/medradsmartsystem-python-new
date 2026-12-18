@@ -108,7 +108,8 @@ def fake_stream(request: httpx.Request) -> httpx.Response:
     half = len(reply["answer"]) // 2
     pieces = [reply["answer"][:half], reply["answer"][half:]]
     lines = [{"type": "delta", "text": p} for p in pieces if p]
-    lines.append({"type": "done", "saved": reply.get("saved") or {}, "ask_consent": reply.get("ask_consent", False)})
+    lines.append({"type": "done", "saved": reply.get("saved") or {}, "ask_consent": reply.get("ask_consent", False),
+                  "escalate": reply.get("escalate")})
     return httpx.Response(200, content="".join(json.dumps(x) + "\n" for x in lines).encode(),
                           headers={"content-type": "application/x-ndjson"})
 
@@ -168,7 +169,7 @@ sid = new_chat()
 ok("session id is long and random", len(sid) >= 30 and sid != new_chat())
 stored_key = public_agent._key(sid)
 ok("session stored under a hash, not the id", stored_key in FakeRedis.data and sid not in stored_key)
-ok("session expires after 30 minutes idle", FakeRedis.ttl[stored_key] == 1800)
+ok("session expires after 5 minutes idle", FakeRedis.ttl[stored_key] == 300)
 ok("unknown session refused", say("x" * 32, "hi").status_code == 404)
 
 # ------------------------------------------------------------------ chatting
@@ -186,6 +187,17 @@ ok("history sent with the next message", [t["role"] for t in sent["history"]] ==
 chat_state = json.loads(FakeRedis.data[stored_key])
 ok("spoken turn kept as spoken", chat_state["history"][-2]["text"] == "(spoken) Tell me about rentals")
 ok("whole answer kept after the stream", chat_state["history"][-1]["text"] == "Rentals bill on dates." and chat_state["messages"] == 2)
+ok("message count and no escalation sent", sent["messages"] == 1 and sent["escalated"] is False, sent)
+say(sid, "Do you work with Epic?", {"answer": "I'll connect you with one of our representatives.",
+                                    "escalate": {"reason": "not in the guide: Epic integration"}})
+_, sent = agent_calls[-1]
+ok("not escalated before the flag", sent["escalated"] is False, sent)
+flag = json.loads(FakeRedis.data[stored_key]).get("escalation") or {}
+ok("escalation flag kept with the chat", flag.get("reason") == "not in the guide: Epic integration" and flag.get("at"), flag)
+say(sid, "And Cerner?", {"answer": "I'll connect you.", "escalate": {"reason": "not in the guide: Cerner"}})
+_, sent = agent_calls[-1]
+ok("agent told the chat is escalated", sent["escalated"] is True, sent)
+ok("first escalation reason kept", json.loads(FakeRedis.data[stored_key])["escalation"]["reason"] == "not in the guide: Epic integration")
 
 before = len(agent_calls)
 r = say(sid, "my card is 4111 1111 1111 1111")
@@ -196,49 +208,20 @@ ok("phone numbers are not mistaken for cards", len(agent_calls) == before + 1)
 ok("blank message refused", say(sid, "   ").status_code == 422)
 ok("over-long message refused", say(sid, "x" * 1001).status_code == 422)
 
-# ------------------------------------------------------------------ consent and the lead
-ok("consent before it was asked is refused", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code == 409)
+# ------------------------------------------------------------------ no leads, no contact details kept
 r = say(sid, "I'm Sara Khan, sara@acme.com, Acme Imaging. I want a demo.", {
-    "answer": "Please tap Yes or No below.", "ask_consent": True,
+    "answer": "Thanks.", "ask_consent": True,
     "saved": {"name": "Sara Khan", "email": "sara@acme.com", "company": "Acme Imaging", "interest": "a demo", "wants_person": True}})
-ok("consent buttons sent with their wording", events(r)[1]["consent"] == {"wording": public_agent.CONSENT_WORDING}, r.text)
-ok("no lead before Yes", db.query(Lead).count() == 0)
-r = api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"})
-ok("Yes thanks the visitor by name", r.status_code == 200 and r.json()["answer"].startswith("Thank you, Sara."), r.text)
-db.expire_all()
-leads = db.query(Lead).all()
-ok("one lead created", len(leads) == 1)
-lead = leads[0]
-ok("lead holds the contact", (lead.name, lead.email, lead.company, lead.phone) == ("Sara Khan", "sara@acme.com", "Acme Imaging", None))
-ok("lead source is website with the site address", lead.source == "website" and lead.source_url == "https://medcodesolution.com", lead.source_url)
-ok("lead is new and has no creator", lead.status == "new" and lead.created_by_id is None)
-ok("notes record consent wording and time", public_agent.CONSENT_WORDING in lead.notes and "UTC" in lead.notes)
-ok("notes say they asked for a person and what for", "Asked to speak to a person." in lead.notes and "Interested in: a demo" in lead.notes)
-ok("notes list what they asked", "- What is MedRad?" in lead.notes and "- Tell me about rentals" in lead.notes)
-ok("notes keep no card number", "4111" not in lead.notes)
-ok("creation is in the audit log", db.query(AuditLog).filter(AuditLog.table_name == "leads", AuditLog.record_id == lead.id).count() == 1)
-ok("second Yes refused", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code == 409)
-_, sent = agent_calls[-1]
+ok("no permission buttons even if the agent asks", r.status_code == 200 and events(r)[1]["consent"] is None, r.text)
+kept = json.loads(FakeRedis.data[stored_key])
+ok("contact details not kept in the chat", kept["contact"] == {} and kept["consent"] == "none" and "interest" not in kept, kept)
 say(sid, "thanks", {"answer": "You're welcome."})
 _, sent = agent_calls[-1]
-ok("agent told permission was given", sent["consent"] == "given" and sent["contact"]["name"] == "Sara Khan")
-r = say(sid, "contact me again", {"answer": "Tap Yes.", "ask_consent": True})
-ok("no second set of buttons once given", events(r)[1]["consent"] is None)
+ok("agent gets no contact back", sent["contact"] == {} and sent["consent"] == "none")
+ok("consent route is gone", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code in (404, 405))
 db.expire_all()
-ok("still one lead", db.query(Lead).count() == 1)
-
-sid2 = new_chat()
-say(sid2, "I'm Bob, bob@x.com", {"answer": "Tap one.", "ask_consent": True, "saved": {"name": "Bob", "email": "bob@x.com"}})
-r = api.post(f"{P}/consent", json={"session_id": sid2, "answer": "no"})
-db.expire_all()
-ok("No creates no lead", r.status_code == 200 and db.query(Lead).count() == 1 and "won't pass" in r.json()["answer"])
-ok("agent told it was declined", json.loads(FakeRedis.data[public_agent._key(sid2)])["consent"] == "declined")
-
-sid3 = new_chat()
-say(sid3, "I'm Ann", {"answer": "Tap one.", "ask_consent": True, "saved": {"name": "Ann"}})
-r = api.post(f"{P}/consent", json={"session_id": sid3, "answer": "yes"})
-db.expire_all()
-ok("Yes without email or phone creates nothing", r.status_code == 422 and db.query(Lead).count() == 1, r.text)
+ok("nothing written to the database", db.query(Lead).count() == 0 and db.query(AuditLog).count() == 0)
+ok("endpoint has no database access", not any(n in vars(public_agent) for n in ("get_db", "Lead", "LeadCreate", "log_activity")))
 
 # ------------------------------------------------------------------ limits
 sid4 = new_chat()
@@ -269,6 +252,7 @@ ok("at most three video starts per chat", codes == [200, 200, 200, 429], codes)
 ok("restart ends the previous video first", int(FakeRedis.data[day]) <= 300 + 30, FakeRedis.data[day])
 
 # ------------------------------------------------------------------ switched off or down
+down_chat = new_chat()
 health["video"] = False
 fresh_health()
 ok("video off: start refused, chat still on", api.post(f"{P}/avatar/start", json={"session_id": new_chat()}).status_code == 503)
@@ -276,10 +260,10 @@ service_down["value"] = True
 fresh_health()
 ok("service down: widget hidden", api.get(f"{P}/status").json()["enabled"] is False)
 ok("service down: no new chats", api.post(f"{P}/session").status_code == 503)
-ok("service down: message gets a clear error", say(sid2, "hi").status_code == 503)
+ok("service down: message gets a clear error", say(down_chat, "hi").status_code == 503)
 service_down["value"] = False
 agent_replies[:] = [{"answer": "", "saved": {}, "ask_consent": False}]
-deltas, done = events(say(sid2, "hi"))
+deltas, done = events(say(down_chat, "hi"))
 ok("empty answer still says something", deltas == [public_agent.UNAVAILABLE] and done == {"consent": None}, deltas)
 service_down["value"] = False
 settings.ASSISTANT_INTERNAL_KEY = ""

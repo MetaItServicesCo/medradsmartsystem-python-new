@@ -97,3 +97,6 @@ agent-service/.venv/
 
 # Graphify code graph (local only, never committed)
 graphify-out/
+
+# Website assistant: Chroma index built from the guide (rebuilt in the image)
+public-agent-service/kb_index/

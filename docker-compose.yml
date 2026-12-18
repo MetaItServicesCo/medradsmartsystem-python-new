@@ -181,6 +181,8 @@ services:
         condition: service_started
     networks:
       - medrad_network
+      # The only way to the website assistant (public_agent), which sees nothing else.
+      - public_agent_network
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)"]
       interval: 15s
@@ -388,8 +390,8 @@ services:
 
   # The AI assistant on the public website (landing page). Holds the Groq and
   # Anam keys and nothing else: NO database credentials, NO published port. Only
-  # the backend calls it, with the internal key; the backend keeps the chats and
-  # writes leads. Off until PUBLIC_AGENT_ENABLED=true and the keys are set.
+  # the backend calls it, with the internal key; the backend keeps the chats in
+  # Redis and writes nothing to the database. Off until PUBLIC_AGENT_ENABLED=true and the keys are set.
   public_agent:
     build:
       context: ./public-agent-service
@@ -410,20 +412,27 @@ services:
       - ANAM_AVATAR_MODEL=${ANAM_AVATAR_MODEL:-}
       - ANAM_MAX_SESSION_SECONDS=${ANAM_MAX_SESSION_SECONDS:-300}
       - PUBLIC_AGENT_DAILY_VIDEO_MINUTES=${PUBLIC_AGENT_DAILY_VIDEO_MINUTES:-30}
+      - PUBLIC_AGENT_ESCALATE_AFTER=${PUBLIC_AGENT_ESCALATE_AFTER:-10}
+      # Takes name and email or phone, and adds a lead to Leads only when the visitor taps Yes.
       - LOG_LEVEL=${PUBLIC_AGENT_LOG_LEVEL:-INFO}
+    # Only on its own network, shared with the backend alone: it cannot reach Postgres,
+    # Redis or any other service. Its knowledge base (Chroma) is inside its own image.
     networks:
-      - medrad_network
+      - public_agent_network
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 256M
+          # One core keeps a search (embed + rerank) near 0.5 s; half a core doubles it.
+          cpus: "1.0"
+          # Embedding model, reranker and Chroma index loaded.
+          memory: 768M
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8300/health',timeout=4).status==200 else 1)"]
       interval: 30s
       timeout: 6s
       retries: 3
-      start_period: 20s
+      # Loads the two models and the Chroma index baked into the image (a few seconds).
+      start_period: 30s
 
   # Natural voice for the assistant: Piper for speech, faster-whisper for
   # transcription. CPU-only and torch-free. Holds no application data and has no
@@ -606,4 +615,6 @@ volumes:
 
 networks:
   medrad_network:
+    driver: bridge
+  public_agent_network:
     driver: bridge
