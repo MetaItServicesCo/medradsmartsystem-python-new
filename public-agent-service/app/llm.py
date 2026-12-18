@@ -1,12 +1,13 @@
 """The model on Groq (OpenAI-compatible chat completions), streamed as it writes."""
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, AsyncOpenAI, InternalServerError, RateLimitError
 
 from app.config import settings
 
@@ -27,9 +28,40 @@ def client() -> AsyncOpenAI:
             api_key=settings.PUBLIC_AGENT_GROQ_API_KEY.strip() or "not-set",
             base_url=settings.PUBLIC_AGENT_BASE_URL,
             timeout=settings.PUBLIC_AGENT_TIMEOUT_SECONDS,
-            max_retries=1,
+            max_retries=0,  # retried in _open: the SDK would wait as long as Groq asks on a 429
         )
     return _client
+
+
+def _retry_after(error: RateLimitError) -> float | None:
+    """Seconds Groq asks us to wait before trying again, if it says."""
+    headers = error.response.headers if error.response is not None else {}
+    for name, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+        try:
+            return float(headers[name]) * scale
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+async def _open(request: dict[str, Any]):
+    """Start the completion. Over the per-minute limit with a short wait, wait and try again:
+    the visitor sees a slightly slower reply instead of an error."""
+    rate_tries = other_tries = 0
+    while True:
+        try:
+            return await client().chat.completions.create(**request)
+        except RateLimitError as error:
+            wait = _retry_after(error)
+            if rate_tries >= settings.PUBLIC_AGENT_RATE_RETRIES or wait is None or wait > settings.PUBLIC_AGENT_RATE_MAX_WAIT_SECONDS:
+                raise
+            rate_tries += 1
+            logger.warning("Groq rate limit: waiting %.1f s before trying again", wait)
+            await asyncio.sleep(wait)
+        except (APIConnectionError, InternalServerError):
+            if other_tries:  # one more try, as before, for a dropped connection or a server error
+                raise
+            other_tries += 1
 
 
 async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
@@ -50,9 +82,12 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
 
     text: list[str] = []
     calls: dict[int, dict[str, Any]] = {}
-    async for chunk in await client().chat.completions.create(**request):
+    async for chunk in await _open(request):
         if not chunk.choices:
             continue
+        if chunk.choices[0].finish_reason == "length":
+            # Thinking and answer share max_tokens: the reply was cut. Visible in the log so the limit can be raised.
+            logger.warning("Reply cut at PUBLIC_AGENT_MAX_TOKENS (%d)", settings.PUBLIC_AGENT_MAX_TOKENS)
         delta = chunk.choices[0].delta
         if delta.content:
             text.append(delta.content)

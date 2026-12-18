@@ -54,7 +54,7 @@ class ChatRequest(BaseModel):
     consent: Literal["none", "asked", "given", "declined"] = "none"
     messages: int = Field(default=0, ge=0, le=1000)  # visitor messages earlier in this chat
     escalated: bool = False                           # the chat was already passed to a person
-    asked: dict[str, int] = Field(default_factory=dict, max_length=10)  # topic -> message number it was asked at
+    asked: dict[str, list[int]] = Field(default_factory=dict, max_length=10)  # topic -> message numbers it was asked at
 
 
 def _require_internal(key: str | None) -> None:

@@ -225,11 +225,20 @@ r = say(sid, "We're a biomed service company, invoicing is slow", {
     "saved": {"role": "biomed service company", "needs": "faster invoicing", "interest": "billing"}})
 kept = json.loads(FakeRedis.data[stored_key])
 ok("what the visitor needs is kept with the chat", kept["contact"]["role"] == "biomed service company" and kept["contact"]["needs"] == "faster invoicing", kept)
-ok("the topic asked is kept with the message number it was asked at", kept["asked"] == {"needs": kept["messages"] - 1}, kept.get("asked"))
-asked_at = kept["asked"]["needs"]
-say(sid, "about 12", {"answer": "Thanks.", "asked": "needs"})
+ok("the topic asked is kept with the message number it was asked at", kept["asked"] == {"needs": [kept["messages"] - 1]}, kept.get("asked"))
+first_at = kept["asked"]["needs"][0]
+say(sid, "about 12", {"answer": "Thanks. How do you track PMs today?", "asked": "needs"})
+kept = json.loads(FakeRedis.data[stored_key])
+ok("a follow-up question is added to the topic's list", kept["asked"]["needs"] == [first_at, first_at + 1], kept["asked"])
+say(sid, "spreadsheets", {"answer": "I see."})
 _, sent = agent_calls[-1]
-ok("asked topics are sent back to the agent, first time kept", sent["asked"] == {"needs": asked_at}, sent.get("asked"))
+ok("asked topics are sent back to the agent", sent["asked"] == {"needs": [first_at, first_at + 1]}, sent.get("asked"))
+state = json.loads(FakeRedis.data[stored_key])
+state["asked"] = {"name": 2}  # a chat saved before this change kept one number per topic
+FakeRedis.data[stored_key] = json.dumps(state)
+say(sid, "ok", {"answer": "Sure."})
+_, sent = agent_calls[-1]
+ok("older chats still work: one number read as a list", sent["asked"] == {"name": [2]}, sent.get("asked"))
 ok("consent route is gone", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code in (404, 405))
 db.expire_all()
 ok("nothing written to the database", db.query(Lead).count() == 0 and db.query(AuditLog).count() == 0)

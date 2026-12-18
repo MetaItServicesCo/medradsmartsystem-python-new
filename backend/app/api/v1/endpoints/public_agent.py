@@ -37,7 +37,7 @@ SERVICE_URL = os.getenv("PUBLIC_AGENT_SERVICE_URL", "http://public_agent:8300").
 SESSION_SECONDS = 5 * 60             # a chat is forgotten 5 minutes after its last message
 MAX_MESSAGES = 30                    # per chat
 MAX_VIDEO_STARTS = 3                 # per chat
-HISTORY_TURNS = 20                   # turns sent to the agent with each message
+HISTORY_TURNS = 12                   # turns sent to the agent with each message (fewer tokens a minute)
 UNAVAILABLE = "The assistant is not available right now."
 EXPIRED = "This chat has ended. Please start a new one."
 _CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
@@ -170,7 +170,8 @@ def chat(payload: ChatIn, request: Request) -> StreamingResponse:
     body = {"message": message, "spoken": payload.spoken, "history": chat_state["history"][-HISTORY_TURNS:],
             "contact": chat_state["contact"], "consent": chat_state["consent"],
             "messages": chat_state["messages"], "escalated": bool(chat_state.get("escalation")),
-            "asked": chat_state.get("asked", {})}
+            # Each topic's message numbers (chats from before this change kept one number).
+            "asked": {k: (v if isinstance(v, list) else [v])[-10:] for k, v in chat_state.get("asked", {}).items()}}
     try:
         upstream = _stream_client.send(_stream_client.build_request(
             "POST", f"{SERVICE_URL}/internal/v1/chat", json=body,
@@ -217,10 +218,12 @@ def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, do
     for field in ("name", "email", "phone", "company", "role", "team_size", "needs"):
         if isinstance(saved.get(field), str) and saved[field]:
             chat_state["contact"][field] = saved[field][:320]
-    asked = done.get("asked")
-    if isinstance(asked, str) and asked and len(chat_state.setdefault("asked", {})) < 10:
-        # What the agent asked the visitor about, and at which message: it paces its questions and never repeats one.
-        chat_state["asked"].setdefault(asked[:40], chat_state["messages"])
+    asked, topics = done.get("asked"), chat_state.setdefault("asked", {})
+    if isinstance(asked, str) and asked and (asked[:40] in topics or len(topics) < 10):
+        # What the agent asked the visitor about, and at which messages: it paces its questions and never repeats one.
+        times = topics.get(asked[:40], [])
+        times = times if isinstance(times, list) else [times]
+        topics[asked[:40]] = (times + [chat_state["messages"]])[-10:]
     escalate = done.get("escalate") or {}
     if escalate and not chat_state.get("escalation"):
         # The escalation-to-a-person flag: raised once per chat, kept with the chat and logged for the team.

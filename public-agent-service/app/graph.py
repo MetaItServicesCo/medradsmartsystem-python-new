@@ -40,7 +40,7 @@ from langgraph.graph import END, START, StateGraph
 from app import contact as contact_rules
 from app import kb, llm
 from app.config import settings
-from app.prompts import (ASK_CONTACT, ASK_REACH, ASK_TOPICS, ESCALATE_TOOL, ESCALATED, NO_ANSWER, NOT_CAUGHT,
+from app.prompts import (ASK_CONTACT, ASK_REACH, ASK_TOPICS, DEMO_BUTTON, ESCALATE_TOOL, ESCALATED, NO_ANSWER, NOT_CAUGHT,
                          SEARCH_DOWN, SEARCH_TOOL, TOOLS, ask_tool, ask_topics, state_note, system_prompt)
 
 logger = logging.getLogger("public_agent.graph")
@@ -69,7 +69,7 @@ class State(TypedDict, total=False):
     said: bool          # text has already gone to the visitor
     tail: str           # the last character of it
     final: bool
-    asked: dict[str, int]   # topic -> visitor message number it was asked at, earlier in the chat
+    asked: dict[str, list[int]]  # topic -> visitor message numbers it was asked at, earlier in the chat
     turn: int               # this visitor message's number in the chat
     asked_now: str | None   # the topic this reply asks about
 
@@ -87,15 +87,23 @@ def _known(topic: str, contact: dict[str, str]) -> bool:
 def _may_ask(topic: str, state: State) -> str | None:
     """Why the model may not ask about this now, or None when it may."""
     asked = state.get("asked") or {}
+    turn = state.get("turn", 0)
+    times = asked.get(topic) or []
     if topic not in ask_topics():
         return "That is not something to ask about."
     if state.get("asked_now"):
         return "This reply already has its question. Ask nothing more about the visitor."
+    if topic == "needs" and times:
+        # Discovery is a short back-and-forth: while they answer, one more question about their work may follow.
+        if times[-1] == turn - 1 and len(times) < settings.PUBLIC_AGENT_DISCOVERY_MAX:
+            return None
+        return "You have asked about their work already. Use what you know; don't ask again."
     if _known(topic, state.get("contact") or {}):
         return "Already known. Don't ask about it; use what you know."
-    if topic in asked:
+    if times:
         return "Already asked earlier in this chat. Never ask about it again."
-    if asked and state.get("turn", 0) - max(asked.values()) <= settings.PUBLIC_AGENT_ASK_GAP:
+    last = max((t[-1] for t in asked.values() if t), default=None)
+    if last is not None and turn - last <= settings.PUBLIC_AGENT_ASK_GAP:
         return "You asked about the visitor recently. Ask nothing about them in this reply."
     return None
 
@@ -115,11 +123,12 @@ def _escalate(state: State, reason: str) -> State:
     text = (NO_ANSWER if nothing_found else "") + ESCALATED
     contact = state.get("contact") or {}
     asked_now = state.get("asked_now")
-    # The hand-off is the natural moment for a way to reach them, unless it was asked before (same pacing rule).
-    if settings.PUBLIC_AGENT_LEADS and _may_ask("email_or_phone", {**state, "asked": {
-            k: v for k, v in (state.get("asked") or {}).items() if k == "email_or_phone"}}) is None:
+    # The hand-off always asks for a way to reach them (a demo or pricing needs it), unless they already gave one.
+    if settings.PUBLIC_AGENT_LEADS and not _known("email_or_phone", contact):
         text += ASK_REACH if contact.get("name") or "name" in (state.get("asked") or {}) else ASK_CONTACT
         asked_now = "email_or_phone"
+    else:
+        text += DEMO_BUTTON
     space = " " if state.get("said") and not state.get("tail", " ").isspace() else ""
     get_stream_writer()({"type": "delta", "text": space + text})
     reason = " ".join(str(reason or "").split())[:200] or "the visitor needs a person"
@@ -291,7 +300,7 @@ def _done(final: State) -> dict[str, Any]:
 
 async def answer(message: str, spoken: bool, history: list[dict[str, str]], contact: dict[str, str],
                  consent: str, messages_so_far: int = 0, escalated: bool = False,
-                 asked: dict[str, int] | None = None) -> AsyncIterator[dict[str, Any]]:
+                 asked: dict[str, list[int]] | None = None) -> AsyncIterator[dict[str, Any]]:
     """Run one visitor message, yielding {"type": "delta", "text"} as it is written, then "done"."""
     if spoken and _other_language(message):
         # Background talk the microphone picked up: answered without a model call, so it costs no tokens.
@@ -312,9 +321,9 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
     turns = [{"role": t["role"], "content": _product_heard(t["text"]) if t["text"].startswith("(spoken) ") else t["text"]}
              for t in history]
     current = f"(spoken) {_product_heard(message)}" if spoken else message
-    asked = {k: v for k, v in (asked or {}).items() if k in ASK_TOPICS}
+    asked = {k: sorted(v)[-10:] for k, v in (asked or {}).items() if k in ASK_TOPICS and v}
     messages = [{"role": "system", "content": system_prompt()}, *turns,
-                {"role": "system", "content": state_note(contact, asked, spoken, long_chat)},
+                {"role": "system", "content": state_note(contact, asked, messages_so_far, spoken, long_chat)},
                 {"role": "user", "content": current}]
     visitor_text = "\n".join([t["text"] for t in history if t["role"] == "user"] + [message])
     started, first, final = time.monotonic(), None, {}
@@ -332,7 +341,7 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
         else:
             final = chunk
     if first is None:  # the model wrote nothing: never leave the visitor without a reply, and flag it
-        yield {"type": "delta", "text": ESCALATED}
+        yield {"type": "delta", "text": ESCALATED + DEMO_BUTTON}
         final = {**final, "escalate": final.get("escalate") or {"reason": "the assistant had no answer"}}
     # Timings and counts only: never what the visitor wrote.
     logger.info("answer first_text_ms=%s total_ms=%d model_calls=%d searches=%d empty_searches=%d escalated=%s spoken=%s",

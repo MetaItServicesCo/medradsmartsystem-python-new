@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     PUBLIC_AGENT_LEADS: bool = True
     # Replies between two questions about the visitor; a topic once asked is never asked again.
     PUBLIC_AGENT_ASK_GAP: int = 2
+    # Discovery questions (what they need) may follow up while the visitor answers them, up to this many.
+    PUBLIC_AGENT_DISCOVERY_MAX: int = 3
     # After this many visitor messages without a name and email or phone, the chat is flagged
     # for a person once and the assistant mentions a representative.
     PUBLIC_AGENT_ESCALATE_AFTER: int = 10
@@ -30,7 +32,12 @@ class Settings(BaseSettings):
     # gpt-oss thinks before answering; "medium" follows the conversation rules better than "low", a little slower.
     # Empty sends no setting (for models that do not take one).
     PUBLIC_AGENT_REASONING_EFFORT: str = "medium"
-    PUBLIC_AGENT_MAX_TOKENS: int = 900
+    # Thinking plus answer. Groq counts it against the per-minute token limit before the model writes,
+    # so it is kept close to what a reply needs (a cut reply is logged).
+    PUBLIC_AGENT_MAX_TOKENS: int = 700
+    # Over the per-minute limit: wait and try again when Groq asks for a short wait, up to this many times.
+    PUBLIC_AGENT_RATE_RETRIES: int = 2
+    PUBLIC_AGENT_RATE_MAX_WAIT_SECONDS: float = 3.0
     PUBLIC_AGENT_TIMEOUT_SECONDS: float = 25.0
 
     # Knowledge base search (search_kb): a Chroma index inside this service, built from the

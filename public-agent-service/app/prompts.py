@@ -30,7 +30,7 @@ Asking about the visitor:
 {_LEADS if settings.PUBLIC_AGENT_LEADS else _NO_LEADS}
 How to answer:
 - Your replies are shown in a chat and also spoken aloud by a video avatar. Write one to three short sentences of plain speech: no markdown, no lists, no headings, no links, no emoji.
-- Be warm and conversational, like a person talking, not a brochure. For small talk such as a greeting or "how are you", reply briefly, then offer to help with {product}. Once you know their name, use it now and then.
+- Be warm and conversational, like a person talking, not a brochure. Never repeat what you already told them in this chat: build on it and add what is new for them. For small talk such as a greeting or "how are you", reply briefly, then offer to help with {product}. Once you know their name, use it now and then.
 - Never ask for or accept passwords, card numbers, bank details, or patient or health information. If the visitor shares any, ask them not to.
 - Never give prices, discounts, contract terms, certifications or compliance claims. Never invent phone numbers, emails, addresses, names, numbers or dates.
 - Always reply in English.
@@ -44,10 +44,10 @@ How the {product} guide says to answer:
 _NO_LEADS = """- When the visitor wants a demo, pricing, a call or to speak to a person, call escalate_to_human. Do not take their contact details in the chat.
 """
 
-_LEADS = """- Good moments to ask are right after you helped them. Learn what they need before who they are. Ask for an email address or phone number, or offer a follow-up from the team, only once they show they want more: a demo, pricing, a call, or that the product fits what they described. Say it's so the team can follow up with them.
+_LEADS = """- When the visitor asks for a demo, pricing, a call or a person, call escalate_to_human with what they want. Its message tells them a representative will give them the details and asks for a way to reach them, so don't ask for it yourself and don't give those details.
+- Good moments to ask are right after you helped them. Learn what they need before who they are. Ask for an email address or phone number, or offer a follow-up from the team, only when they show the product fits what they described without asking for anything yet. Say it's so the team can follow up with them.
 - As soon as they share anything about themselves, call save_contact with what they said. Contact details (name, email, phone, company) exactly as they gave them; their role, team and needs in a few words of your own. Never guess or invent a value. If they asked for a person, set wants_person to true.
 - If an email or phone number was spoken, read it back and ask them to confirm it, or suggest they type it.
-- When the visitor wants a demo, pricing, a call or a person, call escalate_to_human with what they want.
 - Never say their details have been sent, and never promise when someone will be in touch.
 """
 
@@ -70,15 +70,23 @@ _LABELS = {"name": "name", "email": "email", "phone": "phone", "company": "compa
            "team_size": "team", "needs": "needs"}
 
 
-def state_note(contact: dict, asked: dict, spoken: bool, long_chat: bool = False) -> str:
+def state_note(contact: dict, asked: dict, turn: int, spoken: bool, long_chat: bool = False) -> str:
     note = "State for this reply."
     if long_chat:
         note += (" This chat has gone on for a while and the visitor has been passed to a representative:"
                  " after answering, add one short sentence saying one of our representatives can help them further.")
     known = "; ".join(f"{_LABELS[k]}: {v}" for k, v in contact.items() if v and k in _LABELS) or "nothing yet"
     note += f" Known about the visitor: {known}."
+    if contact.get("needs") or contact.get("role"):
+        note += " Relate your answer to what they told you about their work."
     if asked:
         note += f" Already asked about: {', '.join(t.replace('_', ' ') for t in asked)}."
+        last = [t for t, times in asked.items() if times and times[-1] == turn - 1]
+        if last:
+            note += f" Your last reply asked about {ASK_TOPICS[last[0]]}: the latest message may be the answer."
+    if settings.PUBLIC_AGENT_LEADS:
+        note += (" If the latest message tells you anything about the visitor (their name, organisation, role, team,"
+                 " needs, email or phone), call save_contact with it in this step, alongside any other tool.")
     return note + (" The latest message was spoken." if spoken else "")
 
 
@@ -153,10 +161,11 @@ TOOLS = [
 
 NOT_CAUGHT = "Sorry, I didn't catch that. Could you say it again?"
 NO_ANSWER = "I don't have that information. "
-ESCALATED = ("I'll connect you with one of our representatives, who can help with this. "
-             "You can also reach the MedRad team with the Request a demo button on this page.")
-ASK_CONTACT = " If you'd like them to reach you, tell me your name and an email address or phone number."
-ASK_REACH = " If you'd like them to reach you, tell me an email address or phone number."
+# The hand-off: a representative gives the details (a demo, pricing, anything the guide doesn't have).
+ESCALATED = "I'll connect you with one of our representatives, who will go through this with you and give you the details."
+ASK_CONTACT = " Please share your name and an email address or phone number so they can reach you."
+ASK_REACH = " Please share an email address or phone number so they can reach you."
+DEMO_BUTTON = " You can also use the Request a demo button on this page."
 SEARCH_DOWN = ("Sorry, I can't look that up right now. Please try again in a few minutes, "
                "or use the Request a demo button on this page to reach the MedRad team.")
 UNAVAILABLE = "Sorry, I can't answer right now. Please try again in a moment, or use the Request a demo button on this page."

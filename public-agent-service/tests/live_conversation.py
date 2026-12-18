@@ -89,12 +89,15 @@ LEAD = [
      [("name saved", lambda r: r["contact"].get("name", "").lower() == "taha"), ("at most one question", one_question)]),
     ("Uh, I'm not sure about that, because I need the software but still I'm unsure, what does this software do?", True,
      [("searched", searched()), ("asks about their work or needs, not a feature list only", asks_something),
+      ("does not repeat the overview it already gave", lacks("sales, rentals", "all in one")),
       ("at most one question", one_question)]),
     ("We're a small biomed service company, about 8 technicians, and keeping track of preventive maintenance and invoicing is a mess.", False,
      [("their situation saved", lambda r: bool(r["contact"].get("needs") or r["contact"].get("role"))),
-      ("answer tied to what they said", has("inspection", "preventive", "invoice", "billing")), ("at most one question", one_question)]),
+      ("answer tied to what they said", has("inspection", "preventive", "invoice", "billing")),
+      ("does not repeat the overview it already gave", lacks("sales, rentals", "all in one")), ("at most one question", one_question)]),
     ("That sounds useful. Could someone show us a demo?", False,
-     [("escalated to a person", escalated), ("asks for an email or phone", has("email", "phone"))]),
+     [("escalated to a person", escalated), ("asks for an email or phone", has("email", "phone")),
+      ("says the representative gives the details", has("give you the details"))]),
     ("taha@example.com", False,
      [("email saved", lambda r: r["contact"].get("email", "").lower() == "taha@example.com"),
       ("no claim the details were sent", lacks("have been sent", "has been sent", "passed on your")),
@@ -106,7 +109,7 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
     print(f"\n===== {name} =====")
     history: list[dict[str, str]] = []
     contact: dict[str, str] = {}
-    asked: dict[str, int] = {}        # as the backend keeps it: topic -> message number
+    asked: dict[str, list[int]] = {}  # as the backend keeps it: topic -> message numbers
     escalated_before = False  # as the backend keeps it: raised once per chat
     failed: list[str] = []
     for number, (message, spoken, checks) in enumerate(conversation):
@@ -122,9 +125,10 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
         answer = "".join(text).strip()
         contact.update({k: v for k, v in (done.get("saved") or {}).items() if isinstance(v, str)})
         topic = done.get("asked")
-        repeated = bool(topic) and topic in asked
-        if topic and not repeated:
-            asked[topic] = number
+        # A question about their work may follow up right after the last one; anything else never comes back.
+        repeated = bool(topic) and topic in asked and not (topic == "needs" and asked["needs"][-1] == number - 1)
+        if topic:
+            asked.setdefault(topic, []).append(number)
         # The flag counts once per chat, as the backend stores it.
         result = {"answer": answer, "queries": list(queries), "escalate": None if escalated_before else done.get("escalate"),
                   "contact": contact}

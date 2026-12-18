@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import ASK_CONTACT, ASK_REACH, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
+from app.prompts import ASK_CONTACT, ASK_REACH, DEMO_BUTTON, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
 
 failures: list[str] = []
 
@@ -54,6 +54,8 @@ async def completions(request: Request):
     reply = script.pop(0) if script else {"content": "Hello there."}
     if reply.get("fail"):
         raise HTTPException(500, "boom")
+    if reply.get("rate_limited") is not None:  # Groq over its per-minute limit, asking for this wait
+        raise HTTPException(429, "rate limit", headers={"retry-after": str(reply["rate_limited"])})
 
     def events():
         yield _chunk({"role": "assistant", "content": ""})
@@ -186,9 +188,14 @@ r = ask("नमस्ते", [{"content": "Hello! How can I help with MedRad?"}
 ok("typed text in another script still goes to the model", len(seen) == 1)
 
 r = ask("hi", [{"content": ""}])
-ok("empty reply: passed to a person, never silence", r["answer"] == ESCALATED and r["done"]["escalate"] == {"reason": "the assistant had no answer"}, r)
+ok("empty reply: passed to a person, never silence", r["answer"] == ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "the assistant had no answer"}, r)
 r = ask("hello", [{"fail": True}, {"fail": True}])
 ok("model outage gives a polite reply", r["answer"] == UNAVAILABLE and r["done"].get("failed") is True, r)
+started = time.monotonic()
+r = ask("What is MedRad?", [{"rate_limited": 0}, {"rate_limited": 0}, {"content": "Service software."}])
+ok("over the per-minute limit with a short wait: waited and answered", r["answer"] == "Service software." and len(seen) >= 3, (len(seen), r))
+r = ask("What is MedRad?", [{"rate_limited": 30}] * 4)
+ok("over the limit with a long wait: polite reply, no long hold", r["answer"] == UNAVAILABLE and time.monotonic() - started < 15, r)
 
 r = ask("Can it bill rentals?", [{"content": "Yes, rentals bill on dates."}], spoken=True,
         history=[{"role": "user", "text": "hi"}, {"role": "assistant", "text": "Hello!"}])
@@ -228,27 +235,27 @@ r = ask("Do you integrate with Epic?", [
 ok("no evidence: the model is told not to answer", seen[1]["messages"][-1]["content"] == graph.NO_EVIDENCE)
 ok("no evidence: next call must be a tool (search again or escalate)", seen[1]["tool_choice"] == "required" and names(seen[1]) == ["search_kb", "escalate_to_human"], seen[1].get("tool_choice"))
 ok("two empty searches: escalated by code, no third call", len(seen) == 2 and searched == ["Epic EHR integration", "hospital system integration"], (len(seen), searched))
-ok("escalation reply is fixed text", r["answer"] == NO_ANSWER + ESCALATED, r["answer"])
+ok("escalation reply is fixed text", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON, r["answer"])
 ok("escalation flag raised with the reason", r["done"]["escalate"] == {"reason": "not in the guide: hospital system integration"}, r["done"])
 
 r = ask("Is there an SLA?", [
     {"content": None, "tools": [("search_kb", {"query": "MedRad uptime SLA"})]},
     {"content": None, "tools": [("escalate_to_human", {"reason": "asks about an uptime SLA"})]},
 ])
-ok("model may escalate itself after no evidence", r["answer"] == NO_ANSWER + ESCALATED and r["done"]["escalate"] == {"reason": "asks about an uptime SLA"}, r)
+ok("model may escalate itself after no evidence", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "asks about an uptime SLA"}, r)
 
 r = ask("Do you work with Cerner?", [
     {"content": None, "tools": [("search_kb", {"query": "Cerner integration"})]},
     {"content": "Yes, MedRad integrates with Cerner and Epic out of the box."},
 ])
-ok("a made-up answer after no evidence is never shown", "Cerner" not in r["answer"] and r["answer"] == NO_ANSWER + ESCALATED, r["answer"])
+ok("a made-up answer after no evidence is never shown", "Cerner" not in r["answer"] and r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON, r["answer"])
 ok("and the chat is escalated", r["done"]["escalate"] == {"reason": "not in the guide"}, r["done"])
 
 passages["value"] = INTRO
 r = ask("Can I talk to a real person?", [{"content": None, "tools": [("escalate_to_human", {"reason": "asked for a person"})]}])
-ok("asked for a person: one call, fixed reply, flag raised", len(seen) == 1 and r["answer"] == ESCALATED and r["done"]["escalate"] == {"reason": "asked for a person"}, r)
+ok("asked for a person: one call, fixed reply, flag raised", len(seen) == 1 and r["answer"] == ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "asked for a person"}, r)
 r = ask("What does it cost?", [{"content": "Pricing is something our team handles.", "tools": [("escalate_to_human", {"reason": "pricing"})]}])
-ok("the model's own words then the fixed escalation", r["answer"] == "Pricing is something our team handles. " + ESCALATED, r["answer"])
+ok("the model's own words then the fixed escalation", r["answer"] == "Pricing is something our team handles. " + ESCALATED + DEMO_BUTTON, r["answer"])
 
 r = ask("One more thing about rentals", [{"content": "Sure, what would you like to know?"}], messages=9)
 ok("long chat: flag raised once, model told to mention a representative",
@@ -262,7 +269,7 @@ searched.clear()
 r = ask("tell me more", [{"content": None, "tools": [("search_kb", {"query": "x"})]}] * 5 + [{"content": "Here is what I found."}])
 ok("search loop stops after four rounds", len(searched) == 4 and len(seen) == 5 and "tools" not in seen[-1], (len(searched), len(seen)))
 r = ask("what?", [{"content": None, "tools": [("save_contact", {"name": "x"})]}])
-ok("a tool not offered is never run: escalated instead", r["answer"] == ESCALATED and len(seen) == 1 and r["done"]["saved"] == {}, (len(seen), r))
+ok("a tool not offered is never run: escalated instead", r["answer"] == ESCALATED + DEMO_BUTTON and len(seen) == 1 and r["done"]["saved"] == {}, (len(seen), r))
 ok("health says search is on", api.get("/health").json()["search"] is True and api.get("/health").json()["chat"] is True)
 
 kb._ready = False
@@ -286,11 +293,15 @@ ok("ask in the same step as the search: no extra model call", len(seen) == 2)
 ok("ask allowed: the model is told to ask that one thing", "Go ahead" in seen[1]["messages"][-1]["content"], seen[1]["messages"][-1])
 ok("the topic asked goes back to the backend", r["done"]["asked"] == "needs", r["done"])
 system = seen[0]["messages"][0]["content"]
-ok("leads on: needs before who they are; contact only on a buying signal",
-   "Learn what they need before who they are" in system and "only once they show they want more" in system)
+ok("leads on: needs before who they are; demo or pricing escalates, no own contact ask",
+   "Learn what they need before who they are" in system
+   and "asks for a demo, pricing, a call or a person, call escalate_to_human" in system and "don't ask for it yourself" in system)
+ok("prompt: never repeats what was already said", "Never repeat what you already told them in this chat" in system)
 ok("leads on: no promise the details were sent", "Never say their details have been sent" in system)
 note = seen[0]["messages"][-2]["content"]
 ok("leads on: state says nothing known yet", "Known about the visitor: nothing yet" in note and "Already asked" not in note, note)
+ok("leads on: every turn the note reminds to save what the visitor shares", "call save_contact with it in this step" in note, note)
+ok("leads on: nothing known: no relate-to-their-work line", "Relate your answer" not in note)
 
 
 def ask_result(topic: str, **body) -> tuple[str, str | None]:
@@ -298,25 +309,38 @@ def ask_result(topic: str, **body) -> tuple[str, str | None]:
     return seen[1]["messages"][-1]["content"], r["done"]["asked"]
 
 
-said, asked = ask_result("name", messages=4, asked={"needs": 3})
+said, asked = ask_result("name", messages=4, asked={"needs": [3]})
 ok("pacing: not right after another question", said.startswith("Not now") and "recently" in said and asked is None, said)
-said, asked = ask_result("name", messages=6, asked={"needs": 3})
+said, asked = ask_result("name", messages=6, asked={"needs": [3]})
 ok("pacing: allowed after the gap", said.startswith("Go ahead") and asked == "name", said)
-said, asked = ask_result("name", messages=9, asked={"name": 3})
+said, asked = ask_result("name", messages=9, asked={"name": [3]})
 ok("pacing: a topic asked once is never asked again", said.startswith("Not now") and "never ask about it again" in said.lower(), said)
 said, asked = ask_result("name", messages=9, contact={"name": "Taha"})
 ok("pacing: a known detail is not asked", said.startswith("Not now") and "Already known" in said, said)
 said, asked = ask_result("company_or_role", messages=9, contact={"role": "biomed service company"})
 ok("pacing: company or role known from the role", said.startswith("Not now") and "Already known" in said, said)
+said, asked = ask_result("needs", messages=5, asked={"needs": [4]})
+ok("discovery: a follow-up about their work while they answer", said.startswith("Go ahead") and asked == "needs", said)
+said, asked = ask_result("needs", messages=6, asked={"needs": [3, 4, 5]})
+ok("discovery: at most PUBLIC_AGENT_DISCOVERY_MAX questions about their work", said.startswith("Not now"), said)
+said, asked = ask_result("needs", messages=7, asked={"needs": [4]})
+ok("discovery: no going back to it once the visitor moved on", said.startswith("Not now") and "asked about their work already" in said, said)
+said, asked = ask_result("name", messages=5, asked={"needs": [4]})
+ok("discovery follow-up doesn't open the gap for other topics", said.startswith("Not now") and "recently" in said, said)
 said, asked = ask_result("hobbies", messages=9)
 ok("pacing: unknown topics refused", said.startswith("Not now") and asked is None, said)
 r = ask("ok", [{"content": None, "tools": [("ask_visitor", {"topic": "needs"}), ("ask_visitor", {"topic": "name"})]},
                {"content": "Sure."}])
 ok("pacing: one question per reply", seen[1]["messages"][-2]["content"].startswith("Go ahead")
    and "already has its question" in seen[1]["messages"][-1]["content"] and r["done"]["asked"] == "needs")
-r = ask("thanks", [{"content": "You're welcome."}], asked={"name": 1, "needs": 2}, messages=3, contact={"name": "Taha"})
+r = ask("thanks", [{"content": "You're welcome."}], asked={"name": [1], "needs": [2]}, messages=3, contact={"name": "Taha"})
 note = seen[0]["messages"][-2]["content"]
 ok("state note: what is known and what was asked", "name: Taha" in note and "Already asked about: name, needs" in note, note)
+ok("state note: last reply's question named, so its answer gets saved", "Your last reply asked about what their organisation does" in note, note)
+r = ask("thanks", [{"content": "You're welcome."}], asked={"needs": [1]}, messages=5, contact={"needs": "faster invoicing"})
+note = seen[0]["messages"][-2]["content"]
+ok("state note: an older question is not named as just asked", "Your last reply asked" not in note, note)
+ok("state note: needs known: relate the answer to them", "Relate your answer to what they told you" in note, note)
 r = ask("We are a biomed service company of 12 techs, invoices take forever", [
     {"content": None, "tools": [("save_contact", {"role": "biomed service company", "team_size": "12 technicians",
                                                   "needs": "faster invoicing"})]},
@@ -348,11 +372,13 @@ ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + A
 r = ask("Can I talk to someone?", [{"content": None, "tools": [("escalate_to_human", {"reason": "a call"})]}], contact={"name": "Taha"})
 ok("leads on: name known: escalation asks only for a way to reach them", r["answer"] == ESCALATED + ASK_REACH, r["answer"])
 r = ask("Can I talk to someone?", [{"content": None, "tools": [("escalate_to_human", {"reason": "a call"})]}],
-        asked={"email_or_phone": 2}, messages=4)
-ok("leads on: email or phone asked before: escalation doesn't ask again", r["answer"] == ESCALATED and r["done"]["asked"] is None, r["answer"])
+        asked={"email_or_phone": [2]}, messages=4)
+ok("leads on: a demo or pricing hand-off asks for a way to reach them even if asked before",
+   r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["asked"] == "email_or_phone", r["answer"])
+ok("escalation says a representative gives the details and asks for contact", "give you the details" in ESCALATED and "so they can reach you" in ASK_CONTACT)
 r = ask("Talk to someone", [{"content": None, "tools": [("escalate_to_human", {"reason": "wants a call"})]}],
         contact={"name": "Sara Khan", "email": "sara@acme.com"})
-ok("leads on: no contact question once name and email are known", r["answer"] == ESCALATED, r["answer"])
+ok("leads on: no contact question once name and email are known", r["answer"] == ESCALATED + DEMO_BUTTON, r["answer"])
 r = ask("This looks useful", [{"content": "Glad it helps."}], messages=9)
 ok("leads on: long chat without contact: flagged, representative mentioned",
    "representatives can help" in seen[0]["messages"][-2]["content"] and r["done"]["escalate"] is not None)
