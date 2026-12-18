@@ -23,6 +23,7 @@ from typing import Any, Literal, Optional
 import httpx
 import redis
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
@@ -47,6 +48,8 @@ EXPIRED = "This chat has ended. Please start a new one."
 _CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
 
 _health: dict[str, Any] = {"at": 0.0, "value": None}
+# One pooled client for the streamed answers; the read timeout is per piece, not the whole answer.
+_stream_client = httpx.Client(timeout=httpx.Timeout(40, connect=3))
 
 
 class SessionIn(BaseModel):
@@ -159,7 +162,8 @@ def start_session(request: Request) -> dict[str, Any]:
 
 
 @router.post("/chat")
-def chat(payload: ChatIn, request: Request) -> dict[str, Any]:
+def chat(payload: ChatIn, request: Request) -> StreamingResponse:
+    """The answer as Server-Sent Events while it is written: "delta" events, then one "done"."""
     _limit(request, "chat", 20, 60)
     store = _store()
     chat_state = _load(store, payload.session_id)
@@ -170,14 +174,52 @@ def chat(payload: ChatIn, request: Request) -> dict[str, Any]:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Type a message first.")
     if _has_card_number(message):
         # Never stored and never sent to the agent or its AI provider.
-        return {"answer": "Please don't share card numbers here. I can't take payments, and this chat isn't the place for them.",
-                "section": "Conversation", "consent": None}
+        card = "Please don't share card numbers here. I can't take payments, and this chat isn't the place for them."
+        return _events(iter([_sse("delta", {"text": card}), _sse("done", {"consent": None})]))
+    body = {"message": message, "spoken": payload.spoken, "history": chat_state["history"][-HISTORY_TURNS:],
+            "contact": chat_state["contact"], "consent": chat_state["consent"]}
+    try:
+        upstream = _stream_client.send(_stream_client.build_request(
+            "POST", f"{SERVICE_URL}/internal/v1/chat", json=body,
+            headers={"X-Internal-Key": settings.ASSISTANT_INTERNAL_KEY}), stream=True)
+    except httpx.HTTPError as exc:
+        logger.warning("Website agent unreachable: %s", type(exc).__name__)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE) from exc
+    if upstream.status_code != 200:
+        upstream.close()
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE)
 
-    result = _call("/internal/v1/chat", {
-        "message": message, "spoken": payload.spoken, "history": chat_state["history"][-HISTORY_TURNS:],
-        "contact": chat_state["contact"], "consent": chat_state["consent"],
-    }, timeout=40)
-    saved = result.get("saved") or {}
+    def relay():
+        answer, done = [], {}
+        try:
+            for line in upstream.iter_lines():
+                if not line:
+                    continue
+                event = json.loads(line)
+                if event.get("type") == "delta":
+                    answer.append(event["text"])
+                    yield _sse("delta", {"text": event["text"]})
+                elif event.get("type") == "done":
+                    done = event
+        except (httpx.HTTPError, ValueError) as exc:
+            logger.warning("Website agent stream broke: %s", type(exc).__name__)
+        finally:
+            upstream.close()
+        if not answer:
+            yield _sse("delta", {"text": UNAVAILABLE})
+        ask = _remember(store, payload, message, "".join(answer).strip(), done)
+        yield _sse("done", {"consent": {"wording": CONSENT_WORDING} if ask else None})
+
+    return _events(relay())
+
+
+def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, done: dict[str, Any]) -> bool:
+    """Save the turn and anything the agent saved. Re-read first: the stream took a while."""
+    try:
+        chat_state = _load(store, payload.session_id)
+    except HTTPException:
+        return False
+    saved = done.get("saved") or {}
     for field in ("name", "email", "phone", "company"):
         if saved.get(field):
             chat_state["contact"][field] = saved[field]
@@ -185,15 +227,24 @@ def chat(payload: ChatIn, request: Request) -> dict[str, Any]:
         chat_state["interest"] = saved["interest"]
     if saved.get("wants_person"):
         chat_state["wants_person"] = True
-    ask = bool(result.get("ask_consent")) and chat_state["consent"] != "given"
+    ask = bool(done.get("ask_consent")) and chat_state["consent"] != "given"
     if ask:
         chat_state["consent"] = "asked"
-    answer = str(result.get("answer") or "")
     chat_state["history"] += [{"role": "user", "text": ("(spoken) " if payload.spoken else "") + message},
                               {"role": "assistant", "text": answer}]
     chat_state["messages"] += 1
     _save(store, payload.session_id, chat_state)
-    return {"answer": answer, "section": result.get("section"), "consent": {"wording": CONSENT_WORDING} if ask else None}
+    return ask
+
+
+def _sse(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def _events(stream) -> StreamingResponse:
+    # Same headers as the staff assistant's stream, so proxies pass each piece on at once.
+    return StreamingResponse(stream, media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.post("/consent")

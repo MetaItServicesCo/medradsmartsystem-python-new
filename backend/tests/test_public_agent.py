@@ -73,7 +73,7 @@ class FakeRedis:
 
 public_agent._redis = lambda: FakeRedis()  # type: ignore[assignment]
 
-health = {"status": "ok", "chat": True, "video": True, "name": "Alex", "daily_video_minutes": 30, "max_video_seconds": 300}
+health = {"status": "ok", "chat": True, "video": True, "name": "Crystal", "daily_video_minutes": 30, "max_video_seconds": 300}
 agent_replies: list[dict] = []
 agent_calls: list[tuple[str, dict]] = []
 service_down = {"value": False}
@@ -94,12 +94,28 @@ def fake_post(url, json, timeout, headers):
         return httpx.Response(401)
     if url.endswith("/avatar-token"):
         return httpx.Response(200, json={"session_token": "anam-token"})
-    reply = agent_replies.pop(0) if agent_replies else {"answer": "Hello.", "section": "Conversation", "saved": {}, "ask_consent": False}
-    return httpx.Response(200, json=reply)
+    return httpx.Response(404)
+
+
+def fake_stream(request: httpx.Request) -> httpx.Response:
+    """The service's chat: NDJSON lines, the answer in two pieces, then done."""
+    if service_down["value"]:
+        raise httpx.ConnectError("down")
+    agent_calls.append((str(request.url), json.loads(request.content)))
+    if request.headers.get("X-Internal-Key") != "k" * 40:
+        return httpx.Response(401)
+    reply = agent_replies.pop(0) if agent_replies else {"answer": "Hello.", "saved": {}, "ask_consent": False}
+    half = len(reply["answer"]) // 2
+    pieces = [reply["answer"][:half], reply["answer"][half:]]
+    lines = [{"type": "delta", "text": p} for p in pieces if p]
+    lines.append({"type": "done", "saved": reply.get("saved") or {}, "ask_consent": reply.get("ask_consent", False)})
+    return httpx.Response(200, content="".join(json.dumps(x) + "\n" for x in lines).encode(),
+                          headers={"content-type": "application/x-ndjson"})
 
 
 public_agent.httpx.get = fake_get  # type: ignore[assignment]
 public_agent.httpx.post = fake_post  # type: ignore[assignment]
+public_agent._stream_client = httpx.Client(transport=httpx.MockTransport(fake_stream))
 
 
 def fresh_health():
@@ -126,13 +142,28 @@ def new_chat() -> str:
 
 def say(session_id: str, message: str, reply: dict | None = None, **extra):
     if reply is not None:
-        agent_replies[:] = [{"section": "Conversation", "saved": {}, "ask_consent": False, **reply}]
+        agent_replies[:] = [{"saved": {}, "ask_consent": False, **reply}]
     return api.post(f"{P}/chat", json={"session_id": session_id, "message": message, **extra})
+
+
+def events(response) -> tuple[list[str], dict | None]:
+    """The SSE reply as (delta texts, done data)."""
+    deltas, done = [], None
+    for block in response.text.split("\n\n"):
+        if not block.strip():
+            continue
+        name = block.split("\n")[0].removeprefix("event: ")
+        data = json.loads(block.split("\n")[1].removeprefix("data: "))
+        if name == "delta":
+            deltas.append(data["text"])
+        else:
+            done = data
+    return deltas, done
 
 
 # ------------------------------------------------------------------ status and sessions
 status_body = api.get(f"{P}/status").json()
-ok("status: on, with video and name", status_body == {"enabled": True, "video": True, "name": "Alex"}, status_body)
+ok("status: on, with video and name", status_body == {"enabled": True, "video": True, "name": "Crystal"}, status_body)
 sid = new_chat()
 ok("session id is long and random", len(sid) >= 30 and sid != new_chat())
 stored_key = public_agent._key(sid)
@@ -141,8 +172,11 @@ ok("session expires after 30 minutes idle", FakeRedis.ttl[stored_key] == 1800)
 ok("unknown session refused", say("x" * 32, "hi").status_code == 404)
 
 # ------------------------------------------------------------------ chatting
-r = say(sid, "  What   is MedRad? ", {"answer": "Service software. ", "section": "2. MedRad in brief"})
-ok("answer returned", r.status_code == 200 and r.json() == {"answer": "Service software. ", "section": "2. MedRad in brief", "consent": None}, r.text)
+r = say(sid, "  What   is MedRad? ", {"answer": "Service software. "})
+deltas, done = events(r)
+ok("answer streamed as events", r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+   and deltas == ["Service s", "oftware. "] and done == {"consent": None}, r.text)
+ok("stream not buffered by proxies", r.headers.get("x-accel-buffering") == "no" and r.headers.get("cache-control") == "no-cache")
 url, sent = agent_calls[-1]
 ok("agent called with internal key path", url == "http://public_agent:8300/internal/v1/chat")
 ok("message tidied before sending", sent["message"] == "What is MedRad?")
@@ -151,10 +185,11 @@ _, sent = agent_calls[-1]
 ok("history sent with the next message", [t["role"] for t in sent["history"]] == ["user", "assistant"] and sent["spoken"] is True, sent)
 chat_state = json.loads(FakeRedis.data[stored_key])
 ok("spoken turn kept as spoken", chat_state["history"][-2]["text"] == "(spoken) Tell me about rentals")
+ok("whole answer kept after the stream", chat_state["history"][-1]["text"] == "Rentals bill on dates." and chat_state["messages"] == 2)
 
 before = len(agent_calls)
 r = say(sid, "my card is 4111 1111 1111 1111")
-ok("card number never sent to the agent", len(agent_calls) == before and "card numbers" in r.json()["answer"])
+ok("card number never sent to the agent", len(agent_calls) == before and "card numbers" in "".join(events(r)[0]))
 ok("card number never stored", "4111" not in FakeRedis.data[stored_key])
 r = say(sid, "call me on 0300 1234567 or 555-123-4567", {"answer": "Thanks."})
 ok("phone numbers are not mistaken for cards", len(agent_calls) == before + 1)
@@ -166,7 +201,7 @@ ok("consent before it was asked is refused", api.post(f"{P}/consent", json={"ses
 r = say(sid, "I'm Sara Khan, sara@acme.com, Acme Imaging. I want a demo.", {
     "answer": "Please tap Yes or No below.", "ask_consent": True,
     "saved": {"name": "Sara Khan", "email": "sara@acme.com", "company": "Acme Imaging", "interest": "a demo", "wants_person": True}})
-ok("consent buttons sent with their wording", r.json()["consent"] == {"wording": public_agent.CONSENT_WORDING}, r.text)
+ok("consent buttons sent with their wording", events(r)[1]["consent"] == {"wording": public_agent.CONSENT_WORDING}, r.text)
 ok("no lead before Yes", db.query(Lead).count() == 0)
 r = api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"})
 ok("Yes thanks the visitor by name", r.status_code == 200 and r.json()["answer"].startswith("Thank you, Sara."), r.text)
@@ -188,7 +223,7 @@ say(sid, "thanks", {"answer": "You're welcome."})
 _, sent = agent_calls[-1]
 ok("agent told permission was given", sent["consent"] == "given" and sent["contact"]["name"] == "Sara Khan")
 r = say(sid, "contact me again", {"answer": "Tap Yes.", "ask_consent": True})
-ok("no second set of buttons once given", r.json()["consent"] is None)
+ok("no second set of buttons once given", events(r)[1]["consent"] is None)
 db.expire_all()
 ok("still one lead", db.query(Lead).count() == 1)
 
@@ -242,6 +277,10 @@ fresh_health()
 ok("service down: widget hidden", api.get(f"{P}/status").json()["enabled"] is False)
 ok("service down: no new chats", api.post(f"{P}/session").status_code == 503)
 ok("service down: message gets a clear error", say(sid2, "hi").status_code == 503)
+service_down["value"] = False
+agent_replies[:] = [{"answer": "", "saved": {}, "ask_consent": False}]
+deltas, done = events(say(sid2, "hi"))
+ok("empty answer still says something", deltas == [public_agent.UNAVAILABLE] and done == {"consent": None}, deltas)
 service_down["value"] = False
 settings.ASSISTANT_INTERNAL_KEY = ""
 fresh_health()

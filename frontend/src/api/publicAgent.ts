@@ -27,7 +27,7 @@ const post = async <T>(path: string, body: object = {}): Promise<T> => {
 }
 
 export interface AgentStatus { enabled: boolean; video: boolean; name: string }
-export interface AgentReply { answer: string; section?: string; consent?: { wording: string } | null }
+export interface AgentDone { consent: { wording: string } | null }
 
 export const getAgentStatus = async (): Promise<AgentStatus> => {
   const response = await fetch(`${base()}/status`)
@@ -36,8 +36,39 @@ export const getAgentStatus = async (): Promise<AgentStatus> => {
 }
 
 export const startAgentSession = () => post<{ session_id: string; name: string; video: boolean }>('/session')
-export const sendAgentMessage = (sessionId: string, message: string, spoken: boolean) =>
-  post<AgentReply>('/chat', { session_id: sessionId, message, spoken })
+/** Sends a message; the answer arrives in pieces (Server-Sent Events), each passed to onText as it comes. */
+export const streamAgentMessage = async (
+  sessionId: string, message: string, spoken: boolean, onText: (text: string) => void,
+): Promise<AgentDone> => {
+  const response = await fetch(`${base()}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: sessionId, message, spoken }),
+  })
+  if (!response.ok || !response.body) {
+    const data = await response.json().catch(() => ({}))
+    throw new AgentError(typeof data?.detail === 'string' ? data.detail : 'The assistant is not available right now.', response.status)
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  let done: AgentDone = { consent: null }
+  for (;;) {
+    const { value, done: finished } = await reader.read()
+    if (finished) break
+    buffer += value
+    let end
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      const event = /^event: (.*)$/m.exec(block)?.[1]
+      const data = /^data: (.*)$/m.exec(block)?.[1]
+      if (!event || !data) continue
+      if (event === 'delta') onText(JSON.parse(data).text)
+      else if (event === 'done') done = JSON.parse(data)
+    }
+  }
+  return done
+}
 export const answerAgentConsent = (sessionId: string, answer: 'yes' | 'no') =>
   post<{ answer: string }>('/consent', { session_id: sessionId, answer })
 export const startAgentAvatar = (sessionId: string) =>

@@ -1,7 +1,7 @@
 /**
  * The Anam video avatar: face and voice only. Our own agent writes every answer;
  * Anam speaks it, and turns the visitor's speech into text for our agent.
- * The SDK is loaded only when a visitor presses "Talk to me".
+ * The SDK is loaded once the launcher pops up, or when the visitor opens the chat.
  */
 export type AvatarClosed = 'ended' | 'mic-denied' | 'failed'
 
@@ -15,22 +15,41 @@ export interface AvatarHandlers {
   onSpeechStarted: () => void
 }
 
+/** One answer being spoken while it is still being written. */
+export interface Speech {
+  add: (text: string) => void
+  end: () => void
+}
+
 export interface Avatar {
-  speak: (text: string) => Promise<void>
+  speak: (text: string) => void
+  talk: () => Speech
   setMic: (on: boolean) => boolean
   stop: () => Promise<void>
 }
+
+export const preloadAvatar = () => import('@anam-ai/js-sdk').catch(() => undefined)
 
 export async function connectAvatar(token: string, videoId: string, withMic: boolean, on: AvatarHandlers): Promise<Avatar> {
   const { createClient, AnamEvent, ConnectionClosedCode } = await import('@anam-ai/js-sdk')
   const client = createClient(token, withMic ? {} : { disableInputAudio: true })
   const heard = new Set<string>()
+  const talk = (): Speech => {
+    // A talk stream (not talk()) so the visitor can interrupt it by speaking.
+    const stream = client.createTalkMessageStream()
+    // Pieces go out in order; once the visitor interrupts, the rest is dropped.
+    let chain = Promise.resolve()
+    const queue = (send: () => Promise<void>) => {
+      chain = chain.then(() => (stream.isActive() ? send() : undefined)).catch(() => undefined)
+    }
+    return {
+      add: (text) => { if (text) queue(() => stream.streamMessageChunk(text, false)) },
+      end: () => queue(() => stream.endMessage()),
+    }
+  }
   const avatar: Avatar = {
-    speak: async (text) => {
-      // A talk stream (not talk()) so the visitor can interrupt it by speaking.
-      const stream = client.createTalkMessageStream()
-      await stream.streamMessageChunk(text, true)
-    },
+    speak: (text) => { const speech = talk(); speech.add(text); speech.end() },
+    talk,
     setMic: (wanted) => !(wanted ? client.unmuteInputAudio() : client.muteInputAudio()).isMuted,
     stop: () => client.stopStreaming(),
   }

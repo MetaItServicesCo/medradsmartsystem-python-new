@@ -10,7 +10,9 @@ class Settings(BaseSettings):
     # backend may call this service. Empty refuses every request.
     INTERNAL_KEY: str = ""
     # How the agent introduces itself; the widget shows the same name from the backend.
-    PUBLIC_AGENT_NAME: str = "Alex"
+    PUBLIC_AGENT_NAME: str = "Crystal"
+    # Taking contact details and adding leads. Off for now; the code stays for later.
+    PUBLIC_AGENT_LEADS: bool = False
 
     # The brain: an open model on Groq, through its OpenAI-compatible API.
     PUBLIC_AGENT_GROQ_API_KEY: str = ""

@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
-  AgentError, answerAgentConsent, endAgentAvatar, getAgentStatus, sendAgentMessage, startAgentAvatar, startAgentSession,
+  AgentError, answerAgentConsent, endAgentAvatar, getAgentStatus, startAgentAvatar, startAgentSession, streamAgentMessage,
   type AgentStatus,
 } from '../../../api/publicAgent'
-import { connectAvatar, type Avatar, type AvatarClosed } from './avatar'
+import { connectAvatar, preloadAvatar, type Avatar, type AvatarClosed, type Speech } from './avatar'
 import './agentWidget.css'
 
 /**
- * The AI assistant on the landing page. Typing always works; "Talk to me" adds the
- * Anam video avatar, which speaks every answer and listens when the visitor talks.
+ * The AI assistant on the landing page. Opening it starts the Anam video avatar,
+ * which speaks every answer as it is written and listens when the visitor talks.
+ * Typing ends the video and carries on in text; "Talk to <name>" starts it again.
  * Shown only when the backend says the assistant is switched on.
  */
-const APPEAR_AFTER_MS = 15_000
+const POP_AFTER_MS = 15_000
 const VIDEO_ID = 'lp-agent-video'
 // Asked by the avatar when the visitor stays quiet; then the video pauses itself.
 const OPENING_QUESTIONS = [
@@ -19,7 +20,6 @@ const OPENING_QUESTIONS = [
   'Are you looking at MedRad for your own team, or did you get an invoice or quotation link from a company that uses it?',
 ]
 const QUIET_PAUSES_MS = [8_000, 15_000, 20_000]
-const PAUSED = "I'll pause the video for now. Type here any time, or press Talk to me to start again."
 
 type From = 'agent' | 'visitor' | 'note'
 interface Line { id: number; from: From; text: string; spoken?: boolean }
@@ -33,7 +33,9 @@ export default function AgentWidget() {
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
   const [input, setInput] = useState('')
-  const [busy, setBusy] = useState(false)
+  // waiting: dots until the first words arrive; writing: the answer is still coming.
+  const [busy, setBusy] = useState<false | 'waiting' | 'writing'>(false)
+  const [popped, setPopped] = useState(false)
   const [consent, setConsent] = useState<string | null>(null)
   const [video, setVideo] = useState<Video>('off')
   const [mic, setMic] = useState<'on' | 'off' | 'none'>('none')
@@ -48,21 +50,36 @@ export default function AgentWidget() {
   const logRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const sendRef = useRef<(text: string, spoken: boolean) => void>(() => undefined)
+  // The visitor typed while the video was on: don't start it again by itself.
+  const prefersText = useRef(false)
 
   const name = status?.name || 'Assistant'
   const add = useCallback((from: From, text: string, spoken = false) => {
     lineId.current += 1
-    setLines((current) => [...current, { id: lineId.current, from, text, spoken }])
+    const id = lineId.current
+    setLines((current) => [...current, { id, from, text, spoken }])
+    return id
+  }, [])
+  const extend = useCallback((id: number, text: string) => {
+    setLines((current) => current.map((line) => (line.id === id ? { ...line, text: line.text + text } : line)))
   }, [])
 
   // ---------------------------------------------------------------- appear
   useEffect(() => {
     let cancelled = false
-    const timer = window.setTimeout(() => {
-      getAgentStatus().then((value) => { if (!cancelled && value.enabled) setStatus(value) }).catch(() => undefined)
-    }, APPEAR_AFTER_MS)
-    return () => { cancelled = true; window.clearTimeout(timer) }
+    getAgentStatus().then((value) => { if (!cancelled && value.enabled) setStatus(value) }).catch(() => undefined)
+    return () => { cancelled = true }
   }, [])
+
+  // After a while the launcher pops to say hello, and the video SDK loads so opening is quicker.
+  useEffect(() => {
+    if (!status) return
+    const timer = window.setTimeout(() => {
+      setPopped(true)
+      if (status.video) void preloadAvatar()
+    }, POP_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [status])
 
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }) }, [lines, consent, busy])
 
@@ -92,7 +109,7 @@ export default function AgentWidget() {
   }, [clearQuiet])
 
   const say = useCallback((text: string) => {
-    void avatar.current?.speak(text).catch(() => undefined)
+    avatar.current?.speak(text)
   }, [])
 
   /** After the avatar speaks: if the visitor stays quiet, ask an opening question, twice, then pause. */
@@ -109,11 +126,11 @@ export default function AgentWidget() {
         say(question)
         waitForVisitor(question)
       } else {
-        add('note', PAUSED)
+        add('note', `I'll pause the video for now. Type here any time, or press Talk to ${name} to start again.`)
         void stopVideo()
       }
     }, speakingMs(lastSaid) + QUIET_PAUSES_MS[step])
-  }, [add, say, stopVideo])
+  }, [add, say, stopVideo, name])
 
   const startVideo = useCallback(async (withMic = true) => {
     if (!connection.current.done) return
@@ -129,7 +146,7 @@ export default function AgentWidget() {
           avatar.current = ready
           setVideo('on')
           if (withMic) setMic(ready.setMic(true) ? 'on' : 'off')
-          const hello = `Hi, I'm ${session.current?.name || name}, MedRad's AI assistant. Ask me anything about MedRad. Just talk, or type below.`
+          const hello = `Hi, I'm ${session.current?.name || name}, MedRad's AI assistant. What would you like to know about MedRad?`
           add('agent', hello)
           say(hello)
           clearQuiet()
@@ -144,19 +161,23 @@ export default function AgentWidget() {
           } else if (why === 'failed') {
             add('note', "The video couldn't connect. You can keep chatting here.")
           } else {
-            add('note', 'The video chat has ended. You can keep typing, or press Talk to me to start again.')
+            add('note', `The video chat has ended. You can keep typing, or press Talk to ${name} to start again.`)
           }
         },
         onHeard: (text) => sendRef.current(text, true),
         onSpeechStarted: clearQuiet,
       })
-      if (mine.done) await connected.stop().catch(() => undefined)
+      if (mine.done) {
+        // Ended (by typing or closing) while it was still connecting.
+        await connected.stop().catch(() => undefined)
+        if (session.current) endAgentAvatar(session.current.id)
+      }
     } catch (error) {
+      if (session.current) endAgentAvatar(session.current.id)
       if (mine.done) return
       mine.done = true
       avatar.current = null
       setVideo('off')
-      if (session.current) endAgentAvatar(session.current.id)
       add('note', error instanceof AgentError ? error.message : "The video couldn't start. You can keep chatting here.")
     }
   }, [ensureSession, add, say, name, clearQuiet, waitForVisitor, stopVideo])
@@ -177,37 +198,56 @@ export default function AgentWidget() {
     latest.current += 1
     const mine = latest.current
     add('visitor', text, spoken)
-    setBusy(true)
+    setBusy('waiting')
+    let answerId = 0
+    let answer = ''
+    let speech: Speech | null = null
+    // Each piece shows at once and goes to the avatar's voice while the rest is still being written.
+    const onText = (piece: string) => {
+      if (!answerId) {
+        answerId = add('agent', '')
+        if (mine === latest.current) setBusy('writing')
+        // A newer question has been asked meanwhile: show this answer, but don't speak over it.
+        if (mine === latest.current && avatar.current) speech = avatar.current.talk()
+      }
+      answer += piece
+      extend(answerId, piece)
+      if (mine === latest.current) speech?.add(piece)
+    }
     try {
       await ensureSession()
-      let reply
+      let done
       try {
-        reply = await sendAgentMessage(session.current!.id, text, spoken)
+        done = await streamAgentMessage(session.current!.id, text, spoken, onText)
       } catch (error) {
         if (!(error instanceof AgentError && error.status === 404)) throw error
         // The chat expired: start a new one and ask again.
         session.current = null
         await ensureSession()
-        reply = await sendAgentMessage(session.current!.id, text, spoken)
+        done = await streamAgentMessage(session.current!.id, text, spoken, onText)
       }
-      add('agent', reply.answer)
-      if (reply.consent) setConsent(reply.consent.wording)
-      // A newer question has been asked meanwhile: show this answer, but don't speak over it.
-      if (mine === latest.current && avatar.current) {
-        say(reply.answer)
-        waitForVisitor(reply.answer)
-      }
+      if (done.consent) setConsent(done.consent.wording)
     } catch (error) {
       add('note', error instanceof AgentError ? error.message : 'The assistant is not available right now.')
     } finally {
-      if (mine === latest.current) setBusy(false)
+      ;(speech as Speech | null)?.end()
+      if (mine === latest.current) {
+        setBusy(false)
+        if (answer && avatar.current) waitForVisitor(answer)
+      }
     }
-  }, [add, clearQuiet, ensureSession, say, waitForVisitor])
+  }, [add, extend, clearQuiet, ensureSession, waitForVisitor])
   sendRef.current = (text, spoken) => void send(text, spoken)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || !input.trim()) return
+    if (video !== 'off') {
+      // Typing means text: the video ends so it doesn't keep talking or using minutes.
+      prefersText.current = true
+      void stopVideo()
+      add('note', `Video ended so you can type. Press Talk to ${name} to talk again.`)
+    }
     void send(input, false)
     setInput('')
   }
@@ -227,8 +267,15 @@ export default function AgentWidget() {
 
   const openPanel = () => {
     setOpen(true)
-    if (!lines.length) add('agent', `Hi, I'm ${name}, MedRad's AI assistant. Ask me about MedRad, or press Talk to me to chat face to face.`)
+    setPopped(false)
+    if (status?.video && !prefersText.current) void startVideo()
+    else if (!lines.length) add('agent', `Hi, I'm ${name}, MedRad's AI assistant. What would you like to know about MedRad?`)
     window.setTimeout(() => inputRef.current?.focus(), 50)
+  }
+
+  const talkAgain = () => {
+    prefersText.current = false
+    void startVideo()
   }
 
   const closePanel = () => {
@@ -247,8 +294,16 @@ export default function AgentWidget() {
 
   return (
     <div className="lp-agent">
+      {!open && popped && (
+        <div className="lp-agent__teaser">
+          <button type="button" className="lp-agent__teaser-text" onClick={openPanel}>
+            Hi, I'm {name}. Ask me anything about MedRad.
+          </button>
+          <button type="button" className="lp-agent__icon lp-agent__teaser-close" onClick={() => setPopped(false)} aria-label="Hide this message"><CloseIcon /></button>
+        </div>
+      )}
       {!open && (
-        <button type="button" className="lp-agent__launcher" onClick={openPanel} aria-label={`Chat with ${name}, MedRad's AI assistant`}>
+        <button type="button" className={`lp-agent__launcher${popped ? ' is-pop' : ''}`} onClick={openPanel} aria-label={`Chat with ${name}, MedRad's AI assistant`}>
           <ChatIcon /><span>Ask {name}</span>
         </button>
       )}
@@ -257,10 +312,10 @@ export default function AgentWidget() {
           <header className="lp-agent__head">
             <div className="lp-agent__who">
               <strong>{name}</strong>
-              <span className="lp-agent__tag">AI assistant</span>
+              <span className="lp-agent__tag">AI Assistant</span>
             </div>
             {status.video && (video === 'off'
-              ? <button type="button" className="lp-agent__talk" onClick={() => void startVideo()}><VideoIcon />Talk to me</button>
+              ? <button type="button" className="lp-agent__talk" onClick={talkAgain}><VideoIcon />Talk to {name}</button>
               : <button type="button" className="lp-agent__talk lp-agent__talk--end" onClick={() => void stopVideo()}>End video</button>)}
             <button type="button" className="lp-agent__icon" onClick={closePanel} aria-label="Close the assistant"><CloseIcon /></button>
           </header>
@@ -284,7 +339,7 @@ export default function AgentWidget() {
                 {line.spoken && <span className="lp-agent__said">You said: </span>}{line.text}
               </p>
             ))}
-            {busy && <p className="lp-agent__line lp-agent__line--agent lp-agent__typing" aria-label={`${name} is answering`}><i /><i /><i /></p>}
+            {busy === 'waiting' && <p className="lp-agent__line lp-agent__line--agent lp-agent__typing" aria-label={`${name} is answering`}><i /><i /><i /></p>}
             {consent && (
               <div className="lp-agent__consent">
                 <p>{consent}</p>
@@ -299,12 +354,8 @@ export default function AgentWidget() {
           <form className="lp-agent__form" onSubmit={submit}>
             <input ref={inputRef} value={input} onChange={(e) => { setInput(e.target.value); clearQuiet() }} maxLength={1000}
               placeholder="Ask about MedRad" aria-label="Your message" autoComplete="off" />
-            <button type="submit" className="lp-agent__send" disabled={busy || !input.trim()} aria-label="Send"><SendIcon /></button>
+            <button type="submit" className="lp-agent__send" disabled={!!busy || !input.trim()} aria-label="Send"><SendIcon /></button>
           </form>
-          <p className="lp-agent__privacy">
-            You are chatting with an AI. Messages are answered by our AI provider (Groq); video and voice run through Anam.
-            Please don't share patient, payment or password details.
-          </p>
         </section>
       )}
     </div>

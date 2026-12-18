@@ -1,5 +1,5 @@
 /* The landing page's AI assistant. Uses the page's own tokens (.medrad-landing). */
-.lp-agent { position: fixed; right: 24px; bottom: 24px; z-index: 60; font-family: var(--font-text); }
+.lp-agent { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: var(--font-text); }
 
 .lp-agent__launcher {
   display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 18px;
@@ -10,8 +10,23 @@
   animation: lp-agent-in .5s var(--ease-enter) both;
 }
 .lp-agent__launcher:hover { transform: translateY(-2px); box-shadow: 0 16px 40px rgba(var(--glow), .45); }
+/* After 15 seconds: a short bounce and two rings, once. */
+.lp-agent__launcher.is-pop { animation: lp-agent-pop .7s var(--ease-enter) both, lp-agent-ring 1.4s ease-out .2s 2; }
 .lp-agent__launcher:active { transform: translateY(0); }
 .lp-agent__launcher svg { width: 20px; height: 20px; }
+
+.lp-agent__teaser {
+  display: flex; align-items: flex-start; gap: 2px; max-width: 280px; padding: 4px 4px 4px 0;
+  border: 1px solid var(--line-strong); border-radius: 18px 18px 6px 18px; background: var(--surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .45); animation: lp-agent-in .4s var(--ease-enter) both;
+}
+.lp-agent__teaser-text {
+  flex: 1; min-height: 44px; padding: 10px 6px 10px 16px; border: 0; background: transparent; color: var(--ink);
+  font: 500 14.5px/1.45 var(--font-text); text-align: left; cursor: pointer;
+}
+.lp-agent__teaser-text:hover { color: #fff; }
+.lp-agent__teaser-close { width: 36px; height: 36px; flex: 0 0 auto; }
+.lp-agent__teaser-close svg { width: 16px; height: 16px; }
 
 .lp-agent__panel {
   display: flex; flex-direction: column; width: 384px; height: min(640px, calc(100vh - 48px));
@@ -22,11 +37,11 @@
 }
 
 .lp-agent__head { display: flex; align-items: center; gap: var(--s-2); padding: 14px 14px 14px 18px; border-bottom: 1px solid var(--line); }
-.lp-agent__who { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
+.lp-agent__who { display: flex; align-items: baseline; column-gap: 8px; margin-right: auto; min-width: 0; white-space: nowrap; }
 .lp-agent__who strong { font-size: 16px; line-height: 1.2; }
 .lp-agent__tag { font: 500 11px/1.2 var(--font-mono); color: var(--muted); letter-spacing: .02em; }
 .lp-agent__talk {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
   border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: 600 13px/1 var(--font-text);
   transition: background .2s var(--ease), border-color .2s var(--ease);
 }
@@ -68,7 +83,7 @@
 .lp-agent__no { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
 .lp-agent__no:hover { background: var(--surface-2); }
 
-.lp-agent__form { display: flex; gap: 8px; padding: 12px 14px 8px; border-top: 1px solid var(--line); }
+.lp-agent__form { display: flex; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--line); }
 .lp-agent__form input {
   flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px;
   background: var(--bg); color: var(--ink); font: 400 15px/1 var(--font-text);
@@ -78,20 +93,23 @@
 .lp-agent__send { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; border: 0; border-radius: 999px; background: var(--violet); color: #fff; cursor: pointer; }
 .lp-agent__send:disabled { opacity: .4; cursor: default; }
 .lp-agent__send svg { width: 20px; height: 20px; }
-.lp-agent__privacy { margin: 0; padding: 0 18px 12px; color: var(--faint); font-size: 11.5px; line-height: 1.45; }
 
 .lp-agent button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @keyframes lp-agent-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes lp-agent-pop { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 60% { transform: scale(.96); } 100% { transform: scale(1); } }
+@keyframes lp-agent-ring { from { box-shadow: 0 12px 32px rgba(var(--glow), .35), 0 0 0 0 rgba(var(--glow), .55); } to { box-shadow: 0 12px 32px rgba(var(--glow), .35), 0 0 0 18px rgba(var(--glow), 0); } }
 @keyframes lp-agent-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
 @media (max-width: 520px) {
-  .lp-agent { right: 12px; bottom: 12px; left: 12px; display: flex; justify-content: flex-end; }
+  .lp-agent { right: 12px; bottom: 12px; left: 12px; }
   .lp-agent__panel { width: 100%; height: min(86vh, calc(100dvh - 24px)); }
   .lp-agent__talk { padding: 0 12px; }
+  .lp-agent__talk svg { display: none; }
+  .lp-agent__head { padding-left: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-agent__launcher, .lp-agent__panel { animation: none; }
+  .lp-agent__launcher, .lp-agent__launcher.is-pop, .lp-agent__panel, .lp-agent__teaser { animation: none; }
   .lp-agent__typing i { animation: none; opacity: .7; }
   .lp-agent__launcher:hover { transform: none; }
 }

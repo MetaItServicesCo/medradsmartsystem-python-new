@@ -1,11 +1,13 @@
 """Website agent HTTP surface. Private: only the MedRad backend calls it, with the internal key."""
 from __future__ import annotations
 
+import json
 import logging
 import secrets
 from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import anam
@@ -59,16 +61,26 @@ async def health() -> dict[str, object]:
 
 
 @app.post("/internal/v1/chat")
-async def chat(payload: ChatRequest, x_internal_key: str | None = Header(None, alias="X-Internal-Key")) -> dict[str, object]:
+async def chat(payload: ChatRequest, x_internal_key: str | None = Header(None, alias="X-Internal-Key")) -> StreamingResponse:
+    """The answer as it is written: one JSON object per line, {"type": "delta"} then {"type": "done"}."""
     _require_internal(x_internal_key)
     if not settings.chat_ready():
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The website agent is switched off.")
     contact = {k: v for k, v in payload.contact.model_dump().items() if v}
-    try:
-        return await answer(payload.message, payload.spoken, [t.model_dump() for t in payload.history], contact, payload.consent)
-    except Exception:  # noqa: BLE001 - a model outage still gets a polite reply, never a 500
-        logger.exception("Website agent run failed")
-        return {"answer": UNAVAILABLE, "section": "Conversation", "saved": {}, "ask_consent": False, "failed": True}
+
+    async def lines():
+        wrote = False
+        try:
+            async for event in answer(payload.message, payload.spoken, [t.model_dump() for t in payload.history], contact, payload.consent):
+                wrote = wrote or event["type"] == "delta"
+                yield json.dumps(event) + "\n"
+        except Exception:  # noqa: BLE001 - a model outage still gets a polite reply, never a broken stream
+            logger.exception("Website agent run failed")
+            if not wrote:
+                yield json.dumps({"type": "delta", "text": UNAVAILABLE}) + "\n"
+            yield json.dumps({"type": "done", "saved": {}, "ask_consent": False, "failed": True}) + "\n"
+
+    return StreamingResponse(lines(), media_type="application/x-ndjson")
 
 
 @app.post("/internal/v1/avatar-token")
