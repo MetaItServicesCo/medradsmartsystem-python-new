@@ -3,7 +3,8 @@
 No sign-in. The thinking is done by the website agent service
 (public-agent-service, private network, internal key); this file keeps each
 visitor's chat in Redis, applies the limits and starts the avatar. It writes
-nothing to the database: no leads or contact details are kept.
+nothing to the database: the name and contact details a visitor gives are kept
+only with their chat in Redis, gone 5 minutes after the last message.
 
 Switched on and configured in the service's own settings; when the service is
 off or unreachable every route here says the assistant is unavailable.
@@ -199,17 +200,22 @@ def chat(payload: ChatIn, request: Request) -> StreamingResponse:
         if not answer:
             yield _sse("delta", {"text": UNAVAILABLE})
         _remember(store, payload, message, "".join(answer).strip(), done)
-        yield _sse("done", {"consent": None})  # no contact permission buttons: leads are not kept
+        yield _sse("done", {"consent": None})  # no contact permission buttons: no leads are stored
 
     return _events(relay())
 
 
 def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, done: dict[str, Any]) -> None:
-    """Save the turn and the escalation flag; contact details are never kept. Re-read first: the stream took a while."""
+    """Save the turn, the details the agent saved (with the chat only) and the escalation flag.
+    Re-read first: the stream took a while."""
     try:
         chat_state = _load(store, payload.session_id)
     except HTTPException:
         return
+    saved = done.get("saved") or {}
+    for field in ("name", "email", "phone", "company"):
+        if isinstance(saved.get(field), str) and saved[field]:
+            chat_state["contact"][field] = saved[field][:320]
     escalate = done.get("escalate") or {}
     if escalate and not chat_state.get("escalation"):
         # The escalation-to-a-person flag: raised once per chat, kept with the chat and logged for the team.

@@ -2,9 +2,9 @@
 
     docker compose exec public_agent python tests/live_conversation.py            # both
     docker compose exec public_agent python tests/live_conversation.py qa         # questions, follow-up, escalation
-    docker compose exec public_agent python tests/live_conversation.py lead       # demo ask, contact, permission
+    docker compose exec public_agent python tests/live_conversation.py lead       # name asked along the way, demo, email
 
-Uses the service's own settings (Groq key). 11 visitor messages, about 25 Groq requests in all, spaced out
+Uses the service's own settings (Groq key). 12 visitor messages, about 25 Groq requests in all, spaced out
 for the free plan's per-minute limit. Prints each message with what was searched, then a line per check.
 Exit 1 if any check fails.
 """
@@ -70,19 +70,19 @@ QA = [
 ]
 
 LEAD = [
+    ("Tell me about MedRad", False,
+     [("searched", searched()), ("answer from the guide", has("biomedical", "medical equipment", "service")),
+      ("asks the visitor's name at the end", has("your name", "call you", "who am i", "who i'm")), ("not escalated", not_escalated)]),
+    ("I'm Sara Khan", False,
+     [("name saved", lambda r: r["contact"].get("name", "").lower() == "sara khan"), ("not escalated", not_escalated)]),
     ("Does MedRad handle preventive maintenance schedules for equipment?", False,
      [("searched", searched()), ("answer from the guide", has("inspection", "preventive", "PM", "schedule")),
-      ("not escalated", not_escalated)]),
-    ("Nice. I'd like to book a demo for my team.", False,
-     [("escalated to a person", escalated), ("asks for name", has("name")),
-      ("no permission buttons yet", lambda r: not r["ask_consent"])]),
-    ("Sure, I'm Sara Khan, sara.khan@example.com", False,
-     [("name saved", lambda r: r["contact"].get("name", "").lower() == "sara khan"),
-      ("email saved", lambda r: r["contact"].get("email", "").lower() == "sara.khan@example.com"),
-      ("permission buttons shown", lambda r: r["ask_consent"]), ("not escalated again", not_escalated)]),
-    # The visitor taps Yes before this one (the backend records it, no model call).
-    ("Thanks! What happens next?", False,
-     [("does not ask for details again", lacks("your email", "your name", "phone number")),
+      ("does not ask for the name again", lacks("your name", "call you"))]),
+    ("Great, I'd like a demo for my team.", False,
+     [("escalated to a person", escalated), ("asks for an email or phone", has("email", "phone"))]),
+    ("sara.khan@example.com", False,
+     [("email saved", lambda r: r["contact"].get("email", "").lower() == "sara.khan@example.com"),
+      ("no claim the details were sent", lacks("have been sent", "has been sent", "passed on your")),
       ("not escalated again", not_escalated)]),
 ]
 
@@ -91,16 +91,13 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
     print(f"\n===== {name} =====")
     history: list[dict[str, str]] = []
     contact: dict[str, str] = {}
-    consent = "none"
     escalated_before = False  # as the backend keeps it: raised once per chat
     failed: list[str] = []
     for number, (message, spoken, checks) in enumerate(conversation):
-        if consent == "asked":
-            consent = "given"  # the visitor tapped Yes
         queries.clear()
         started = time.monotonic()
         text, done = [], {}
-        async for event in graph.answer(message, spoken, history, dict(contact), consent,
+        async for event in graph.answer(message, spoken, history, dict(contact), "none",
                                         messages_so_far=number, escalated=escalated_before):
             if event["type"] == "delta":
                 text.append(event["text"])
@@ -108,15 +105,13 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
                 done = event
         answer = "".join(text).strip()
         contact.update(done.get("saved") or {})
-        if done.get("ask_consent") and consent == "none":
-            consent = "asked"
         # The flag counts once per chat, as the backend stores it.
         result = {"answer": answer, "queries": list(queries), "escalate": None if escalated_before else done.get("escalate"),
-                  "ask_consent": bool(done.get("ask_consent")), "contact": contact}
+                  "contact": contact}
         escalated_before = escalated_before or bool(done.get("escalate"))
         print(f"\nVISITOR{' (spoken)' if spoken else ''}: {message}")
         print(f"  searched: {queries or 'nothing'}")
-        notes = (f", escalated: {done['escalate']}" if done.get("escalate") else "") + (", buttons" if done.get("ask_consent") else "")
+        notes = f", escalated: {done['escalate']}" if done.get("escalate") else ""
         print(f"  CRYSTAL ({time.monotonic() - started:.1f} s{notes}): {answer}")
         for label, test in checks:
             passed = test(result)

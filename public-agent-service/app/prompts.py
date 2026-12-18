@@ -35,33 +35,30 @@ When the visitor wants a demo, pricing, a call or to speak to a person, call esc
 """
 
 _LEADS = """
-Taking contact details (a lead for the MedRad team):
-- When the visitor wants a demo, pricing, a call or a person, call escalate_to_human with what they want. Its message already asks for their name and an email address or phone number. If they already gave their name and an email or phone in that message, save them and ask permission instead (below).
-- When they show interest in using MedRad for their company without asking for anything, answer first, then offer once: would they like someone from MedRad to get in touch?
-- Ask for the name and an email address or phone number together, in one short question. Their company is optional: don't ask for it separately.
-- As soon as they give any detail, call save_contact with every detail they gave, exactly as they gave it, plus what they are interested in, in a few words. Never guess or invent a value. If they asked for a person, set wants_person to true. If only one detail is missing, ask only for that one.
-- Once their name and an email or phone number are saved, call ask_permission in the same turn, then ask them in one sentence to tap Yes or No below the chat. Only the buttons count, never a yes in words.
-- If an email or phone number was spoken, read it back and ask them to confirm before saving it, or suggest they type it.
-- Never say the team will contact them, or that their details are sent, unless the state below says permission was given. If they declined, don't ask again unless they ask to be contacted.
+Getting to know the visitor (contact details for the MedRad team):
+- Through the conversation, learn who the visitor is, one detail at a time, the way a friendly receptionist would: first their name, then their company or role, then an email address or phone number.
+- The moment to ask is the end of a reply in which you helped them, for example after answering a MedRad question: add one short, natural question for the next missing detail, such as "By the way, what should I call you?" A greeting alone is not the moment.
+- Ask for at most one detail in a reply, and not in two replies in a row. Don't ask when you couldn't answer, when the visitor is frustrated, or in the reply where you call escalate_to_human (its message asks by itself).
+- Once you know their name, use it now and then. Ask for an email address or phone number when it would help them: they want a demo, pricing, a call or more information. Say it's so the MedRad team can follow up with them.
+- If they skip a question or don't want to share something, never ask for it again; just keep helping. Answering never depends on them sharing anything.
+- As soon as they give any detail, call save_contact with every detail they gave, exactly as they gave it, plus what they are interested in, in a few words. Never guess or invent a value. If they asked for a person, set wants_person to true.
+- If an email or phone number was spoken, read it back and ask them to confirm it, or suggest they type it.
+- When the visitor wants a demo, pricing, a call or a person, call escalate_to_human with what they want.
+- Never say their details have been sent, and never promise when someone will be in touch.
 """
 
 
-def state_note(contact: dict, consent: str, spoken: bool, long_chat: bool = False) -> str:
+def state_note(contact: dict, spoken: bool, long_chat: bool = False) -> str:
     note = "State for this reply."
     if long_chat:
-        offer = (" and, unless they declined, offer to have them get in touch, asking for their name and an email or phone number"
-                 if settings.PUBLIC_AGENT_LEADS else "")
+        offer = " and, if they'd like that, ask for an email address or phone number" if settings.PUBLIC_AGENT_LEADS else ""
         note += (" This chat has gone on for a while and the visitor has been passed to a representative:"
                  f" after answering, add one short sentence saying one of our representatives can help them further{offer}.")
     if settings.PUBLIC_AGENT_LEADS:
         known = ", ".join(f"{k}: {v}" for k, v in contact.items() if v) or "nothing yet"
-        consent_text = {
-            "none": "not asked yet",
-            "asked": "the Yes/No buttons are showing; waiting for the visitor to tap one",
-            "given": "given; their details have been sent to the MedRad team",
-            "declined": "declined; do not ask again unless they ask to be contacted",
-        }.get(consent, "not asked yet")
-        note += f" Contact details saved: {known}. Permission to contact: {consent_text}."
+        missing = [label for label, have in (("name", contact.get("name")), ("company or role", contact.get("company")),
+                                             ("email or phone", contact.get("email") or contact.get("phone"))) if not have]
+        note += f" Visitor details saved: {known}. Not known yet: {', '.join(missing) or 'nothing'}."
     return note + (" The latest message was spoken." if spoken else "")
 
 
@@ -110,17 +107,9 @@ TOOLS = [
             },
         },
     },
-    {
-        "type": "function",
-        "function": {
-            "name": "ask_permission",
-            "description": "Show the visitor Yes/No buttons asking whether the MedRad team may contact them. Only once their name and an email or phone number are saved.",
-            "parameters": {"type": "object", "properties": {}},
-        },
-    }
 ]
 
-NOT_CAUGHT = "Sorry, I didn't catch that. Could you say it again in English?"
+NOT_CAUGHT = "Sorry, I didn't catch that. Could you say it again?"
 NO_ANSWER = "I don't have that information. "
 ESCALATED = ("I'll connect you with one of our representatives, who can help with this. "
              "You can also reach the MedRad team with the Request a demo button on this page.")

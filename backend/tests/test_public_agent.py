@@ -208,16 +208,18 @@ ok("phone numbers are not mistaken for cards", len(agent_calls) == before + 1)
 ok("blank message refused", say(sid, "   ").status_code == 422)
 ok("over-long message refused", say(sid, "x" * 1001).status_code == 422)
 
-# ------------------------------------------------------------------ no leads, no contact details kept
+# ------------------------------------------------------------------ no leads stored; details only with the chat
 r = say(sid, "I'm Sara Khan, sara@acme.com, Acme Imaging. I want a demo.", {
     "answer": "Thanks.", "ask_consent": True,
     "saved": {"name": "Sara Khan", "email": "sara@acme.com", "company": "Acme Imaging", "interest": "a demo", "wants_person": True}})
 ok("no permission buttons even if the agent asks", r.status_code == 200 and events(r)[1]["consent"] is None, r.text)
 kept = json.loads(FakeRedis.data[stored_key])
-ok("contact details not kept in the chat", kept["contact"] == {} and kept["consent"] == "none" and "interest" not in kept, kept)
+ok("contact details kept with the chat only", kept["contact"] == {"name": "Sara Khan", "email": "sara@acme.com", "company": "Acme Imaging"}
+   and kept["consent"] == "none" and "interest" not in kept, kept)
+ok("chat with details still expires after 5 minutes", FakeRedis.ttl[stored_key] == 300)
 say(sid, "thanks", {"answer": "You're welcome."})
 _, sent = agent_calls[-1]
-ok("agent gets no contact back", sent["contact"] == {} and sent["consent"] == "none")
+ok("agent is told what it already knows", sent["contact"]["name"] == "Sara Khan")
 ok("consent route is gone", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code in (404, 405))
 db.expire_all()
 ok("nothing written to the database", db.query(Lead).count() == 0 and db.query(AuditLog).count() == 0)

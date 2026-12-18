@@ -8,8 +8,8 @@ call_llm     one streamed model call: persona and rules, the state line, the cha
 take_action  runs the tools the model asked for. The model asks; code decides:
              search_kb          the guide's sections that answer the query, or no_evidence
              escalate_to_human  raises the escalation flag; a fixed reply, no model text
-             save_contact       kept only if the visitor said it            } lead capture,
-             ask_permission     buttons only once name + email or phone     } only when on
+             save_contact       kept only if the visitor said it (only with lead capture on)
+
 Guards (code, not the model):
   - After a search finds nothing, the model must either search again with other words
     or escalate (tool_choice "required"): it cannot write an answer with no evidence.
@@ -17,7 +17,7 @@ Guards (code, not the model):
     escalated by code, without another model call.
   - At most 4 tool rounds per message; then the model answers from what it has.
   - Search unavailable: a fixed reply and no model call. There is no whole-guide mode.
-  - A long chat (PUBLIC_AGENT_ESCALATE_AFTER messages) without permission to contact
+  - A long chat (PUBLIC_AGENT_ESCALATE_AFTER messages) with no name and email or phone
     raises the flag once, and the model mentions a representative.
 
 The service holds no visitor state: the backend sends the chat, contact, message count and
@@ -82,8 +82,7 @@ def _escalate(state: State, reason: str) -> State:
     nothing_found = bool(state.get("empty")) and not state.get("evidence") and not state.get("said")
     text = (NO_ANSWER if nothing_found else "") + ESCALATED
     contact = state.get("contact") or {}
-    if (settings.PUBLIC_AGENT_LEADS and state.get("consent") != "given"
-            and not (contact.get("name") and (contact.get("email") or contact.get("phone")))):
+    if settings.PUBLIC_AGENT_LEADS and not (contact.get("name") and (contact.get("email") or contact.get("phone"))):
         text += ASK_CONTACT
     space = " " if state.get("said") and not state.get("tail", " ").isspace() else ""
     get_stream_writer()({"type": "delta", "text": space + text})
@@ -133,7 +132,6 @@ async def _search_kb(args: dict[str, Any]) -> tuple[str, bool]:
 async def take_action(state: State) -> State:
     contact = dict(state.get("contact") or {})
     saved = dict(state.get("saved") or {})
-    ask = state.get("ask_consent", False)
     searches, empty, evidence = state.get("searches", 0), state.get("empty", 0), state.get("evidence", False)
     escalate_reason, last_query = None, ""
     results = []
@@ -167,19 +165,11 @@ async def take_action(state: State) -> State:
             result = f"Saved: {', '.join(kept) or 'nothing'}."
             if refused:
                 result += f" Not saved, because the visitor did not give it in this chat or it is not valid: {', '.join(refused)}. Ask them for it."
-        elif call["name"] == "ask_permission":
-            if state.get("consent") == "given":
-                result = "Permission was already given; their details are with the MedRad team."
-            elif contact.get("name") and (contact.get("email") or contact.get("phone")):
-                ask = True
-                result = "The Yes/No buttons are now showing. Ask the visitor to tap one."
-            else:
-                result = "Not shown: first save their name and an email or phone number."
         else:
             result = "Unknown tool."
         results.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     rounds = state.get("rounds", 0) + 1
-    update: State = {"messages": state["messages"] + results, "contact": contact, "saved": saved, "ask_consent": ask,
+    update: State = {"messages": state["messages"] + results, "contact": contact, "saved": saved,
                      "searches": searches, "empty": empty, "evidence": evidence, "rounds": rounds, "pending": []}
     after = {**state, **update}
     if escalate_reason is not None:
@@ -232,12 +222,13 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
         yield {"type": "delta", "text": SEARCH_DOWN}
         yield _done({})
         return
-    long_chat = (not escalated and consent != "given"
-                 and messages_so_far + 1 >= settings.PUBLIC_AGENT_ESCALATE_AFTER)
+    # A long chat in which no way to reach the visitor was given: flagged for a person once.
+    reachable = contact.get("name") and (contact.get("email") or contact.get("phone"))
+    long_chat = not escalated and not reachable and messages_so_far + 1 >= settings.PUBLIC_AGENT_ESCALATE_AFTER
     turns = [{"role": t["role"], "content": t["text"]} for t in history]
     current = f"(spoken) {message}" if spoken else message
     messages = [{"role": "system", "content": system_prompt()}, *turns,
-                {"role": "system", "content": state_note(contact, consent, spoken, long_chat)},
+                {"role": "system", "content": state_note(contact, spoken, long_chat)},
                 {"role": "user", "content": current}]
     visitor_text = "\n".join([t["text"] for t in history if t["role"] == "user"] + [message])
     started, first, final = time.monotonic(), None, {}
@@ -245,7 +236,7 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
         {"messages": messages, "visitor_text": visitor_text, "contact": dict(contact), "consent": consent,
          "saved": {}, "ask_consent": False, "rounds": 0, "calls": 0, "searches": 0, "empty": 0,
          "evidence": False, "said": False, "final": False,
-         "escalate": {"reason": "long conversation without permission to contact"} if long_chat else None},
+         "escalate": {"reason": "long conversation without contact details"} if long_chat else None},
         {"recursion_limit": 2 * MAX_TOOL_ROUNDS + 4}, stream_mode=["custom", "values"],
     ):
         if mode == "custom":

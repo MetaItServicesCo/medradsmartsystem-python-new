@@ -1,5 +1,5 @@
 /* The landing page's AI assistant. Uses the page's own tokens (.medrad-landing). */
-.lp-agent { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: var(--font-text); }
+.lp-agent { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; font-family: var(--font-text); }
 
 .lp-agent__launcher {
   display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px 0 18px;
@@ -29,7 +29,8 @@
 .lp-agent__teaser-close svg { width: 16px; height: 16px; }
 
 .lp-agent__panel {
-  display: flex; flex-direction: column; width: 384px; height: min(640px, calc(100vh - 48px));
+  display: flex; flex-direction: column; width: clamp(340px, 24vw, 440px);
+  height: min(720px, calc(100vh - 48px)); height: min(720px, calc(100dvh - 48px));
   border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden;
   background: var(--surface); color: var(--ink);
   box-shadow: 0 24px 64px rgba(0, 0, 0, .5);
@@ -52,7 +53,8 @@
 .lp-agent__icon:hover { background: var(--surface-2); color: var(--ink); }
 .lp-agent__icon svg { width: 20px; height: 20px; }
 
-.lp-agent__stage { position: relative; flex: 0 0 auto; aspect-ratio: 16 / 11; max-height: 32vh; background: #07061a; }
+/* The face keeps its shape and never takes more than about a third of the panel, so the chat stays readable. */
+.lp-agent__stage { position: relative; flex: 0 0 auto; aspect-ratio: 16 / 11; max-height: 36vh; max-height: 36dvh; background: #07061a; }
 .lp-agent__stage video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lp-agent__connecting { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
 .lp-agent__mic {
@@ -102,11 +104,35 @@
 @keyframes lp-agent-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
 @media (max-width: 520px) {
-  .lp-agent { right: 12px; bottom: 12px; left: 12px; }
-  .lp-agent__panel { width: 100%; height: min(86vh, calc(100dvh - 24px)); }
+  .lp-agent { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); }
+  .lp-agent__panel { width: 100%; height: calc(100vh - 24px); height: calc(100dvh - 24px - env(safe-area-inset-top)); }
   .lp-agent__talk { padding: 0 12px; }
   .lp-agent__talk svg { display: none; }
   .lp-agent__head { padding-left: 14px; }
+  .lp-agent__line { max-width: 90%; }
+  /* 16px stops iPhones zooming the page when the box is tapped. */
+  .lp-agent__form input { font-size: 16px; }
+}
+/* Short screens (phones on their side, small laptops zoomed in): the panel fills the height, the face gets smaller. */
+@media (max-height: 560px) {
+  .lp-agent__panel { height: calc(100vh - 24px); height: calc(100dvh - 24px); }
+  .lp-agent { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+  .lp-agent__stage { max-height: 34dvh; }
+  .lp-agent__head { padding-top: 8px; padding-bottom: 8px; }
+  .lp-agent__log { padding-top: 10px; padding-bottom: 10px; }
+  .lp-agent__form { padding-top: 8px; padding-bottom: 8px; }
+}
+/* Short and wide (a phone on its side): the face beside the chat, so both get the full height. */
+@media (max-height: 560px) and (min-width: 540px) {
+  .lp-agent__panel:has(.lp-agent__stage) {
+    width: min(760px, calc(100vw - 24px)); display: grid;
+    grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "stage head" "stage log" "stage form";
+  }
+  .lp-agent__panel:has(.lp-agent__stage) .lp-agent__head { grid-area: head; }
+  .lp-agent__panel:has(.lp-agent__stage) .lp-agent__log { grid-area: log; }
+  .lp-agent__panel:has(.lp-agent__stage) .lp-agent__form { grid-area: form; }
+  .lp-agent__panel .lp-agent__stage { grid-area: stage; aspect-ratio: auto; max-height: none; height: 100%; border-right: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp-agent__launcher, .lp-agent__launcher.is-pop, .lp-agent__panel, .lp-agent__teaser { animation: none; }

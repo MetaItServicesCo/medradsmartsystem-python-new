@@ -13,8 +13,8 @@ class Settings(BaseSettings):
     INTERNAL_KEY: str = ""
     # How the agent introduces itself; the widget shows the same name from the backend.
     PUBLIC_AGENT_NAME: str = "Crystal"
-    # Taking name and email or phone. Off: the backend keeps no leads, so contact details are never asked for.
-    PUBLIC_AGENT_LEADS: bool = False
+    # Getting to know the visitor during the chat: name, company, then email or phone, one at a time.
+    PUBLIC_AGENT_LEADS: bool = True
     # After this many visitor messages without permission to contact, the chat is flagged
     # for a person once and the assistant mentions a representative.
     PUBLIC_AGENT_ESCALATE_AFTER: int = 10
