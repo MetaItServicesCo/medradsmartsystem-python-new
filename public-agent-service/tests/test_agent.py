@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import ASK_CONTACT, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
+from app.prompts import ASK_CONTACT, ASK_REACH, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
 
 failures: list[str] = []
 
@@ -151,12 +151,14 @@ ok("stream ends with done, nothing escalated", r["types"][-1] == "done" and r["d
 ok("sent as one JSON object per line", r["content_type"].startswith("application/x-ndjson"))
 req = seen[0]
 ok("small talk: one model call, no search", len(seen) == 1 and searched == [])
-ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "low")
+ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "medium")
 ok("rules come first (cacheable), the guide is never sent whole",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] in req["messages"][0]["content"]
    and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
 ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 3, len(req["messages"][0]["content"]))
-ok("leads off: search_kb and escalate_to_human offered, model chooses", names(req) == ["search_kb", "escalate_to_human"] and req["tool_choice"] == "auto", req.get("tools"))
+ok("leads off: search, escalate and ask (needs only) offered, model chooses",
+   names(req) == ["search_kb", "escalate_to_human", "ask_visitor"] and req["tool_choice"] == "auto"
+   and req["tools"][2]["function"]["parameters"]["properties"]["topic"]["enum"] == ["needs"], req.get("tools"))
 ok("no citation rule any more", "[Section" not in req["messages"][0]["content"])
 
 # ------------------------------------------------------------------ strict rules in the prompt
@@ -164,7 +166,11 @@ system = req["messages"][0]["content"]
 ok("prompt: knows nothing about MedRad itself", "You know nothing about MedRad yourself" in system and "never guess" in system)
 ok("prompt: answer only what the passages state", "Answer only what the passages state" in system)
 ok("prompt: escalate when the guide has nothing", "call escalate_to_human" in system)
-ok("prompt: misheard names mean MedRad", "Madrid" in system and "Mad Rad" in system)
+ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "names in particular are often misheard" in system)
+ok("prompt: a product specialist who learns the visitor's needs", "product specialist, not a search box" in system and "don't recite features" in system)
+ok("prompt: benefits only from the guide", "Never claim a benefit, setting or customisation the passages don't state" in system)
+ok("prompt: questions about the visitor go through ask_visitor, one per reply", "goes through ask_visitor first" in system and "at most one question" in system)
+ok("prompt: no canned questions", "By the way" not in system and "what should I call you" not in system)
 ok("prompt: unclear or side talk is not answered", "talking to someone else" in system and "Could you say it again?" in system)
 ok("prompt: always English", "Always reply in English" in system)
 ok("leads off: no contact details taken", "save_contact" not in system and "Do not take their contact details" in system)
@@ -197,7 +203,15 @@ r = ask("Uh, can you give me a brief introduction of Madrid?", [
     {"content": "MedRad is service software for biomedical teams."},
 ], spoken=True)
 first, second = seen
-ok("the model's own query is searched (misheard name fixed by it)", searched == ["MedRad introduction overview"], searched)
+ok("spoken name that sounds like the product reaches the model as the product",
+   first["messages"][-1]["content"] == "(spoken) Uh, can you give me a brief introduction of MedRad?", first["messages"][-1])
+ok("the model's own query is searched", searched == ["MedRad introduction overview"], searched)
+heard = graph._product_heard
+ok("sounds like the product: Madrid, Med Rad, Mad Rad, Metrad, Madrid's",
+   [heard(t) for t in ("tell me about Madrid", "is Med Rad good", "mad rad pricing", "Metrad?", "Madrid's billing")]
+   == ["tell me about MedRad", "is MedRad good", "MedRad pricing", "MedRad?", "MedRad's billing"])
+ok("other words left alone", [heard(t) for t in ("made it", "my dread", "medical radar", "I need the software", "mad at it")]
+   == ["made it", "my dread", "medical radar", "I need the software", "mad at it"])
 tool_msg = second["messages"][-1]
 ok("passages go back to the model with their section", tool_msg["role"] == "tool" and tool_msg["content"].startswith("[2. MedRad in brief]\nMedRad is service software"), tool_msg)
 ok("with evidence the model answers freely", second["tool_choice"] == "auto")
@@ -260,15 +274,56 @@ kb._ready = True
 
 # ------------------------------------------------------------------ lead capture, when switched on
 settings.PUBLIC_AGENT_LEADS = True
-r = ask("Tell me about MedRad", [{"content": "MedRad is service software. By the way, what should I call you?"}])
-ok("leads on: tools offered, no permission buttons", names(seen[0]) == ["search_kb", "escalate_to_human", "save_contact"], names(seen[0]))
+r = ask("Tell me about MedRad", [
+    {"content": None, "tools": [("search_kb", {"query": "MedRad overview"}), ("ask_visitor", {"topic": "needs"})]},
+    {"content": "MedRad is service software. What kind of team do you run?"},
+])
+ok("leads on: tools offered, no permission buttons",
+   names(seen[0]) == ["search_kb", "escalate_to_human", "ask_visitor", "save_contact"], names(seen[0]))
+ok("leads on: every topic can be asked about",
+   seen[0]["tools"][2]["function"]["parameters"]["properties"]["topic"]["enum"] == ["needs", "name", "company_or_role", "email_or_phone", "follow_up"])
+ok("ask in the same step as the search: no extra model call", len(seen) == 2)
+ok("ask allowed: the model is told to ask that one thing", "Go ahead" in seen[1]["messages"][-1]["content"], seen[1]["messages"][-1])
+ok("the topic asked goes back to the backend", r["done"]["asked"] == "needs", r["done"])
 system = seen[0]["messages"][0]["content"]
-ok("leads on: one detail at a time, name first", "one detail at a time" in system and "first their name" in system)
-ok("leads on: asks after helping, not on a greeting", "end of a reply in which you helped them" in system and "A greeting alone is not the moment" in system)
-ok("leads on: never re-asks a skipped detail", "never ask for it again" in system)
+ok("leads on: needs before who they are; contact only on a buying signal",
+   "Learn what they need before who they are" in system and "only once they show they want more" in system)
 ok("leads on: no promise the details were sent", "Never say their details have been sent" in system)
 note = seen[0]["messages"][-2]["content"]
-ok("leads on: state says nothing known yet, name missing", "Visitor details saved: nothing yet" in note and "Not known yet: name, company or role, email or phone" in note, note)
+ok("leads on: state says nothing known yet", "Known about the visitor: nothing yet" in note and "Already asked" not in note, note)
+
+
+def ask_result(topic: str, **body) -> tuple[str, str | None]:
+    r = ask("ok", [{"content": None, "tools": [("ask_visitor", {"topic": topic})]}, {"content": "Sure."}], **body)
+    return seen[1]["messages"][-1]["content"], r["done"]["asked"]
+
+
+said, asked = ask_result("name", messages=4, asked={"needs": 3})
+ok("pacing: not right after another question", said.startswith("Not now") and "recently" in said and asked is None, said)
+said, asked = ask_result("name", messages=6, asked={"needs": 3})
+ok("pacing: allowed after the gap", said.startswith("Go ahead") and asked == "name", said)
+said, asked = ask_result("name", messages=9, asked={"name": 3})
+ok("pacing: a topic asked once is never asked again", said.startswith("Not now") and "never ask about it again" in said.lower(), said)
+said, asked = ask_result("name", messages=9, contact={"name": "Taha"})
+ok("pacing: a known detail is not asked", said.startswith("Not now") and "Already known" in said, said)
+said, asked = ask_result("company_or_role", messages=9, contact={"role": "biomed service company"})
+ok("pacing: company or role known from the role", said.startswith("Not now") and "Already known" in said, said)
+said, asked = ask_result("hobbies", messages=9)
+ok("pacing: unknown topics refused", said.startswith("Not now") and asked is None, said)
+r = ask("ok", [{"content": None, "tools": [("ask_visitor", {"topic": "needs"}), ("ask_visitor", {"topic": "name"})]},
+               {"content": "Sure."}])
+ok("pacing: one question per reply", seen[1]["messages"][-2]["content"].startswith("Go ahead")
+   and "already has its question" in seen[1]["messages"][-1]["content"] and r["done"]["asked"] == "needs")
+r = ask("thanks", [{"content": "You're welcome."}], asked={"name": 1, "needs": 2}, messages=3, contact={"name": "Taha"})
+note = seen[0]["messages"][-2]["content"]
+ok("state note: what is known and what was asked", "name: Taha" in note and "Already asked about: name, needs" in note, note)
+r = ask("We are a biomed service company of 12 techs, invoices take forever", [
+    {"content": None, "tools": [("save_contact", {"role": "biomed service company", "team_size": "12 technicians",
+                                                  "needs": "faster invoicing"})]},
+    {"content": "That helps."},
+])
+ok("profile saved in the model's own words", r["done"]["saved"] == {"role": "biomed service company", "team_size": "12 technicians",
+                                                                    "needs": "faster invoicing"}, r["done"])
 r = ask("I'm Sara Khan", [
     {"content": None, "tools": [("save_contact", {"name": "Sara Khan"})]},
     {"content": "Nice to meet you, Sara."},
@@ -279,9 +334,6 @@ r = ask("and the email is sara@acme.com", [
     {"content": "Thanks, Sara."},
 ], contact={"name": "Sara Khan"})
 ok("leads on: email added later", r["done"]["saved"] == {"email": "sara@acme.com", "interest": "a demo"}, r["done"])
-note = seen[0]["messages"][-2]["content"]
-ok("leads on: state shows the saved name and what is still missing",
-   "name: Sara Khan" in note and "Not known yet: company or role, email or phone" in note, note)
 r = ask("I want a call", [
     {"content": None, "tools": [("save_contact", {"name": "Bob Stone", "phone": "555 000 1111"})]},
     {"content": "May I have your name?"},
@@ -291,13 +343,19 @@ loop = [{"content": None, "tools": [("save_contact", {})]}] * 4 + [{"content": "
 r = ask("hi", list(loop))
 ok("leads on: tool loop stops after four rounds", r["answer"] == "Let me help." and len(seen) == 5 and "tools" not in seen[-1], len(seen))
 r = ask("Can I talk to someone about rentals?", [{"content": None, "tools": [("escalate_to_human", {"reason": "rental questions"})]}])
-ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["escalate"] == {"reason": "rental questions"}, r)
+ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["escalate"] == {"reason": "rental questions"}
+   and r["done"]["asked"] == "email_or_phone", r)
+r = ask("Can I talk to someone?", [{"content": None, "tools": [("escalate_to_human", {"reason": "a call"})]}], contact={"name": "Taha"})
+ok("leads on: name known: escalation asks only for a way to reach them", r["answer"] == ESCALATED + ASK_REACH, r["answer"])
+r = ask("Can I talk to someone?", [{"content": None, "tools": [("escalate_to_human", {"reason": "a call"})]}],
+        asked={"email_or_phone": 2}, messages=4)
+ok("leads on: email or phone asked before: escalation doesn't ask again", r["answer"] == ESCALATED and r["done"]["asked"] is None, r["answer"])
 r = ask("Talk to someone", [{"content": None, "tools": [("escalate_to_human", {"reason": "wants a call"})]}],
         contact={"name": "Sara Khan", "email": "sara@acme.com"})
 ok("leads on: no contact question once name and email are known", r["answer"] == ESCALATED, r["answer"])
 r = ask("This looks useful", [{"content": "Glad it helps."}], messages=9)
-ok("leads on: long chat without contact: flagged, offer to take email or phone",
-   "ask for an email address or phone number" in seen[0]["messages"][-2]["content"] and r["done"]["escalate"] is not None)
+ok("leads on: long chat without contact: flagged, representative mentioned",
+   "representatives can help" in seen[0]["messages"][-2]["content"] and r["done"]["escalate"] is not None)
 r = ask("This looks useful", [{"content": "Glad it helps."}], messages=9, contact={"name": "Sara Khan", "phone": "555 000 1111"})
 ok("leads on: long chat with contact given: not flagged", r["done"]["escalate"] is None, r["done"])
 settings.PUBLIC_AGENT_LEADS = False

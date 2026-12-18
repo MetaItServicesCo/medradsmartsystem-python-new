@@ -169,7 +169,8 @@ def chat(payload: ChatIn, request: Request) -> StreamingResponse:
         return _events(iter([_sse("delta", {"text": card}), _sse("done", {"consent": None})]))
     body = {"message": message, "spoken": payload.spoken, "history": chat_state["history"][-HISTORY_TURNS:],
             "contact": chat_state["contact"], "consent": chat_state["consent"],
-            "messages": chat_state["messages"], "escalated": bool(chat_state.get("escalation"))}
+            "messages": chat_state["messages"], "escalated": bool(chat_state.get("escalation")),
+            "asked": chat_state.get("asked", {})}
     try:
         upstream = _stream_client.send(_stream_client.build_request(
             "POST", f"{SERVICE_URL}/internal/v1/chat", json=body,
@@ -213,9 +214,13 @@ def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, do
     except HTTPException:
         return
     saved = done.get("saved") or {}
-    for field in ("name", "email", "phone", "company"):
+    for field in ("name", "email", "phone", "company", "role", "team_size", "needs"):
         if isinstance(saved.get(field), str) and saved[field]:
             chat_state["contact"][field] = saved[field][:320]
+    asked = done.get("asked")
+    if isinstance(asked, str) and asked and len(chat_state.setdefault("asked", {})) < 10:
+        # What the agent asked the visitor about, and at which message: it paces its questions and never repeats one.
+        chat_state["asked"].setdefault(asked[:40], chat_state["messages"])
     escalate = done.get("escalate") or {}
     if escalate and not chat_state.get("escalation"):
         # The escalation-to-a-person flag: raised once per chat, kept with the chat and logged for the team.

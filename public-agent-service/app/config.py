@@ -13,9 +13,13 @@ class Settings(BaseSettings):
     INTERNAL_KEY: str = ""
     # How the agent introduces itself; the widget shows the same name from the backend.
     PUBLIC_AGENT_NAME: str = "Crystal"
+    # What the agent is about. Spoken words that sound like it (Madrid for MedRad) are read as it.
+    PUBLIC_AGENT_PRODUCT_NAME: str = "MedRad"
     # Getting to know the visitor during the chat: name, company, then email or phone, one at a time.
     PUBLIC_AGENT_LEADS: bool = True
-    # After this many visitor messages without permission to contact, the chat is flagged
+    # Replies between two questions about the visitor; a topic once asked is never asked again.
+    PUBLIC_AGENT_ASK_GAP: int = 2
+    # After this many visitor messages without a name and email or phone, the chat is flagged
     # for a person once and the assistant mentions a representative.
     PUBLIC_AGENT_ESCALATE_AFTER: int = 10
 
@@ -23,9 +27,9 @@ class Settings(BaseSettings):
     PUBLIC_AGENT_GROQ_API_KEY: str = ""
     PUBLIC_AGENT_BASE_URL: str = "https://api.groq.com/openai/v1"
     PUBLIC_AGENT_MODEL: str = "openai/gpt-oss-120b"
-    # gpt-oss thinks before answering; "low" keeps a reply under a second or two.
+    # gpt-oss thinks before answering; "medium" follows the conversation rules better than "low", a little slower.
     # Empty sends no setting (for models that do not take one).
-    PUBLIC_AGENT_REASONING_EFFORT: str = "low"
+    PUBLIC_AGENT_REASONING_EFFORT: str = "medium"
     PUBLIC_AGENT_MAX_TOKENS: int = 900
     PUBLIC_AGENT_TIMEOUT_SECONDS: float = 25.0
 

@@ -36,10 +36,14 @@ class Turn(BaseModel):
 
 
 class Contact(BaseModel):
-    name: str | None = None
-    email: str | None = None
-    phone: str | None = None
-    company: str | None = None
+    """What the visitor told the agent about themself, kept by the backend with the chat."""
+    name: str | None = Field(None, max_length=320)
+    email: str | None = Field(None, max_length=320)
+    phone: str | None = Field(None, max_length=320)
+    company: str | None = Field(None, max_length=320)
+    role: str | None = Field(None, max_length=320)
+    team_size: str | None = Field(None, max_length=320)
+    needs: str | None = Field(None, max_length=320)
 
 
 class ChatRequest(BaseModel):
@@ -50,6 +54,7 @@ class ChatRequest(BaseModel):
     consent: Literal["none", "asked", "given", "declined"] = "none"
     messages: int = Field(default=0, ge=0, le=1000)  # visitor messages earlier in this chat
     escalated: bool = False                           # the chat was already passed to a person
+    asked: dict[str, int] = Field(default_factory=dict, max_length=10)  # topic -> message number it was asked at
 
 
 def _require_internal(key: str | None) -> None:
@@ -85,14 +90,15 @@ async def chat(payload: ChatRequest, x_internal_key: str | None = Header(None, a
         wrote = False
         try:
             async for event in answer(payload.message, payload.spoken, [t.model_dump() for t in payload.history],
-                                      contact, payload.consent, payload.messages, payload.escalated):
+                                      contact, payload.consent, payload.messages, payload.escalated, payload.asked):
                 wrote = wrote or event["type"] == "delta"
                 yield json.dumps(event) + "\n"
         except Exception:  # noqa: BLE001 - a model outage still gets a polite reply, never a broken stream
             logger.exception("Website agent run failed")
             if not wrote:
                 yield json.dumps({"type": "delta", "text": UNAVAILABLE}) + "\n"
-            yield json.dumps({"type": "done", "saved": {}, "ask_consent": False, "escalate": None, "failed": True}) + "\n"
+            yield json.dumps({"type": "done", "saved": {}, "ask_consent": False, "escalate": None, "asked": None,
+                              "failed": True}) + "\n"
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
 

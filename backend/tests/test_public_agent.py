@@ -109,7 +109,7 @@ def fake_stream(request: httpx.Request) -> httpx.Response:
     pieces = [reply["answer"][:half], reply["answer"][half:]]
     lines = [{"type": "delta", "text": p} for p in pieces if p]
     lines.append({"type": "done", "saved": reply.get("saved") or {}, "ask_consent": reply.get("ask_consent", False),
-                  "escalate": reply.get("escalate")})
+                  "escalate": reply.get("escalate"), "asked": reply.get("asked")})
     return httpx.Response(200, content="".join(json.dumps(x) + "\n" for x in lines).encode(),
                           headers={"content-type": "application/x-ndjson"})
 
@@ -220,6 +220,16 @@ ok("chat with details still expires after 5 minutes", FakeRedis.ttl[stored_key] 
 say(sid, "thanks", {"answer": "You're welcome."})
 _, sent = agent_calls[-1]
 ok("agent is told what it already knows", sent["contact"]["name"] == "Sara Khan")
+r = say(sid, "We're a biomed service company, invoicing is slow", {
+    "answer": "Got it. How big is the team?", "asked": "needs",
+    "saved": {"role": "biomed service company", "needs": "faster invoicing", "interest": "billing"}})
+kept = json.loads(FakeRedis.data[stored_key])
+ok("what the visitor needs is kept with the chat", kept["contact"]["role"] == "biomed service company" and kept["contact"]["needs"] == "faster invoicing", kept)
+ok("the topic asked is kept with the message number it was asked at", kept["asked"] == {"needs": kept["messages"] - 1}, kept.get("asked"))
+asked_at = kept["asked"]["needs"]
+say(sid, "about 12", {"answer": "Thanks.", "asked": "needs"})
+_, sent = agent_calls[-1]
+ok("asked topics are sent back to the agent, first time kept", sent["asked"] == {"needs": asked_at}, sent.get("asked"))
 ok("consent route is gone", api.post(f"{P}/consent", json={"session_id": sid, "answer": "yes"}).status_code in (404, 405))
 db.expire_all()
 ok("nothing written to the database", db.query(Lead).count() == 0 and db.query(AuditLog).count() == 0)

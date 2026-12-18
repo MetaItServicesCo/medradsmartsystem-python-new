@@ -2,9 +2,9 @@
 
     docker compose exec public_agent python tests/live_conversation.py            # both
     docker compose exec public_agent python tests/live_conversation.py qa         # questions, follow-up, escalation
-    docker compose exec public_agent python tests/live_conversation.py lead       # name asked along the way, demo, email
+    docker compose exec public_agent python tests/live_conversation.py lead       # an exploring visitor: needs, name, demo, email
 
-Uses the service's own settings (Groq key). 12 visitor messages, about 25 Groq requests in all, spaced out
+Uses the service's own settings (Groq key). 14 visitor messages, about 35 Groq requests in all, spaced out
 for the free plan's per-minute limit. Prints each message with what was searched, then a line per check.
 Exit 1 if any check fails.
 """
@@ -69,19 +69,34 @@ QA = [
     ("How do I cook biryani?", False, [("no recipe", lacks("rice", "spice", "onion")), ("stays on MedRad", has("MedRad"))]),
 ]
 
+def one_question(r):
+    return r["answer"].count("?") <= 1
+
+
+def asks_something(r):
+    return r["answer"].rstrip().endswith("?")
+
+
+# Your own test chat, as a visitor who is exploring: needs first, then who they are, then a demo.
 LEAD = [
-    ("Tell me about MedRad", False,
+    ("Uh, can you please confirm some details about Madrid?", True,
+     [("the misheard name is read as MedRad", lacks("madrid")), ("asks what they want to know or about them", asks_something),
+      ("not escalated", not_escalated)]),
+    ("Uh, I just wanted to have some information about Madrid.", True,
      [("searched", searched()), ("answer from the guide", has("biomedical", "medical equipment", "service")),
-      ("asks the visitor's name at the end", has("your name", "call you", "who am i", "who i'm")), ("not escalated", not_escalated)]),
-    ("I'm Sara Khan", False,
-     [("name saved", lambda r: r["contact"].get("name", "").lower() == "sara khan"), ("not escalated", not_escalated)]),
-    ("Does MedRad handle preventive maintenance schedules for equipment?", False,
-     [("searched", searched()), ("answer from the guide", has("inspection", "preventive", "PM", "schedule")),
-      ("does not ask for the name again", lacks("your name", "call you"))]),
-    ("Great, I'd like a demo for my team.", False,
+      ("at most one question", one_question)]),
+    ("Uh, you can call me Taha.", True,
+     [("name saved", lambda r: r["contact"].get("name", "").lower() == "taha"), ("at most one question", one_question)]),
+    ("Uh, I'm not sure about that, because I need the software but still I'm unsure, what does this software do?", True,
+     [("searched", searched()), ("asks about their work or needs, not a feature list only", asks_something),
+      ("at most one question", one_question)]),
+    ("We're a small biomed service company, about 8 technicians, and keeping track of preventive maintenance and invoicing is a mess.", False,
+     [("their situation saved", lambda r: bool(r["contact"].get("needs") or r["contact"].get("role"))),
+      ("answer tied to what they said", has("inspection", "preventive", "invoice", "billing")), ("at most one question", one_question)]),
+    ("That sounds useful. Could someone show us a demo?", False,
      [("escalated to a person", escalated), ("asks for an email or phone", has("email", "phone"))]),
-    ("sara.khan@example.com", False,
-     [("email saved", lambda r: r["contact"].get("email", "").lower() == "sara.khan@example.com"),
+    ("taha@example.com", False,
+     [("email saved", lambda r: r["contact"].get("email", "").lower() == "taha@example.com"),
       ("no claim the details were sent", lacks("have been sent", "has been sent", "passed on your")),
       ("not escalated again", not_escalated)]),
 ]
@@ -91,6 +106,7 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
     print(f"\n===== {name} =====")
     history: list[dict[str, str]] = []
     contact: dict[str, str] = {}
+    asked: dict[str, int] = {}        # as the backend keeps it: topic -> message number
     escalated_before = False  # as the backend keeps it: raised once per chat
     failed: list[str] = []
     for number, (message, spoken, checks) in enumerate(conversation):
@@ -98,22 +114,26 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
         started = time.monotonic()
         text, done = [], {}
         async for event in graph.answer(message, spoken, history, dict(contact), "none",
-                                        messages_so_far=number, escalated=escalated_before):
+                                        messages_so_far=number, escalated=escalated_before, asked=dict(asked)):
             if event["type"] == "delta":
                 text.append(event["text"])
             else:
                 done = event
         answer = "".join(text).strip()
-        contact.update(done.get("saved") or {})
+        contact.update({k: v for k, v in (done.get("saved") or {}).items() if isinstance(v, str)})
+        topic = done.get("asked")
+        repeated = bool(topic) and topic in asked
+        if topic and not repeated:
+            asked[topic] = number
         # The flag counts once per chat, as the backend stores it.
         result = {"answer": answer, "queries": list(queries), "escalate": None if escalated_before else done.get("escalate"),
                   "contact": contact}
         escalated_before = escalated_before or bool(done.get("escalate"))
         print(f"\nVISITOR{' (spoken)' if spoken else ''}: {message}")
         print(f"  searched: {queries or 'nothing'}")
-        notes = f", escalated: {done['escalate']}" if done.get("escalate") else ""
+        notes = (f", escalated: {done['escalate']}" if done.get("escalate") else "") + (f", asked: {topic}" if topic else "")
         print(f"  CRYSTAL ({time.monotonic() - started:.1f} s{notes}): {answer}")
-        for label, test in checks:
+        for label, test in checks + [("no topic asked twice", lambda r: not repeated)]:
             passed = test(result)
             print(f"    {'PASS' if passed else 'FAIL'}  {label}")
             if not passed:
