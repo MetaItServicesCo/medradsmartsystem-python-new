@@ -398,6 +398,7 @@ export interface RegisterDay {
   event_count: number
   /** Work on a weekend or holiday: counted, and paid once HR approves it. */
   off_day?: 'weekend' | 'holiday' | null
+  holiday_name?: string | null
   /** The zone check_in is in; check_out_timezone only when the check-out was made in another. */
   timezone?: string | null
   check_out_timezone?: string | null

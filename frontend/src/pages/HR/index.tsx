@@ -965,6 +965,7 @@ function AttendanceRecordsTab() {
     queryFn: () => fetchAllAttendanceRegister({
       date_from: firstDate, date_to: lastDate, enrolled_only: true,
     }),
+    staleTime: 0, // leave or a holiday just approved in another tab shows at once
   })
 
   const entries: RegisterEntry[] = (registerData as any)?.items ?? []
@@ -1079,7 +1080,9 @@ function AttendanceRecordsTab() {
                     // shift that has not finished yet.
                     const key = verdict?.status ?? (dayOfWeek(d) === 0 || dayOfWeek(d) === 6 ? 'day_off' : 'not_added')
                     const si = STATUS_ICONS[key] ?? STATUS_ICONS.not_added
-                    const title = verdict?.note
+                    const title = verdict?.status === 'holiday' && verdict.holiday_name
+                      ? `${si.title} — ${verdict.holiday_name}`
+                      : verdict?.note
                       ? `${si.title} — ${verdict.note}`
                       : verdict?.is_late
                         ? `${si.title} — ${verdict.late_minutes} min late`
@@ -1163,6 +1166,7 @@ function EmployeeAttendanceSheetTab() {
       date_from: from, date_to: to, user_id: userId as number, enrolled_only: false,
     }),
     enabled: Boolean(userId) && rangeValid,
+    staleTime: 0,
   })
 
   const entry: RegisterEntry | undefined = (registerData as any)?.items?.[0]

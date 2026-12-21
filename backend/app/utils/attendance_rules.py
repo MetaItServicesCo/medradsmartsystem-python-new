@@ -421,6 +421,7 @@ def classify_range(
     enrolled_from: Optional[date] = None,
     weekend_weekdays: frozenset[int] = frozenset({5, 6}),
     now: Optional[datetime] = None,
+    calendar: bool = False,
 ) -> list[DayVerdict]:
     """Classify every day in `days` for one employee.
 
@@ -428,6 +429,10 @@ def classify_range(
     caller can decide whether to store them. Days the employee could not have
     been recorded on -- before `enrolled_from`, or still in progress -- come
     back as None too, because a verdict we cannot justify is worse than no row.
+
+    `calendar` is for screens, never payroll: it also returns the holidays and
+    approved leave that are known on days nothing can be recorded for - still
+    to come, before enrolment, or a holiday on a weekend.
 
     Returns one entry per day that has a verdict; days with no verdict are
     omitted, and the caller can tell which by date.
@@ -450,9 +455,12 @@ def classify_range(
     late_run = 0
 
     for day in ordered:
-        if day > today:
-            continue
-        if enrolled_from and day < enrolled_from:
+        weekend = day.weekday() in weekend_weekdays
+        if day > today or (enrolled_from and day < enrolled_from):
+            if calendar and day in holidays:
+                verdicts.append(_plain(day, HOLIDAY, []))
+            elif calendar and day in leave_days and not weekend:
+                verdicts.append(_plain(day, ON_LEAVE, []))
             continue
 
         day_shifts = shifts_on.get(day, [])
@@ -472,8 +480,10 @@ def classify_range(
         # A weekend or holiday is a day off, unless someone worked it: then it
         # counts its hours like any day, held for HR to approve before pay.
         off_day: Optional[str] = None
-        if day.weekday() in weekend_weekdays:
+        if weekend:
             if not attended:
+                if calendar and day in holidays:
+                    verdicts.append(_plain(day, HOLIDAY, day_events))
                 continue
             off_day = WEEKEND
         if day in holidays:

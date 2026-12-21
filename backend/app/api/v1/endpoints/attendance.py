@@ -1031,7 +1031,7 @@ def _register_payload(
     span = [date_from + timedelta(days=offset)
             for offset in range((date_to - date_from).days + 1)]
 
-    holidays = {h.date for h in db.query(Holiday).filter(
+    holidays = {h.date: h.name for h in db.query(Holiday).filter(
         Holiday.date >= date_from, Holiday.date <= date_to).all()}
 
     leave_days: dict[int, set] = {}
@@ -1090,10 +1090,11 @@ def _register_payload(
             span,
             events_by_user.get(user.id, []),
             policy,
-            holidays=holidays,
+            holidays=set(holidays),
             leave_days=leave_days.get(user.id, set()),
             today=today,
             enrolled_from=enrolled.get(user.id),
+            calendar=True,
         )
 
         rejected = rejected_by_user.get(user.id, {})
@@ -1114,6 +1115,7 @@ def _register_payload(
             "note": v.note,
             "event_count": v.event_count,
             "off_day": v.off_day,
+            "holiday_name": holidays.get(v.day),
             "timezone": v.timezone,
             "check_out_timezone": v.check_out_timezone,
             "scans": [_register_scan(e) for e in sorted(

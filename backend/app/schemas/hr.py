@@ -305,9 +305,12 @@ class HolidayCreate(BaseModel):
     type: HolidayType = HolidayType.PUBLIC
     is_recurring: bool = False
 
+# In a class body a field "date = None" hides the type, so it needs another name.
+_Date = date
+
 class HolidayUpdate(BaseModel):
     name: Optional[str] = None
-    date: Optional[date] = None
+    date: Optional[_Date] = None
     description: Optional[str] = None
     type: Optional[HolidayType] = None
     is_recurring: Optional[bool] = None

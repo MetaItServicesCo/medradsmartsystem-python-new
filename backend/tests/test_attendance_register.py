@@ -22,7 +22,7 @@ import os
 import pathlib
 import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -41,8 +41,9 @@ from app.models.attendance import (  # noqa: E402
     AttendanceEvent, AttendanceEventType, AttendanceFaceStatus, AttendanceProfile,
     AttendanceSource, AttendanceVerificationStatus,
 )
-from app.models.hr import AttendancePolicy  # noqa: E402
+from app.models.hr import AttendancePolicy, Holiday, LeaveRequest, LeaveRequestStatus  # noqa: E402
 from app.models.user import User, UserRole, UserType  # noqa: E402
+from app.schemas.hr import HolidayUpdate  # noqa: E402
 from app.utils.permissions import (  # noqa: E402
     ALL_MODULES, _ROLE_PERMISSIONS, has_module_permission,
 )
@@ -177,6 +178,64 @@ ok("  but it still does not count: the day is still 09:00 to 17:00",
    day["check_out"] == "17:00" and day["hours_worked"] == 8.0, str((day["check_out"], day["hours_worked"])))
 ok("  the zone its times are in comes with it, and no second zone", day["timezone"] == "Asia/Karachi" and day["check_out_timezone"] is None)
 ok("nobody else's scans are in it", all(s["id"] in {e.id for e in db.query(AttendanceEvent).filter(AttendanceEvent.user_id == alice.id)} for s in scans))
+
+print()
+print("Leave and holidays show on the calendar, upcoming ones too")
+print("-" * 72)
+
+today = date.today()
+monday = today - timedelta(days=today.weekday())
+last_week, next_week = monday - timedelta(days=7), monday + timedelta(days=7)
+dave = make_user("dave", UserRole.EMPLOYEE)
+newcomer = make_user("newcomer", UserRole.EMPLOYEE)
+db.query(AttendanceProfile).filter(AttendanceProfile.user_id == newcomer.id).update(
+    {"created_at": datetime.combine(last_week + timedelta(days=2), datetime.min.time())})
+db.add_all([
+    Holiday(name="Past Day", date=last_week),
+    Holiday(name="Founders Day", date=next_week),
+    Holiday(name="Weekend Day", date=next_week + timedelta(days=5)),
+    LeaveRequest(user_id=dave.id, start_date=last_week + timedelta(days=1), end_date=last_week + timedelta(days=1),
+                 status=LeaveRequestStatus.APPROVED),
+    LeaveRequest(user_id=dave.id, start_date=next_week + timedelta(days=3), end_date=next_week + timedelta(days=7),
+                 status=LeaveRequestStatus.APPROVED),
+    LeaveRequest(user_id=dave.id, start_date=next_week + timedelta(days=1), end_date=next_week + timedelta(days=1),
+                 status=LeaveRequestStatus.PENDING),
+])
+db.commit()
+
+
+def month_of(user):
+    return read_register(date_from=last_week, date_to=next_week + timedelta(days=7), user_id=user.id,
+                         enrolled_only=True, skip=0, limit=100, db=db, current_user=hr)["items"][0]
+
+
+entry = month_of(dave)
+shown = {d["date"]: d for d in entry["days"]}
+
+
+def status_on(day):
+    return shown.get(day.isoformat(), {}).get("status")
+
+
+ok("a past holiday and past approved leave show",
+   (status_on(last_week), status_on(last_week + timedelta(days=1))) == ("holiday", "on_leave"))
+ok("an upcoming holiday shows, with its name",
+   status_on(next_week) == "holiday" and shown[next_week.isoformat()].get("holiday_name") == "Founders Day")
+ok("  even on a weekend", status_on(next_week + timedelta(days=5)) == "holiday")
+ok("upcoming approved leave shows on its working days",
+   [status_on(next_week + timedelta(days=n)) for n in (3, 4, 6, 7)] == ["on_leave", "on_leave", None, "on_leave"])
+ok("leave still waiting for approval does not", status_on(next_week + timedelta(days=1)) is None)
+ok("  and an upcoming plain working day is never an absence", status_on(next_week + timedelta(days=2)) is None)
+ok("days off are not days expected at work",
+   entry["totals"]["expected"] == sum(1 for d in entry["days"] if d["status"] == "absent"))
+joined = {d["date"]: d["status"] for d in month_of(newcomer)["days"]}
+ok("a holiday before someone was enrolled shows, and the day after it is still no absence",
+   joined.get(last_week.isoformat()) == "holiday" and (last_week + timedelta(days=1)).isoformat() not in joined)
+try:
+    moved = HolidayUpdate(date="2026-12-25").date
+except Exception as exc:
+    moved = str(exc)
+ok("a holiday's date can be edited", moved == date(2026, 12, 25), str(moved))
 
 print()
 print("Ranges are bounded")
