@@ -52,6 +52,9 @@ export default function AgentWidget() {
   const sendRef = useRef<(text: string, spoken: boolean) => void>(() => undefined)
   // The visitor typed while the video was on: don't start it again by itself.
   const prefersText = useRef(false)
+  // The spoken message whose answer is still coming: if the visitor speaks again before it ends,
+  // it was one sentence said with a pause, so both parts are asked as one.
+  const inFlight = useRef<{ text: string; ids: number[]; stop: AbortController } | null>(null)
 
   const name = status?.name || 'Assistant'
   const add = useCallback((from: From, text: string, spoken = false) => {
@@ -192,12 +195,21 @@ export default function AgentWidget() {
 
   // ---------------------------------------------------------------- chat
   const send = useCallback(async (raw: string, spoken: boolean) => {
-    const text = raw.trim()
+    let text = raw.trim()
     if (!text) return
+    const earlier = spoken ? inFlight.current : null
+    if (earlier) {
+      // Cancelled before it finished, so the backend keeps nothing of it; its lines leave the chat.
+      earlier.stop.abort()
+      setLines((current) => current.filter((line) => !earlier.ids.includes(line.id)))
+      text = `${earlier.text} ${text}`
+    }
+    inFlight.current = null
     clearQuiet()
     latest.current += 1
     const mine = latest.current
-    add('visitor', text, spoken)
+    const turn = { text, ids: [add('visitor', text, spoken)], stop: new AbortController() }
+    if (spoken) inFlight.current = turn
     setBusy('waiting')
     let answerId = 0
     let answer = ''
@@ -206,6 +218,7 @@ export default function AgentWidget() {
     const onText = (piece: string) => {
       if (!answerId) {
         answerId = add('agent', '')
+        turn.ids.push(answerId)
         if (mine === latest.current) setBusy('writing')
         // A newer question has been asked meanwhile: show this answer, but don't speak over it.
         if (mine === latest.current && avatar.current) speech = avatar.current.talk()
@@ -218,18 +231,19 @@ export default function AgentWidget() {
       await ensureSession()
       let done
       try {
-        done = await streamAgentMessage(session.current!.id, text, spoken, onText)
+        done = await streamAgentMessage(session.current!.id, text, spoken, onText, turn.stop.signal)
       } catch (error) {
         if (!(error instanceof AgentError && error.status === 404)) throw error
         // The chat expired: start a new one and ask again.
         session.current = null
         await ensureSession()
-        done = await streamAgentMessage(session.current!.id, text, spoken, onText)
+        done = await streamAgentMessage(session.current!.id, text, spoken, onText, turn.stop.signal)
       }
       if (done.consent) setConsent(done.consent.wording)
     } catch (error) {
-      add('note', error instanceof AgentError ? error.message : 'The assistant is not available right now.')
+      if (!turn.stop.signal.aborted) add('note', error instanceof AgentError ? error.message : 'The assistant is not available right now.')
     } finally {
+      if (inFlight.current === turn) inFlight.current = null
       ;(speech as Speech | null)?.end()
       if (mine === latest.current) {
         setBusy(false)

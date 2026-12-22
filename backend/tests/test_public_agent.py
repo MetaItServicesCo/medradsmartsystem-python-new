@@ -189,11 +189,25 @@ ok("spoken turn kept as spoken", chat_state["history"][-2]["text"] == "(spoken) 
 ok("whole answer kept after the stream", chat_state["history"][-1]["text"] == "Rentals bill on dates." and chat_state["messages"] == 2)
 ok("message count and no escalation sent", sent["messages"] == 1 and sent["escalated"] is False, sent)
 say(sid, "Do you work with Epic?", {"answer": "I'll connect you with one of our representatives.",
-                                    "escalate": {"reason": "not in the guide: Epic integration"}})
+                                    "escalate": {"kind": "custom_requirement", "reason": "not in the guide: Epic integration"}})
 _, sent = agent_calls[-1]
 ok("not escalated before the flag", sent["escalated"] is False, sent)
 flag = json.loads(FakeRedis.data[stored_key]).get("escalation") or {}
 ok("escalation flag kept with the chat", flag.get("reason") == "not in the guide: Epic integration" and flag.get("at"), flag)
+ok("escalation kind kept with the chat", flag.get("kind") == "custom_requirement", flag)
+
+# The visitor went on speaking before the answer ended: the browser cancels it, and nothing of it is kept.
+before = json.loads(FakeRedis.data[stored_key])
+agent_replies[:] = [{"answer": "Half of an answer.", "saved": {}, "ask_consent": False}]
+real_events, real_limit = public_agent._events, public_agent._limit
+public_agent._events, public_agent._limit = (lambda stream: stream), (lambda *args, **kwargs: None)
+cancelled = public_agent.chat(public_agent.ChatIn(session_id=sid, message="We run a trucking", spoken=True), None)
+first = next(cancelled)
+cancelled.close()  # what the server does with the stream when the browser cancels the request
+public_agent._events, public_agent._limit = real_events, real_limit
+after = json.loads(FakeRedis.data[stored_key])
+ok("cancelled answer: nothing of it is kept", first.startswith("event: delta") and after["history"] == before["history"]
+   and after["messages"] == before["messages"], after["history"][-2:])
 say(sid, "And Cerner?", {"answer": "I'll connect you.", "escalate": {"reason": "not in the guide: Cerner"}})
 _, sent = agent_calls[-1]
 ok("agent told the chat is escalated", sent["escalated"] is True, sent)

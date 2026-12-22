@@ -41,6 +41,10 @@ export const otherLanguage = (text: string) => {
   return letters.length > 0 && letters.filter((c) => c.codePointAt(0)! > 0x24f).length * 2 >= letters.length
 }
 
+/** The words written in another script are left out, so the chat never shows them; the rest of the sentence stays. */
+export const withoutOtherScripts = (text: string) =>
+  text.split(/\s+/).filter((word) => ![...word].some((c) => /\p{L}/u.test(c) && c.codePointAt(0)! > 0x24f)).join(' ').trim()
+
 export const preloadAvatar = () => import('@anam-ai/js-sdk').catch(() => undefined)
 
 export async function connectAvatar(token: string, videoId: string, withMic: boolean, on: AvatarHandlers): Promise<Avatar> {
@@ -100,9 +104,11 @@ export async function connectAvatar(token: string, videoId: string, withMic: boo
     const key = last?.id || `${messages.length}:${text}`
     if (text && !heard.has(key)) {
       heard.add(key)
-      // Talk in another script (background voices, a side conversation) is left out quietly.
-      if (!otherLanguage(text)) {
-        held.push(text)
+      // Talk in another script (background voices, a side conversation) is left out quietly, and so are
+      // other-script words inside English speech: nothing in another script is shown or sent.
+      const kept = otherLanguage(text) ? '' : withoutOtherScripts(text)
+      if (/\p{L}/u.test(kept)) {
+        held.push(kept)
         hold(HOLD_MS)
       }
     }

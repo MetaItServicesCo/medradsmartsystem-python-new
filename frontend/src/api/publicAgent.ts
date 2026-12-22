@@ -38,12 +38,13 @@ export const getAgentStatus = async (): Promise<AgentStatus> => {
 export const startAgentSession = () => post<{ session_id: string; name: string; video: boolean }>('/session')
 /** Sends a message; the answer arrives in pieces (Server-Sent Events), each passed to onText as it comes. */
 export const streamAgentMessage = async (
-  sessionId: string, message: string, spoken: boolean, onText: (text: string) => void,
+  sessionId: string, message: string, spoken: boolean, onText: (text: string) => void, signal?: AbortSignal,
 ): Promise<AgentDone> => {
   const response = await fetch(`${base()}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session_id: sessionId, message, spoken }),
+    signal,
   })
   if (!response.ok || !response.body) {
     const data = await response.json().catch(() => ({}))
