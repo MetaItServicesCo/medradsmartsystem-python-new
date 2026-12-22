@@ -12,6 +12,8 @@ export interface QuotationLine {
   quantity: string | number
   unit_price: string | number
   total?: string
+  /** Staff took the tax off this line (labor is never taxed). */
+  no_tax?: boolean
 }
 
 /** What the customer's link shows: the quotation, nothing internal. */

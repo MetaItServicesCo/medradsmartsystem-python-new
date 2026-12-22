@@ -21,7 +21,7 @@ export interface ServiceQuotationDocument {
   balance_due: string
   status: string
   created_at?: string | null
-  line_items: { item_type?: string | null; description: string; quantity: string; unit_price: string; total: string }[]
+  line_items: { item_type?: string | null; description: string; quantity: string; unit_price: string; total: string; no_tax?: boolean }[]
 }
 
 /** The link page's response: as an invoice link's; `invoice_number` is the quotation number. */

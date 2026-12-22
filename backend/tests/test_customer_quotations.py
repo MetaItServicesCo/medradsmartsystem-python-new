@@ -171,6 +171,28 @@ def test_no_tax_takes_the_tax_off_and_is_kept(env):
     assert (back["no_tax"], back["tax_amount"], back["total_amount"]) == (False, "16.50", "266.50")
 
 
+def test_one_line_can_be_left_untaxed_labor_never_is(env):
+    db, people, who, (acme, exempt), sent, client = env
+    lines = [
+        {"item_type": "part", "description": "Pump", "quantity": 1, "unit_price": "100"},
+        {"item_type": "other", "description": "Service Fees", "quantity": 1, "unit_price": "100", "no_tax": True},
+        {"item_type": "labor", "description": "Labor", "quantity": 1, "unit_price": "100", "no_tax": True},
+    ]
+    made = client.post(URL, json=body(facility=acme, line_items=lines))
+    assert made.status_code == 201, made.text
+    data = made.json()
+    # Only the Pump is taxed: 8.25% of $100.
+    assert (data["subtotal"], data["tax_amount"], data["total_amount"]) == ("300.00", "8.25", "308.25")
+    assert [line.get("no_tax", False) for line in data["line_items"]] == [False, True, False], "labor never carries it"
+    token = client.post(f"{URL}{data['id']}/share", json={"channel": "link"}).json()["share_url"].rsplit("/", 1)[1]
+    shown = client.get(f"/api/v1/public/customer-quotations/{token}").json()["line_items"]
+    assert [line.get("no_tax", False) for line in shown] == [False, True, False], "the customer sees which line"
+    # Ticked again, the line is taxed again; a quotation made before (no flag) is taxed as it was.
+    again = client.put(f"{URL}{data['id']}", json=body(facility=acme, line_items=[{**line, "no_tax": False} for line in lines])).json()
+    assert (again["tax_amount"], again["total_amount"]) == ("16.50", "316.50")
+    assert all("no_tax" not in line for line in again["line_items"])
+
+
 def test_a_pasted_paragraph_keeps_its_line_breaks(env):
     *_, client = env
     pasted = "Scope of work:\n- Add two breakers, one for each nurse call system.\n- Make the holes in the second bathroom.\n\n" + "Details. " * 120

@@ -12,6 +12,8 @@ class LineItemBase(BaseModel):
     quantity: Decimal = Decimal("1")
     unit_price: Decimal
     total: Decimal
+    # Staff took the tax off this line (labor is never taxed anyway).
+    no_tax: bool = False
 
 class LineItemCreate(LineItemBase):
     pass

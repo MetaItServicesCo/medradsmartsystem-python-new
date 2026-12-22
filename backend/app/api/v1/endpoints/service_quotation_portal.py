@@ -301,6 +301,7 @@ def _document(quotation: ServiceRequestQuotation) -> dict[str, Any]:
                 "quantity": f"{_money(item.quantity)}",
                 "unit_price": f"{_money(item.unit_price):.2f}",
                 "total": f"{_money(item.total):.2f}",
+                "no_tax": bool(item.no_tax),
             }
             for item in quotation.line_items or []
         ],

@@ -38,6 +38,8 @@ class QuotationLineItem(Base):
     quantity = Column(Numeric(10, 2), default=1)
     unit_price = Column(Numeric(10, 2), nullable=False)
     total = Column(Numeric(10, 2), nullable=False)
+    # Staff took the tax off this line; labor is never taxed whatever this says.
+    no_tax = Column(Boolean, nullable=False, default=False, server_default=false())
     created_at = Column(DateTime, default=datetime.utcnow)
 
     # Relationships

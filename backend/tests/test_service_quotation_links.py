@@ -272,6 +272,7 @@ view = public(token)
 body = view.json()
 ok("opens without signing in", view.status_code == 200 and body["state"] == "payable" and body["balance_due"] == "300.00", view.text)
 ok("shows the quotation and its lines", body["invoice_number"] == "QT-CARD" and body["document"]["line_items"][0]["description"] == "Main board")
+ok("each line says whether it is taxed", body["document"]["line_items"][0]["no_tax"] is False)
 ok("nothing internal", "revision_history" not in json.dumps(body) and "staff only" not in json.dumps(body))
 ok("a wrong token is not found", public("x" * 43).status_code == 404)
 

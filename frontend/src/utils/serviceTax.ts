@@ -2,7 +2,8 @@
  * Sales tax on service work, worked out the way the server does
  * (backend/app/utils/service_tax.py), so a preview shows what is charged.
  *
- * A quotation paid on its own: tax on its part and other lines, not labor.
+ * A quotation paid on its own: tax on its part and other lines, not labor
+ * nor a line staff marked no tax.
  *   Part $150 + Labor $100 = $250 + 8.25% of $150 ($12.38) = $262.38
  * A service invoice that includes a quotation: tax on the whole invoice but
  * travel. Without a quotation: no tax.
@@ -28,6 +29,7 @@ export const isTaxableQuotationLine = (itemType: unknown) =>
 export interface QuotationTaxLine {
   item_type?: string | null
   total?: number | string | null
+  no_tax?: boolean | null
 }
 
 /** The subtotal, the taxable part and the tax of a quotation's lines. */
@@ -37,7 +39,7 @@ export const quotationTax = (lines: QuotationTaxLine[], rate: unknown = DEFAULT_
   for (const line of lines) {
     const total = cents(line.total)
     subtotal += total
-    if (isTaxableQuotationLine(line.item_type)) taxable += total
+    if (isTaxableQuotationLine(line.item_type) && !line.no_tax) taxable += total
   }
   const tax = serviceTaxOn(taxable / 100, rate)
   return { subtotal: subtotal / 100, taxable: taxable / 100, tax, total: (subtotal + cents(tax)) / 100 }

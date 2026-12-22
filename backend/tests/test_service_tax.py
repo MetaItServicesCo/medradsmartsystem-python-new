@@ -82,6 +82,9 @@ ok("a quotation: Part $150 + Labor $100 is taxed on the $150 part only", (sub, t
 sub, taxable, tax = quotation_tax([{"item_type": "other", "total": "40"}, {"item_type": "Labor", "total": "60"}])
 ok("  other lines are taxed, labor in any case is not", (taxable, tax) == (D("40.00"), D("3.30")), (taxable, tax))
 ok("  labor alone: no tax", quotation_tax([{"item_type": "labor", "total": "300"}])[2] == D("0.00"))
+sub, taxable, tax = quotation_tax([{"item_type": "part", "total": "100"}, {"item_type": "other", "total": "100", "no_tax": True},
+                                   {"item_type": "labor", "total": "100", "no_tax": True}])
+ok("a line staff marked no tax is not taxed; the rest are", (sub, taxable, tax) == (D("300.00"), D("100.00"), D("8.25")), (sub, taxable, tax))
 ok("an invoice without a quotation is taxed on nothing",
    service_invoice_taxable_amount("150", "150", "0", includes_quotation=False) == D("0.00"))
 ok("an invoice with one is taxed on nothing either: the quotation goes on without its tax",
@@ -212,6 +215,15 @@ labor_only = create_quotation(SR_QUOTES, [LABOR_100])
 ok("labor alone: no tax, $100.00", (money(labor_only["tax_amount"]), money(labor_only["amount"])) == (D("0.00"), D("100.00")), labor_only)
 other = create_quotation(SR_QUOTES, [{"item_type": "other", "description": "Freight", "quantity": 1, "unit_price": 40, "total": 40}])
 ok("an other line is taxed: $40 + $3.30", money(other["amount"]) == D("43.30"), other)
+untaxed = create_quotation(SR_QUOTES, [PART_150, {"item_type": "other", "description": "Service Fees", "quantity": 1, "unit_price": 100,
+                                                  "total": 100, "no_tax": True}])
+ok("one line left untaxed: Part $150 taxed, Service Fees $100 not: $262.38",
+   (money(untaxed["subtotal"]), money(untaxed["tax_amount"]), money(untaxed["amount"])) == (D("250.00"), D("12.38"), D("262.38")), untaxed)
+ok("  the line keeps its no tax mark, the others don't", [li["no_tax"] for li in untaxed["line_items"]] == [False, True], untaxed["line_items"])
+r = client.put(f"{API}/quotations/{untaxed['id']}", json={"line_items": [PART_150, {"item_type": "other", "description": "Service Fees",
+                                                                              "quantity": 1, "unit_price": 100, "total": 100}]})
+ok("  ticked taxed again, the tax is worked out again: $270.63", r.status_code == 200 and money(r.json()["tax_amount"]) == D("20.63")
+   and money(r.json()["amount"]) == D("270.63") and [li["no_tax"] for li in r.json()["line_items"]] == [False, False], r.text[:300])
 
 r = client.put(f"{API}/quotations/{q['id']}", json={"line_items": [{**PART_150, "quantity": 1, "unit_price": 100, "total": 100}]})
 ok("changing the lines works the tax out again: Part $100 is $108.25", r.status_code == 200 and money(r.json()["amount"]) == D("108.25")

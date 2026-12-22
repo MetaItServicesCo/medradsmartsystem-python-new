@@ -1,7 +1,7 @@
 """Sales tax on service work: 8.25%, the rate Sales and Rentals charge.
 
 A quotation paid on its own is taxed on its parts and other lines; its labor
-lines are not. Part $150 + Labor $100 is $250, with 8.25% of $150 ($12.38)
+lines are not, nor any line staff marked no tax. Part $150 + Labor $100 is $250, with 8.25% of $150 ($12.38)
 added: $262.38.
 
 A service invoice adds no tax of its own: the Service Fee, the labor and
@@ -43,8 +43,9 @@ def is_taxable_quotation_line(item_type: Any) -> bool:
 def quotation_tax(lines: Iterable[Any], *, tax_exempt: bool = False) -> tuple[Decimal, Decimal, Decimal]:
     """(subtotal, taxable amount, tax) for a quotation's lines.
 
-    Each line is an object or a dict with ``item_type`` and ``total``. A tax
-    exempt facility is charged no tax.
+    Each line is an object or a dict with ``item_type``, ``total`` and, when
+    staff took the tax off it, a true ``no_tax``. A tax exempt facility is
+    charged no tax.
     """
     subtotal = Decimal("0")
     taxable = Decimal("0")
@@ -53,7 +54,7 @@ def quotation_tax(lines: Iterable[Any], *, tax_exempt: bool = False) -> tuple[De
         # To the cent, as each line is stored, so the subtotal is the lines' sum.
         total = _money(get("total")).quantize(CENT, rounding=ROUND_HALF_UP)
         subtotal += total
-        if is_taxable_quotation_line(get("item_type")):
+        if is_taxable_quotation_line(get("item_type")) and not get("no_tax"):
             taxable += total
     subtotal = subtotal.quantize(CENT, rounding=ROUND_HALF_UP)
     taxable = taxable.quantize(CENT, rounding=ROUND_HALF_UP)

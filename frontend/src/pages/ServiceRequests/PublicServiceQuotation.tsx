@@ -44,7 +44,7 @@ const quotationHtml = (doc: ServiceQuotationDocument) => `${printStyles}${buildP
     unit_price: Number(line.unit_price || 0),
     shipping_fee: 0,
     setup_fee: 0,
-    condition: line.item_type,
+    condition: line.no_tax ? `${line.item_type} · No tax` : line.item_type,
     total_amount: Number(line.total || 0),
   })),
   [],

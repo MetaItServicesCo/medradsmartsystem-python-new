@@ -36,6 +36,12 @@ assert.deepEqual(quotationTotals([
   { item_type: 'Test', quantity: 1, unit_price: '100' },
   { item_type: ' LABOR', quantity: 1, unit_price: '100' },
 ], false), { subtotal: 30000, tax: 1650, total: 31650 })
+// A line staff marked no tax is not taxed; labor never is, marked or not (the server's test).
+assert.deepEqual(quotationTotals([
+  { item_type: 'part', quantity: 1, unit_price: '100' },
+  { item_type: 'other', quantity: 1, unit_price: '100', no_tax: true },
+  { item_type: 'labor', quantity: 1, unit_price: '100', no_tax: true },
+], false), { subtotal: 30000, tax: 825, total: 30825 })
 
 const file = process.argv[2]
 if (file) {

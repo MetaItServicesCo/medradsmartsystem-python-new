@@ -52,6 +52,7 @@ const problem = (error: any, fallback: string) => {
 }
 
 const emptyLine = (): QuotationLine => ({ item_type: 'part', description: '', quantity: '1', unit_price: '' })
+const isLabor = (line: QuotationLine) => line.item_type.trim().toLowerCase() === 'labor'
 const LINE_TYPES = [{ value: 'part', label: 'Part' }, { value: 'labor', label: 'Labor' }, { value: 'other', label: 'Other' }]
 
 // The address as reports print it, on one line.
@@ -155,6 +156,8 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
           quantity: Number(Number(line.quantity).toFixed(2)),
           // A line with no price, such as a note on the work, is $0.
           unit_price: Number(Number(line.unit_price || 0).toFixed(2)),
+          // Labor is never taxed, so only another line can be left untaxed.
+          ...(line.no_tax && !isLabor(line) ? { no_tax: true } : {}),
         })),
       }
       return quotation ? updateCustomerQuotation(quotation.id, payload) : createCustomerQuotation(payload)
@@ -197,8 +200,9 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
         <Box sx={{ display: 'grid', gap: 1.5 }}>
           {form.line_items.map((line, index) => {
             const lineTotal = quotationTotals([line], true).subtotal / 100
+            const taxed = !isLabor(line) && !line.no_tax && !exempt && !form.no_tax
             return (
-              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '170px minmax(0,1fr) 100px 130px 110px 40px' }, gap: 1.5, alignItems: 'start' }}>
+              <Box key={index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '170px minmax(0,1fr) 100px 130px 84px 110px 40px' }, gap: 1.5, alignItems: 'start' }}>
                 <SearchableSelect<string>
                   label="Type"
                   value={line.item_type}
@@ -213,6 +217,13 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
                 <TextField size="small" required multiline minRows={1} maxRows={12} label="Description" value={line.description} onChange={e => setLine(index, { description: e.target.value })} inputProps={{ maxLength: 5000 }} />
                 <TextField size="small" required type="number" label="Qty" value={line.quantity} onChange={e => setLine(index, { quantity: e.target.value })} inputProps={{ min: 0.01, step: 1 }} />
                 <TextField size="small" type="number" label="Unit price" placeholder="0.00" value={line.unit_price} onChange={e => setLine(index, { unit_price: e.target.value })} inputProps={{ min: 0, step: 0.01 }} />
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  // Labor is never taxed; nothing is when the whole quotation isn't.
+                  disabled={isLabor(line) || exempt || form.no_tax}
+                  control={<Checkbox size="small" checked={taxed} onChange={e => setLine(index, { no_tax: !e.target.checked })} />}
+                  label={<Typography variant="body2">Taxed</Typography>}
+                />
                 <Typography sx={{ fontWeight: 700, textAlign: 'right', color: '#1E1B4B', pt: 1 }}>{money(lineTotal)}</Typography>
                 <IconButton aria-label="Remove line" disabled={form.line_items.length === 1}
                   onClick={() => setForm(prev => ({ ...prev, line_items: prev.line_items.filter((_, at) => at !== index) }))}>
@@ -234,7 +245,7 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
           label="No tax on this quotation"
         />
         <Typography sx={{ color: '#475569' }}>Subtotal</Typography><Typography sx={{ textAlign: 'right' }}>{money(totals.subtotal / 100)}</Typography>
-        <Typography sx={{ color: '#475569' }}>{form.no_tax ? 'No tax' : exempt ? 'Tax (Exempt)' : 'Tax (8.25%, labor not taxed)'}</Typography>
+        <Typography sx={{ color: '#475569' }}>{form.no_tax ? 'No tax' : exempt ? 'Tax (Exempt)' : 'Tax (8.25% on taxed lines, labor not taxed)'}</Typography>
         <Typography sx={{ textAlign: 'right' }}>{money(totals.tax / 100)}</Typography>
         <Typography sx={{ fontWeight: 800 }}>Total</Typography><Typography sx={{ fontWeight: 800, textAlign: 'right' }}>{money(totals.total / 100)}</Typography>
       </Box>

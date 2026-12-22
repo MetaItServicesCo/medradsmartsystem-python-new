@@ -25,6 +25,8 @@ export interface LineItem {
   quantity: number
   unit_price: number
   total: number
+  /** Staff took the tax off this line (labor is never taxed). */
+  no_tax?: boolean
   created_at?: string
 }
 
@@ -34,6 +36,7 @@ export interface LineItemCreate {
   quantity: number
   unit_price: number
   total: number
+  no_tax?: boolean
 }
 
 // ── Quotation Payment ───────────────────────────────────────────────────────

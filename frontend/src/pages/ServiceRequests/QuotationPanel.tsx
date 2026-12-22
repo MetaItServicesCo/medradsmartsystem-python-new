@@ -7,7 +7,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, Divider,
   FormControl, InputLabel, Select, MenuItem, CircularProgress,
   Collapse, Table, TableBody, TableCell, TableHead, TableRow,
-  Radio, RadioGroup, FormControlLabel, FormLabel, Autocomplete, ListItemIcon, Menu,
+  Radio, RadioGroup, FormControlLabel, FormLabel, Checkbox, Autocomplete, ListItemIcon, Menu,
 } from '@mui/material'
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote'
 import AddIcon from '@mui/icons-material/Add'
@@ -292,7 +292,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
     setNotes(q.notes || '')
     setLineItems(q.line_items?.length ? q.line_items.map(li => ({
       item_type: li.item_type, description: li.description,
-      quantity: Number(li.quantity), unit_price: Number(li.unit_price), total: Number(li.total),
+      quantity: Number(li.quantity), unit_price: Number(li.unit_price), total: Number(li.total), no_tax: Boolean(li.no_tax),
     })) : [{ ...EMPTY_LINE_ITEM }])
     setSelectedPartsByLine({})
     setPartSearch('')
@@ -363,6 +363,8 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
         quantity,
         unit_price: unitPrice,
         total,
+        // Labor is never taxed, so only another line can be left untaxed.
+        no_tax: li.item_type !== 'labor' && Boolean(li.no_tax),
       })
     }
     if (validItems.length === 0) {
@@ -506,7 +508,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
             </Typography>
             {Number(q.tax_amount || 0) > 0 && (
               <Typography data-quotation-tax sx={{ color: '#64748B', fontSize: '0.75rem', fontWeight: 700 }}>
-                Includes ${Number(q.tax_amount).toFixed(2)} tax ({Number(q.tax_rate || 0)}% on parts and other items)
+                Includes ${Number(q.tax_amount).toFixed(2)} tax ({Number(q.tax_rate || 0)}% on taxed lines)
               </Typography>
             )}
 
@@ -555,7 +557,10 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                     <TableBody>
                       {q.line_items.map((li, i) => (
                         <TableRow key={li.id || i}>
-                          <TableCell><Chip label={li.item_type} size="small" sx={{ fontSize: '0.7rem', fontWeight: 600 }} /></TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <Chip label={li.item_type} size="small" sx={{ fontSize: '0.7rem', fontWeight: 600 }} />
+                            {li.no_tax && li.item_type !== 'labor' && <Chip label="No tax" size="small" variant="outlined" sx={{ ml: 0.5, fontSize: '0.7rem', fontWeight: 600 }} />}
+                          </TableCell>
                           <TableCell sx={{ fontSize: '0.8rem' }}>{li.description}</TableCell>
                           <TableCell align="right" sx={{ fontSize: '0.8rem' }}>{Number(li.quantity)}</TableCell>
                           <TableCell align="right" sx={{ fontSize: '0.8rem' }}>${Number(li.unit_price).toFixed(2)}</TableCell>
@@ -564,7 +569,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
                       ))}
                       {Number(q.tax_amount || 0) > 0 && ([
                         ['Subtotal', Number(q.subtotal ?? Number(q.amount) - Number(q.tax_amount || 0))],
-                        [`Tax (${Number(q.tax_rate || 0)}%, labor not taxed)`, Number(q.tax_amount)],
+                        [`Tax (${Number(q.tax_rate || 0)}% on taxed lines, labor not taxed)`, Number(q.tax_amount)],
                         ['Total', Number(q.amount)],
                       ] as [string, number][]).map(([label, value]) => (
                         <TableRow key={label}>
@@ -748,6 +753,13 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
               <TextField size="small" label="Description" value={li.description} onChange={e => updateLineItem(idx, 'description', e.target.value)} sx={{ flex: 2 }} />
               <NumericField size="small" label="Qty" value={li.quantity} onChange={val => updateLineItem(idx, 'quantity', val)} sx={{ width: 80 }} inputProps={{ min: 0, step: 0.5 }} />
               <NumericField size="small" label="Unit $" value={li.unit_price} onChange={val => updateLineItem(idx, 'unit_price', val)} sx={{ width: 100 }} inputProps={{ min: 0, step: 0.01 }} />
+              <FormControlLabel
+                sx={{ m: 0 }}
+                // Labor is never taxed; nothing is when the facility is tax exempt.
+                disabled={li.item_type === 'labor' || serviceTaxRate === 0}
+                control={<Checkbox size="small" checked={li.item_type !== 'labor' && !li.no_tax && serviceTaxRate !== 0} onChange={e => updateLineItem(idx, 'no_tax', !e.target.checked)} />}
+                label={<Typography variant="body2">Taxed</Typography>}
+              />
               <Typography sx={{ fontWeight: 700, minWidth: 80, textAlign: 'right' }}>${li.total.toFixed(2)}</Typography>
               <IconButton size="small" color="error" onClick={() => setLineItems(lineItems.filter((_, i) => i !== idx))} disabled={lineItems.length === 1}>
                 <DeleteOutlineIcon fontSize="small" />
@@ -764,7 +776,7 @@ const QuotationPanel = ({ serviceRequestId, quotations, isCompleted, isCancelled
               <Box data-quotation-draft-totals sx={{ display: 'grid', gap: 0.25, justifyContent: 'end', textAlign: 'right' }}>
                 <Typography sx={{ color: '#64748B', fontWeight: 700 }}>Subtotal: ${draft.subtotal.toFixed(2)}</Typography>
                 <Typography sx={{ color: '#64748B', fontWeight: 700 }}>
-                  {serviceTaxRate === 0 ? 'Tax (Exempt)' : `Tax (${serviceTaxRate}% on parts and other items, labor not taxed)`}: ${draft.tax.toFixed(2)}
+                  {serviceTaxRate === 0 ? 'Tax (Exempt)' : `Tax (${serviceTaxRate}% on taxed lines, labor not taxed)`}: ${draft.tax.toFixed(2)}
                 </Typography>
                 <Typography sx={{ fontWeight: 600, fontSize: '1.1rem' }}>Total: ${draft.total.toFixed(2)}</Typography>
               </Box>

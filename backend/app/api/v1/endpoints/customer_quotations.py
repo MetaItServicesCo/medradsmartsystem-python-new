@@ -62,6 +62,8 @@ class LineIn(BaseModel):
     description: str = Field(min_length=1, max_length=5000)
     quantity: Decimal = Field(gt=0, le=100000, decimal_places=2)
     unit_price: Decimal = Field(ge=0, le=10000000, decimal_places=2)
+    # Staff took the tax off this line; labor is never taxed whatever this says.
+    no_tax: bool = False
 
 
 class QuotationIn(BaseModel):
@@ -145,6 +147,8 @@ def _apply(db: Session, quotation: CustomerQuotation, payload: QuotationIn) -> N
             "quantity": str(quantity),
             "unit_price": str(unit_price),
             "total": str((quantity * unit_price).quantize(CENT, rounding=ROUND_HALF_UP)),
+            # Kept only where it matters, so labor never carries it.
+            **({"no_tax": True} if line.no_tax and item_type.lower() != "labor" else {}),
         })
     quotation.facility_id = payload.facility_id
     quotation.customer_name = name

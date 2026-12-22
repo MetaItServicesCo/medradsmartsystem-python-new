@@ -2963,6 +2963,7 @@ def create_quotation(
                 quantity=li.quantity,
                 unit_price=li.unit_price,
                 total=li.total,
+                no_tax=li.no_tax,
             )
             db.add(db_item)
 
@@ -3066,6 +3067,7 @@ def update_quotation(
                 quantity=li_data.quantity,
                 unit_price=li_data.unit_price,
                 total=li_data.total,
+                no_tax=li_data.no_tax,
             )
             db.add(db_item)
         # New lines are quoted with today's sales tax on the part and other lines.
