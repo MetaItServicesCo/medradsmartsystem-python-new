@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import String, and_, case, cast, desc, func, or_
+from sqlalchemy import String, and_, case, cast, desc, exists, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
@@ -15,7 +15,7 @@ from app.models.inspection import Inspection, InspectionStatus
 from app.models.inventory import InventoryPart
 from app.models.audit_log import AuditLog
 from app.models.invoice import Invoice, InvoiceStatus, InvoiceTransaction, InvoiceType
-from app.models.rental import Rental, RentalStatus
+from app.models.rental import Rental, RentalItem, RentalItemStatus, RentalStatus
 from app.models.service_request import Priority, ServiceRequest, ServiceRequestStatus
 from app.models.user import User, UserRole
 from app.models.user_facility import UserFacility
@@ -560,6 +560,29 @@ def _build_dashboard_intelligence(
             rental_query.count(),
             "critical",
             "Active rentals have failed recurring-payment attempts.",
+            "rentals",
+            "/rentals",
+        )
+        # Overdue as the Rentals list marks it (rentals._is_overdue): active, not
+        # open ended, past its end date, with equipment still out.
+        overdue_rental_query = db.query(Rental).filter(
+            Rental.status == RentalStatus.ACTIVE,
+            Rental.open_ended.is_(False),
+            Rental.end_date.isnot(None),
+            Rental.end_date < date.today(),
+            exists().where(
+                RentalItem.rental_id == Rental.id,
+                RentalItem.item_status != RentalItemStatus.RETURNED.value,
+            ),
+        )
+        if allowed_facility_ids is not None:
+            overdue_rental_query = overdue_rental_query.filter(Rental.facility_id.in_(allowed_facility_ids))
+        add_alert(
+            "overdue-rentals",
+            "Overdue rental agreements",
+            overdue_rental_query.count(),
+            "warning",
+            "Agreements are past their end date with equipment not yet returned.",
             "rentals",
             "/rentals",
         )
