@@ -227,10 +227,11 @@ def _remember(store: redis.Redis, payload: ChatIn, message: str, answer: str, do
     escalate = done.get("escalate") or {}
     if escalate and not chat_state.get("escalation"):
         # The escalation-to-a-person flag: raised once per chat, kept with the chat and logged for the team.
-        reason = str(escalate.get("reason") or "")[:200]
-        chat_state["escalation"] = {"reason": reason, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-        logger.warning("Website chat escalated to a person: chat %s, reason: %s",
-                       hashlib.sha256(payload.session_id.encode()).hexdigest()[:12], reason)
+        reason, kind = str(escalate.get("reason") or "")[:200], str(escalate.get("kind") or "no_answer")[:40]
+        chat_state["escalation"] = {"kind": kind, "reason": reason,
+                                    "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        logger.warning("Website chat escalated to a person: chat %s, %s: %s",
+                       hashlib.sha256(payload.session_id.encode()).hexdigest()[:12], kind.replace("_", " "), reason)
     chat_state["history"] += [{"role": "user", "text": ("(spoken) " if payload.spoken else "") + message},
                               {"role": "assistant", "text": answer}]
     chat_state["messages"] += 1

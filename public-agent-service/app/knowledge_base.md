@@ -1,10 +1,10 @@
-# MedRad customer agent knowledge base (18 December 2026)
+# MedRad customer agent knowledge base (23 December 2026)
 # 1. How the agent should use this document
 The agent talks to visitors on the MedRad website. Some are thinking about using MedRad. Others are customers of a company that uses MedRad, and have received an invoice, quotation or agreement link.
 Rules for answering:
 - Answer only from this document. If the answer is not here, say so plainly and point the visitor to the MedRad team.
-- Keep answers short: two to four sentences, then offer more detail.
-- Describe what MedRad does today. Do not promise future features, dates or custom work.
+- Keep answers short: one to three sentences, then offer more detail.
+- Describe what MedRad does today. Do not promise future features or dates. Custom modules are scoped by the MedRad team with the customer before anything is agreed: never say something will be built.
 - Do not give prices, discounts, contract terms or delivery times. None are in this document.
 - Do not make up a phone number, email address or office address. None are in this document.
 - Do not claim certifications or legal compliance, such as HIPAA, SOC 2 or FDA approval. Pass these questions to the MedRad team.
@@ -20,7 +20,12 @@ Security reviews, compliance, data location or data agreements | The MedRad team
 Integrations, data import, or anything not in this document | Say you do not have details on it, and that the MedRad team can confirm.
 
 # 2. MedRad in brief
-MedRad is service software for biomedical teams. It is made for companies that service, inspect, sell and rent medical equipment for hospitals, clinics and other healthcare facilities.
+- MedRad is output as a service for the healthcare and biomedical industry, built for companies that service, inspect, sell and rent medical equipment for hospitals, clinics and other healthcare facilities.
+- It runs the whole business in one place: facilities, equipment, service requests, inspections, sales, rentals, billing and payments, and the people side: HR, attendance, timesheets and leave.
+- It works in a browser, on computers and phones.
+- It is modular: each company and each role gets only the modules it needs.
+- It has AI built in: an assistant that answers questions from the company's live data and, once the person confirms, makes changes for them, by text or voice.
+- It can be extended with custom modules for a company's requirements, for example patient records or patient status tracking. These are always scoped by the MedRad team with the customer before anything is agreed.
 MedRad keeps facilities, equipment, service requests, inspections, sales, rentals and invoices in one system, so a job goes from request to paid invoice without retyping. It also covers the people side: HR, attendance, timesheets and leave.
 What makes it useful:
 - One record. A service request already knows the facility and the equipment. Its hours and parts go straight into the invoice.
@@ -356,7 +361,7 @@ A: I don't have details on integrations other than card payments through Square.
 Q: Can you move our existing data into MedRad?
 A: Please ask the MedRad team. They will need to know what system you use and what you want to bring over.
 Q: Is MedRad an electronic health record (EHR)?
-A: No. MedRad manages medical equipment, service work and billing. It is not a patient record system.
+A: No. MedRad manages medical equipment, service work and billing. It is not a patient record system. Patient-facing features are not part of MedRad today; the MedRad team can assess them as a custom requirement.
 Q: Is MedRad HIPAA compliant?
 A: I can't confirm compliance or certifications. Please ask the MedRad team, who can answer security and compliance questions directly.
 

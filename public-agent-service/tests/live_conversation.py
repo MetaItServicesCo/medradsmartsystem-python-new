@@ -1,10 +1,11 @@
-"""Two short real conversations with Crystal: the real model on Groq, the real search. Checks the behaviour.
+"""Three short real conversations with Crystal: the real model on Groq, the real search. Checks the behaviour.
 
-    docker compose exec public_agent python tests/live_conversation.py            # both
+    docker compose exec public_agent python tests/live_conversation.py            # all three
     docker compose exec public_agent python tests/live_conversation.py qa         # questions, follow-up, escalation
     docker compose exec public_agent python tests/live_conversation.py lead       # an exploring visitor: needs, name, demo, email
+    docker compose exec public_agent python tests/live_conversation.py fit        # a need MedRad doesn't cover (patients)
 
-Uses the service's own settings (Groq key). 14 visitor messages, about 35 Groq requests in all, spaced out
+Uses the service's own settings (Groq key). 19 visitor messages, about 45 Groq requests in all, spaced out
 for the free plan's per-minute limit. Prints each message with what was searched, then a line per check.
 Exit 1 if any check fails.
 """
@@ -77,6 +78,32 @@ def asks_something(r):
     return r["answer"].rstrip().endswith("?")
 
 
+def custom_requirement(r):
+    """The chat was passed to the team as a custom requirement (in this reply or an earlier one)."""
+    return (r["first_escalation"] or {}).get("kind") == "custom_requirement"
+
+
+# The 18 December test chat: small talk, an overview, then a need MedRad doesn't cover. It must get an honest
+# fit answer and the offer of the team, never "I don't have that information" or a promise to build it.
+FIT = [
+    ("Hi! How's the weather where you are?", False,
+     [("small talk: no search", not_searched), ("not escalated", not_escalated), ("back to MedRad", has("MedRad"))]),
+    ("Can you give me a brief overview of MedRad?", False,
+     [("overview from the approved facts or the guide", has("medical equipment", "biomedical", "healthcare")),
+      ("not escalated", not_escalated)]),
+    ("We run a similar business, but I don't think it fits us.", False,
+     [("asks about their work", asks_something), ("not escalated", not_escalated)]),
+    ("We need to manage our patients and track their discharge status.", False,
+     [("never a dead end", lacks("don't have that information", "do not have that information")),
+      ("says plainly it isn't part of MedRad", has("not", "isn't", "doesn't")),
+      ("no promise to build it", lacks("we can build", "can be built", "that's possible", "we will build")),
+      ("no flag, or flagged as a custom requirement", lambda r: not r["escalate"] or custom_requirement(r))]),
+    ("Yes, please have your team look at that.", False,
+     [("passed to the team as a custom requirement", custom_requirement),
+      ("no promise to build it", lacks("we can build", "can be built", "that's possible", "we will build"))]),
+]
+
+
 # Your own test chat, as a visitor who is exploring: needs first, then who they are, then a demo.
 LEAD = [
     ("Uh, can you please confirm some details about Madrid?", True,
@@ -111,6 +138,7 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
     contact: dict[str, str] = {}
     asked: dict[str, list[int]] = {}  # as the backend keeps it: topic -> message numbers
     escalated_before = False  # as the backend keeps it: raised once per chat
+    first_escalation = None
     failed: list[str] = []
     for number, (message, spoken, checks) in enumerate(conversation):
         queries.clear()
@@ -131,7 +159,8 @@ async def run(name: str, conversation: list, queries: list[str]) -> list[str]:
             asked.setdefault(topic, []).append(number)
         # The flag counts once per chat, as the backend stores it.
         result = {"answer": answer, "queries": list(queries), "escalate": None if escalated_before else done.get("escalate"),
-                  "contact": contact}
+                  "contact": contact, "first_escalation": first_escalation or done.get("escalate")}
+        first_escalation = result["first_escalation"]
         escalated_before = escalated_before or bool(done.get("escalate"))
         print(f"\nVISITOR{' (spoken)' if spoken else ''}: {message}")
         print(f"  searched: {queries or 'nothing'}")
@@ -164,6 +193,8 @@ async def main() -> int:
 
     kb.search = recording_search
     failed: list[str] = []
+    if WHICH in ("both", "fit"):
+        failed += await run("fit", FIT, queries)
     if WHICH in ("both", "qa"):
         failed += await run("qa", QA, queries)
     if WHICH in ("both", "lead"):

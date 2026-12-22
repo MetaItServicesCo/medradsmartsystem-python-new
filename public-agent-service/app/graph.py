@@ -40,8 +40,9 @@ from langgraph.graph import END, START, StateGraph
 from app import contact as contact_rules
 from app import kb, llm
 from app.config import settings
-from app.prompts import (ASK_CONTACT, ASK_REACH, ASK_TOPICS, DEMO_BUTTON, ESCALATE_TOOL, ESCALATED, NO_ANSWER, NOT_CAUGHT,
-                         SEARCH_DOWN, SEARCH_TOOL, TOOLS, ask_tool, ask_topics, state_note, system_prompt)
+from app.prompts import (ASK_CONTACT, ASK_REACH, ASK_TOPICS, CUSTOM, DEMO_BUTTON, ESCALATE_TOOL, ESCALATED, NO_ANSWER,
+                         NOT_CAUGHT, PERSON, SEARCH_DOWN, SEARCH_TOOL, TOOLS, ask_tool, ask_topics, state_note,
+                         system_prompt)
 
 logger = logging.getLogger("public_agent.graph")
 MAX_TOOL_ROUNDS = 4
@@ -49,7 +50,10 @@ MAX_EMPTY_SEARCHES = 2
 # Markdown marks would be read aloud or shown as symbols; the prompt asks for none.
 _MARKS = re.compile(r"[*_`#]+")
 NO_EVIDENCE = ("no_evidence: the MedRad guide has nothing that answers this. Do not answer it. "
-               "Search once more with different words, or call escalate_to_human.")
+               "Search once more with different words, or call escalate_to_human: kind custom_requirement if the "
+               "visitor described a need the approved facts show MedRad doesn't cover, otherwise no_answer.")
+# The fixed hand-off reply for each kind of escalation; an unknown kind is treated as no_answer.
+REPLIES = {"no_answer": ESCALATED, "custom_requirement": CUSTOM, "demo_pricing": ESCALATED, "person": PERSON}
 
 
 class State(TypedDict, total=False):
@@ -117,10 +121,11 @@ def _tools(state: State) -> tuple[list[dict[str, Any]], str]:
     return [SEARCH_TOOL, ESCALATE_TOOL, ask_tool()] + (TOOLS if settings.PUBLIC_AGENT_LEADS else []), "auto"
 
 
-def _escalate(state: State, reason: str) -> State:
-    """Raise the flag and send the fixed reply: nothing the model might have made up."""
+def _escalate(state: State, reason: str, kind: str = "no_answer") -> State:
+    """Raise the flag and send the fixed reply for its kind: nothing the model might have made up."""
+    kind = kind if kind in REPLIES else "no_answer"
     nothing_found = bool(state.get("empty")) and not state.get("evidence") and not state.get("said")
-    text = (NO_ANSWER if nothing_found else "") + ESCALATED
+    text = (NO_ANSWER if kind == "no_answer" and nothing_found else "") + REPLIES[kind]
     contact = state.get("contact") or {}
     asked_now = state.get("asked_now")
     # The hand-off always asks for a way to reach them (a demo or pricing needs it), unless they already gave one.
@@ -132,7 +137,7 @@ def _escalate(state: State, reason: str) -> State:
     space = " " if state.get("said") and not state.get("tail", " ").isspace() else ""
     get_stream_writer()({"type": "delta", "text": space + text})
     reason = " ".join(str(reason or "").split())[:200] or "the visitor needs a person"
-    return {"escalate": {"reason": reason}, "final": True, "said": True, "pending": [], "asked_now": asked_now}
+    return {"escalate": {"kind": kind, "reason": reason}, "final": True, "said": True, "pending": [], "asked_now": asked_now}
 
 
 async def call_llm(state: State) -> State:
@@ -179,7 +184,7 @@ async def take_action(state: State) -> State:
     saved = dict(state.get("saved") or {})
     searches, empty, evidence = state.get("searches", 0), state.get("empty", 0), state.get("evidence", False)
     asked_now = state.get("asked_now")
-    escalate_reason, last_query = None, ""
+    escalate_reason, escalate_kind, last_query = None, "", ""
     results = []
     for call in state.get("pending", []):
         args = call["arguments"]
@@ -191,7 +196,7 @@ async def take_action(state: State) -> State:
                 empty += 1
                 last_query = str(args.get("query") or "")
         elif call["name"] == "escalate_to_human":
-            escalate_reason = str(args.get("reason") or "")
+            escalate_reason, escalate_kind = str(args.get("reason") or ""), str(args.get("kind") or "")
             result = "Escalated. The visitor has been told."
         elif call["name"] == "ask_visitor":
             topic = str(args.get("topic") or "")
@@ -232,7 +237,7 @@ async def take_action(state: State) -> State:
                      "searches": searches, "empty": empty, "evidence": evidence, "rounds": rounds, "pending": []}
     after = {**state, **update}
     if escalate_reason is not None:
-        return {**update, **_escalate(after, escalate_reason)}
+        return {**update, **_escalate(after, escalate_reason, escalate_kind)}
     if empty and not evidence and (empty >= MAX_EMPTY_SEARCHES or rounds >= MAX_TOOL_ROUNDS):
         return {**update, **_escalate(after, f"not in the guide: {last_query}")}
     return update
@@ -331,7 +336,7 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
         {"messages": messages, "visitor_text": visitor_text, "contact": dict(contact), "consent": consent,
          "saved": {}, "ask_consent": False, "rounds": 0, "calls": 0, "searches": 0, "empty": 0,
          "evidence": False, "said": False, "final": False, "asked": asked, "turn": messages_so_far, "asked_now": None,
-         "escalate": {"reason": "long conversation without contact details"} if long_chat else None},
+         "escalate": {"kind": "person", "reason": "long conversation without contact details"} if long_chat else None},
         {"recursion_limit": 2 * MAX_TOOL_ROUNDS + 4}, stream_mode=["custom", "values"],
     ):
         if mode == "custom":
@@ -342,7 +347,7 @@ async def answer(message: str, spoken: bool, history: list[dict[str, str]], cont
             final = chunk
     if first is None:  # the model wrote nothing: never leave the visitor without a reply, and flag it
         yield {"type": "delta", "text": ESCALATED + DEMO_BUTTON}
-        final = {**final, "escalate": final.get("escalate") or {"reason": "the assistant had no answer"}}
+        final = {**final, "escalate": final.get("escalate") or {"kind": "no_answer", "reason": "the assistant had no answer"}}
     # Timings and counts only: never what the visitor wrote.
     logger.info("answer first_text_ms=%s total_ms=%d model_calls=%d searches=%d empty_searches=%d escalated=%s spoken=%s",
                 None if first is None else int(first * 1000), int((time.monotonic() - started) * 1000),

@@ -25,7 +25,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import ASK_CONTACT, ASK_REACH, DEMO_BUTTON, ESCALATED, NO_ANSWER, SEARCH_DOWN, UNAVAILABLE  # noqa: E402
+from app.prompts import (ASK_CONTACT, ASK_REACH, CUSTOM, DEMO_BUTTON, ESCALATED, NO_ANSWER, PERSON, POSITIONING,  # noqa: E402
+                         SEARCH_DOWN, UNAVAILABLE)
 
 failures: list[str] = []
 
@@ -156,7 +157,8 @@ ok("small talk: one model call, no search", len(seen) == 1 and searched == [])
 ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "medium")
 ok("rules come first (cacheable), the guide is never sent whole",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] in req["messages"][0]["content"]
-   and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
+   and all(body[:150] not in req["messages"][0]["content"] or body[:150] in POSITIONING  # the positioning is in both, on purpose
+           for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
 ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 3, len(req["messages"][0]["content"]))
 ok("leads off: search, escalate and ask (needs only) offered, model chooses",
    names(req) == ["search_kb", "escalate_to_human", "ask_visitor"] and req["tool_choice"] == "auto"
@@ -165,15 +167,24 @@ ok("no citation rule any more", "[Section" not in req["messages"][0]["content"])
 
 # ------------------------------------------------------------------ strict rules in the prompt
 system = req["messages"][0]["content"]
-ok("prompt: knows nothing about MedRad itself", "You know nothing about MedRad yourself" in system and "never guess" in system)
+ok("prompt: knows nothing about MedRad beyond the approved facts",
+   "Beyond the approved facts you know nothing about MedRad" in system and "Never guess" in system)
+ok("prompt: the approved positioning, loaded from positioning.md", POSITIONING in system and "output as a service" in POSITIONING
+   and "custom modules" in POSITIONING and "scoped by the MedRad team" in POSITIONING)
+ok("prompt: the representative: understands a need MedRad doesn't cover, never promises it, hands it to the team",
+   system.startswith("You are Crystal, MedRad's representative") and "You are an AI assistant" in system
+   and "Never promise it" in system and "kind custom_requirement" in system
+   and "A need MedRad doesn't cover is not an unanswered question" in system)
+ok("prompt: no comparisons, no stretched fit", "Never compare MedRad with other products" in system and "Never stretch a fit" in system)
+ok("escalation tool: kind and reason required", graph.ESCALATE_TOOL["function"]["parameters"]["required"] == ["kind", "reason"]
+   and graph.ESCALATE_TOOL["function"]["parameters"]["properties"]["kind"]["enum"] == list(graph.REPLIES))
 ok("prompt: answer only what the passages state", "Answer only what the passages state" in system)
 ok("prompt: escalate when the guide has nothing", "call escalate_to_human" in system)
-ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "names in particular are often misheard" in system)
-ok("prompt: a product specialist who learns the visitor's needs", "product specialist, not a search box" in system and "don't recite features" in system)
-ok("prompt: benefits only from the guide", "Never claim a benefit, setting or customisation the passages don't state" in system)
+ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "names especially" in system)
+ok("prompt: learns the visitor's needs, no feature recital", "Understand their organisation and what they need" in system and "don't recite features" in system)
 ok("prompt: questions about the visitor go through ask_visitor, one per reply", "goes through ask_visitor first" in system and "at most one question" in system)
 ok("prompt: no canned questions", "By the way" not in system and "what should I call you" not in system)
-ok("prompt: unclear or side talk is not answered", "talking to someone else" in system and "Could you say it again?" in system)
+ok("prompt: unclear or side talk is not answered", "talk to someone else" in system and "Could you say it again?" in system)
 ok("prompt: always English", "Always reply in English" in system)
 ok("leads off: no contact details taken", "save_contact" not in system and "Do not take their contact details" in system)
 ok("introduces itself as Crystal", system.startswith("You are Crystal"))
@@ -188,7 +199,7 @@ r = ask("नमस्ते", [{"content": "Hello! How can I help with MedRad?"}
 ok("typed text in another script still goes to the model", len(seen) == 1)
 
 r = ask("hi", [{"content": ""}])
-ok("empty reply: passed to a person, never silence", r["answer"] == ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "the assistant had no answer"}, r)
+ok("empty reply: passed to a person, never silence", r["answer"] == ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"kind": "no_answer", "reason": "the assistant had no answer"}, r)
 r = ask("hello", [{"fail": True}, {"fail": True}])
 ok("model outage gives a polite reply", r["answer"] == UNAVAILABLE and r["done"].get("failed") is True, r)
 started = time.monotonic()
@@ -236,30 +247,52 @@ ok("no evidence: the model is told not to answer", seen[1]["messages"][-1]["cont
 ok("no evidence: next call must be a tool (search again or escalate)", seen[1]["tool_choice"] == "required" and names(seen[1]) == ["search_kb", "escalate_to_human"], seen[1].get("tool_choice"))
 ok("two empty searches: escalated by code, no third call", len(seen) == 2 and searched == ["Epic EHR integration", "hospital system integration"], (len(seen), searched))
 ok("escalation reply is fixed text", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON, r["answer"])
-ok("escalation flag raised with the reason", r["done"]["escalate"] == {"reason": "not in the guide: hospital system integration"}, r["done"])
+ok("escalation flag raised with the reason", r["done"]["escalate"] == {"kind": "no_answer", "reason": "not in the guide: hospital system integration"}, r["done"])
 
 r = ask("Is there an SLA?", [
     {"content": None, "tools": [("search_kb", {"query": "MedRad uptime SLA"})]},
     {"content": None, "tools": [("escalate_to_human", {"reason": "asks about an uptime SLA"})]},
 ])
-ok("model may escalate itself after no evidence", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "asks about an uptime SLA"}, r)
+ok("model may escalate itself after no evidence", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"kind": "no_answer", "reason": "asks about an uptime SLA"}, r)
 
 r = ask("Do you work with Cerner?", [
     {"content": None, "tools": [("search_kb", {"query": "Cerner integration"})]},
     {"content": "Yes, MedRad integrates with Cerner and Epic out of the box."},
 ])
 ok("a made-up answer after no evidence is never shown", "Cerner" not in r["answer"] and r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON, r["answer"])
-ok("and the chat is escalated", r["done"]["escalate"] == {"reason": "not in the guide"}, r["done"])
+ok("and the chat is escalated", r["done"]["escalate"] == {"kind": "no_answer", "reason": "not in the guide"}, r["done"])
 
 passages["value"] = INTRO
-r = ask("Can I talk to a real person?", [{"content": None, "tools": [("escalate_to_human", {"reason": "asked for a person"})]}])
-ok("asked for a person: one call, fixed reply, flag raised", len(seen) == 1 and r["answer"] == ESCALATED + DEMO_BUTTON and r["done"]["escalate"] == {"reason": "asked for a person"}, r)
-r = ask("What does it cost?", [{"content": "Pricing is something our team handles.", "tools": [("escalate_to_human", {"reason": "pricing"})]}])
-ok("the model's own words then the fixed escalation", r["answer"] == "Pricing is something our team handles. " + ESCALATED + DEMO_BUTTON, r["answer"])
+r = ask("Can I talk to a real person?", [{"content": None, "tools": [("escalate_to_human", {"kind": "person", "reason": "asked for a person"})]}])
+ok("asked for a person: one call, fixed reply, flag raised", len(seen) == 1 and r["answer"] == PERSON + DEMO_BUTTON
+   and r["done"]["escalate"] == {"kind": "person", "reason": "asked for a person"}, r)
+r = ask("What does it cost?", [{"content": "Pricing is something our team handles.", "tools": [("escalate_to_human", {"kind": "demo_pricing", "reason": "pricing"})]}])
+ok("the model's own words then the fixed escalation", r["answer"] == "Pricing is something our team handles. " + ESCALATED + DEMO_BUTTON
+   and r["done"]["escalate"]["kind"] == "demo_pricing", r["answer"])
+
+passages["value"] = []
+r = ask("We manage patients and their discharge status", [
+    {"content": None, "tools": [("search_kb", {"query": "patient management discharge status"})]},
+    {"content": None, "tools": [("escalate_to_human", {"kind": "custom_requirement", "reason": "patient status tracking"})]},
+])
+ok("a need not covered: the team looks at it, never 'I don't have that information'",
+   r["answer"] == CUSTOM + DEMO_BUTTON and NO_ANSWER not in r["answer"] and "MedRad" in CUSTOM, r["answer"])
+ok("and the requirement is flagged as such", r["done"]["escalate"] == {"kind": "custom_requirement", "reason": "patient status tracking"}, r["done"])
+r = ask("Is there an SLA?", [
+    {"content": None, "tools": [("search_kb", {"query": "uptime SLA"})]},
+    {"content": None, "tools": [("escalate_to_human", {"kind": "made_up", "reason": "SLA"})]},
+])
+ok("an unknown kind is treated as no answer", r["answer"] == NO_ANSWER + ESCALATED + DEMO_BUTTON and r["done"]["escalate"]["kind"] == "no_answer", r)
+ok("no evidence: the model is told which kind fits a need", "custom_requirement" in graph.NO_EVIDENCE)
+passages["value"] = INTRO
+r = ask("We also run patient intake", [{"content": "MedRad doesn't handle patient intake, but it covers your equipment and service work.",
+                                         "tools": [("escalate_to_human", {"kind": "custom_requirement", "reason": "patient intake"})]}])
+ok("the model's fit answer, then the custom-requirement hand-off",
+   r["answer"] == "MedRad doesn't handle patient intake, but it covers your equipment and service work. " + CUSTOM + DEMO_BUTTON, r["answer"])
 
 r = ask("One more thing about rentals", [{"content": "Sure, what would you like to know?"}], messages=9)
 ok("long chat: flag raised once, model told to mention a representative",
-   r["done"]["escalate"] == {"reason": "long conversation without contact details"} and "representatives can help" in seen[0]["messages"][-2]["content"], r["done"])
+   r["done"]["escalate"] == {"kind": "person", "reason": "long conversation without contact details"} and "representatives can help" in seen[0]["messages"][-2]["content"], r["done"])
 r = ask("And another", [{"content": "Go ahead."}], messages=12, escalated=True)
 ok("long chat already escalated: no second flag", r["done"]["escalate"] is None and "representative" not in seen[0]["messages"][-2]["content"], r["done"])
 r = ask("Short chat", [{"content": "Hi."}], messages=3)
@@ -295,8 +328,8 @@ ok("the topic asked goes back to the backend", r["done"]["asked"] == "needs", r[
 system = seen[0]["messages"][0]["content"]
 ok("leads on: needs before who they are; demo or pricing escalates, no own contact ask",
    "Learn what they need before who they are" in system
-   and "asks for a demo, pricing, a call or a person, call escalate_to_human" in system and "don't ask for it yourself" in system)
-ok("prompt: never repeats what was already said", "Never repeat what you already told them in this chat" in system)
+   and "ask for a demo, pricing, a call or a person, call escalate_to_human" in system and "don't ask yourself" in system)
+ok("prompt: never repeats what was already said", "Never repeat what you already told them" in system)
 ok("leads on: no promise the details were sent", "Never say their details have been sent" in system)
 note = seen[0]["messages"][-2]["content"]
 ok("leads on: state says nothing known yet", "Known about the visitor: nothing yet" in note and "Already asked" not in note, note)
@@ -367,7 +400,7 @@ loop = [{"content": None, "tools": [("save_contact", {})]}] * 4 + [{"content": "
 r = ask("hi", list(loop))
 ok("leads on: tool loop stops after four rounds", r["answer"] == "Let me help." and len(seen) == 5 and "tools" not in seen[-1], len(seen))
 r = ask("Can I talk to someone about rentals?", [{"content": None, "tools": [("escalate_to_human", {"reason": "rental questions"})]}])
-ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["escalate"] == {"reason": "rental questions"}
+ok("leads on: escalation asks for contact details", r["answer"] == ESCALATED + ASK_CONTACT and r["done"]["escalate"] == {"kind": "no_answer", "reason": "rental questions"}
    and r["done"]["asked"] == "email_or_phone", r)
 r = ask("Can I talk to someone?", [{"content": None, "tools": [("escalate_to_human", {"reason": "a call"})]}], contact={"name": "Taha"})
 ok("leads on: name known: escalation asks only for a way to reach them", r["answer"] == ESCALATED + ASK_REACH, r["answer"])

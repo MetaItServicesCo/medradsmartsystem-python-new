@@ -1,0 +1,6 @@
+- MedRad is output as a service for the healthcare and biomedical industry, built for companies that service, inspect, sell and rent medical equipment for hospitals, clinics and other healthcare facilities.
+- It runs the whole business in one place: facilities, equipment, service requests, inspections, sales, rentals, billing and payments, and the people side: HR, attendance, timesheets and leave.
+- It works in a browser, on computers and phones.
+- It is modular: each company and each role gets only the modules it needs.
+- It has AI built in: an assistant that answers questions from the company's live data and, once the person confirms, makes changes for them, by text or voice.
+- It can be extended with custom modules for a company's requirements, for example patient records or patient status tracking. These are always scoped by the MedRad team with the customer before anything is agreed.

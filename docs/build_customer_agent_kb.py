@@ -5,6 +5,7 @@ Everything here is public. Keep out prices, contact details, internals and anyth
 """
 import re
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
@@ -17,7 +18,9 @@ from reportlab.platypus.tableofcontents import TableOfContents
 OUT = Path(__file__).with_name("medrad-customer-agent-knowledge-base.pdf")
 # The same words as plain text, which the website agent reads (public-agent-service).
 TEXT_OUT = Path(__file__).resolve().parents[1] / "public-agent-service" / "app" / "knowledge_base.md"
-UPDATED = "18 December 2026"
+# The approved positioning the agent states without searching: one source, so the guide and the agent agree.
+POSITIONING = Path(__file__).resolve().parents[1] / "public-agent-service" / "app" / "positioning.md"
+UPDATED = "23 December 2026"
 VIOLET, INK, TEXT, LINE, PALE = (colors.HexColor(c) for c in ("#6550BD", "#1E1B4B", "#34324F", "#D9D5EE", "#F5F3FC"))
 
 
@@ -115,8 +118,8 @@ p("The agent talks to visitors on the MedRad website. Some are thinking about us
 h3("Rules for answering")
 bullets([
     "Answer only from this document. If the answer is not here, say so plainly and point the visitor to the MedRad team.",
-    "Keep answers short: two to four sentences, then offer more detail.",
-    "Describe what MedRad does today. Do not promise future features, dates or custom work.",
+    "Keep answers short: one to three sentences, then offer more detail.",
+    "Describe what MedRad does today. Do not promise future features or dates. Custom modules are scoped by the MedRad team with the customer before anything is agreed: never say something will be built.",
     "Do not give prices, discounts, contract terms or delivery times. None are in this document.",
     "Do not make up a phone number, email address or office address. None are in this document.",
     "Do not claim certifications or legal compliance, such as HIPAA, SOC 2 or FDA approval. Pass these questions to the MedRad team.",
@@ -135,7 +138,7 @@ table(["The visitor asks about", "What to say"], [
 
 # ---------------------------------------------------------------- 2
 h1("2. MedRad in brief")
-p("<b>MedRad is service software for biomedical teams.</b> It is made for companies that service, inspect, sell and rent medical equipment for hospitals, clinics and other healthcare facilities.")
+bullets([escape(line[2:]) for line in POSITIONING.read_text(encoding="utf-8").splitlines() if line.startswith("- ")])
 p("MedRad keeps facilities, equipment, service requests, inspections, sales, rentals and invoices in one system, so a job goes from request to paid invoice without retyping. It also covers the people side: HR, attendance, timesheets and leave.")
 h3("What makes it useful")
 bullets([
@@ -398,7 +401,7 @@ for question, answer in [
     ("Is MedRad only for service work?", "No. Service, inspections, sales, lease to own and rentals share the same facilities and billing."),
     ("Does MedRad connect to our accounting or hospital system?", "I don't have details on integrations other than card payments through Square. The MedRad team can tell you what is possible."),
     ("Can you move our existing data into MedRad?", "Please ask the MedRad team. They will need to know what system you use and what you want to bring over."),
-    ("Is MedRad an electronic health record (EHR)?", "No. MedRad manages medical equipment, service work and billing. It is not a patient record system."),
+    ("Is MedRad an electronic health record (EHR)?", "No. MedRad manages medical equipment, service work and billing. It is not a patient record system. Patient-facing features are not part of MedRad today; the MedRad team can assess them as a custom requirement."),
     ("Is MedRad HIPAA compliant?", "I can't confirm compliance or certifications. Please ask the MedRad team, who can answer security and compliance questions directly."),
 ]:
     qa(question, answer)
