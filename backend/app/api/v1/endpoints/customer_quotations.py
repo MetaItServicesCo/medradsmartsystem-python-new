@@ -7,8 +7,13 @@ line but labor, none at all for a tax exempt facility or when staff tick No tax.
 "service-requests" or "inspections" row of the permission matrix, for staff
 only (a Super Admin, or an Admin not bound to a facility).
 
-Whoever holds a quotation's link can view that one quotation and save it as a
-PDF, and nothing else. Deleting a quotation ends its link.
+Whoever holds a quotation's link can view that one quotation, save it as a
+PDF, and accept it or ask for changes, giving a name and an email; staff who
+can edit that kind of quotation are told. A quotation past its Valid until
+date can no longer be accepted, only changes asked for. Once accepted it takes
+no other answer. When staff change anything the customer sees, the answer is
+cleared, so an acceptance is always of the quotation as it now reads.
+Deleting a quotation ends its link.
 """
 from __future__ import annotations
 
@@ -21,7 +26,7 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
@@ -32,12 +37,14 @@ from app.core.deps import get_current_user
 from app.db.base import get_db
 from app.models.customer_quotation import QUOTATION_PREFIXES, CustomerQuotation
 from app.models.facility import Facility
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.utils.email import send_html_email
 from app.utils.list_search import contains_ci, normalize_list_search
 from app.utils.logging import log_activity
+from app.utils.notifications import create_notifications
 from app.utils.numbering import assign_unique_number
 from app.utils.permissions import has_module_permission
+from app.utils.rate_limit import enforce_rate_limit, public_payment_identity
 from app.utils.service_access import is_internal_service_user
 from app.utils.service_tax import SERVICE_TAX_RATE, quotation_tax
 
@@ -46,6 +53,10 @@ router = APIRouter()
 Kind = Literal["service", "inspection"]
 MODULES = {"service": "service-requests", "inspection": "inspections"}
 LABELS = {"service": "Service", "inspection": "Inspection"}
+# Where staff open each kind's quotations, and the bell's type for them.
+PAGES = {"service": "/service-requests", "inspection": "/inspections"}
+NOTICE_TYPES = {"service": "service_request", "inspection": "inspection"}
+ACCEPTED, CHANGES_REQUESTED = "accepted", "changes_requested"
 CENT = Decimal("0.01")
 
 
@@ -77,6 +88,14 @@ class QuotationIn(BaseModel):
     valid_until: Optional[date] = None
     no_tax: bool = False
     line_items: list[LineIn] = Field(min_length=1, max_length=200)
+
+
+class ResponseIn(BaseModel):
+    """The customer's answer through the link."""
+    name: str = Field(min_length=1, max_length=200)
+    email: str = Field(min_length=3, max_length=320)
+    # Asked for with changes; not taken with an acceptance.
+    message: Optional[str] = Field(default=None, max_length=5000)
 
 
 class ShareIn(BaseModel):
@@ -188,7 +207,32 @@ def _document(quotation: CustomerQuotation) -> dict[str, Any]:
         "no_tax": bool(quotation.no_tax),
         "tax_amount": f"{_money(quotation.tax_amount):.2f}",
         "total_amount": f"{_money(quotation.total_amount):.2f}",
+        # Past its Valid until date: it can no longer be accepted.
+        "expired": bool(quotation.valid_until and quotation.valid_until < date.today()),
+        "response_status": quotation.response_status,
+        "response_name": quotation.response_name,
+        "response_message": quotation.response_message,
+        "responded_at": quotation.responded_at,
     }
+
+
+# What the customer agrees to: the document, less the answer itself and what is
+# read through the facility (its id stands for those).
+_NOT_TERMS = {"expired", "response_status", "response_name", "response_message", "responded_at", "facility_name", "tax_exempt"}
+
+
+def _terms(quotation: CustomerQuotation) -> dict[str, Any]:
+    terms = {key: value for key, value in _document(quotation).items() if key not in _NOT_TERMS}
+    terms["facility_id"] = quotation.facility_id
+    return terms
+
+
+def _clear_response(quotation: CustomerQuotation) -> None:
+    quotation.response_status = None
+    quotation.response_name = None
+    quotation.response_email = None
+    quotation.response_message = None
+    quotation.responded_at = None
 
 
 def _response(quotation: CustomerQuotation) -> dict[str, Any]:
@@ -201,6 +245,7 @@ def _response(quotation: CustomerQuotation) -> dict[str, Any]:
         "updated_at": quotation.updated_at,
         "link_sent_at": quotation.public_link_sent_at,
         "link_email": quotation.public_link_email,
+        "response_email": quotation.response_email,
     }
 
 
@@ -291,10 +336,16 @@ def update_quotation(
     quotation = _get(db, quotation_id, current_user, "edit")
     if payload.kind != quotation.kind:
         raise HTTPException(status_code=400, detail="A quotation's kind cannot be changed")
+    before = _terms(quotation)
     _apply(db, quotation, payload)
     quotation.updated_at = datetime.utcnow()
+    # The customer answered the quotation as it read; changed, it waits for a new answer.
+    cleared = quotation.response_status if quotation.response_status and _terms(quotation) != before else None
+    if cleared:
+        _clear_response(quotation)
     log_activity(db, "customer_quotations", quotation.id, "UPDATE", current_user, {
         "quotation_number": quotation.quotation_number, "total_amount": str(quotation.total_amount),
+        **({"response_cleared": cleared} if cleared else {}),
     })
     db.commit()
     return _response(_get(db, quotation.id, current_user, "edit"))
@@ -377,13 +428,13 @@ def share_quotation(
             (
                 f"<p>Hello {html.escape(name)},</p><p>Your {label} quotation <strong>{html.escape(number)}</strong> is ready to view.</p>"
                 f"<p><a href=\"{html.escape(link)}\">View quotation</a></p>"
-                f"<p>You can save it as a PDF from that page.</p>"
+                f"<p>From that page you can accept it, ask for changes, or save it as a PDF.</p>"
                 f"<p>This secure link expires on {expires}.</p>"
             ),
             (
                 f"Hello {name},\n\n"
                 f"Your {label} quotation {number} is ready to view.\n{link}\n\n"
-                f"You can save it as a PDF from that page.\n\n"
+                f"From that page you can accept it, ask for changes, or save it as a PDF.\n\n"
                 f"This link expires on {expires}."
             ),
         )
@@ -393,16 +444,94 @@ def share_quotation(
 # ---------------------------------------------------------------- through the link
 
 
-@router.get("/public/customer-quotations/{token}")
-def read_public_quotation(token: str, db: Session = Depends(get_db)) -> Any:
-    quotation = (
-        db.query(CustomerQuotation)
-        .options(joinedload(CustomerQuotation.facility))
-        .filter(CustomerQuotation.public_link_hash == _token_hash(token))
-        .first()
-    )
+def _by_token(db: Session, token: str, *, for_update: bool = False) -> CustomerQuotation:
+    query = db.query(CustomerQuotation).filter(CustomerQuotation.public_link_hash == _token_hash(token))
+    if for_update:
+        # One answer at a time: a second click waits, then sees the first.
+        query = query.with_for_update()
+    quotation = query.first()
     if not quotation:
         raise HTTPException(status_code=404, detail="This quotation link is not valid")
     if not quotation.public_link_expires_at or quotation.public_link_expires_at <= datetime.utcnow():
         raise HTTPException(status_code=410, detail="This quotation link has expired. Please ask for a new one.")
-    return _document(quotation)
+    return quotation
+
+
+def _staff_to_tell(db: Session, quotation: CustomerQuotation) -> list[int]:
+    """Staff who can edit this kind of quotation: they are the ones to act on an answer."""
+    candidates = (
+        db.query(User)
+        .filter(User.is_active.is_(True), User.role.in_([UserRole.SUPERADMIN, UserRole.ADMIN]))
+        .all()
+    )
+    return [
+        user.id for user in candidates
+        if is_internal_service_user(user) and has_module_permission(user, MODULES[quotation.kind], "edit")
+    ]
+
+
+def _answer(db: Session, request: Request, token: str, payload: ResponseIn, answer: str) -> dict[str, Any]:
+    enforce_rate_limit(
+        bucket="public-quotation-response",
+        identity=public_payment_identity(request, token),
+        limit=10,
+        window_seconds=600,
+        message="Too many attempts. Please wait a few minutes and try again.",
+    )
+    name = " ".join(payload.name.split())
+    email = payload.email.strip()
+    message = (payload.message or "").strip() or None
+    if not name:
+        raise HTTPException(status_code=400, detail="Enter your name")
+    if not EMAIL_PATTERN.match(email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address")
+    if answer == CHANGES_REQUESTED and not message:
+        raise HTTPException(status_code=400, detail="Tell us what you would like changed")
+
+    quotation = _by_token(db, token, for_update=True)
+    if quotation.response_status == ACCEPTED:
+        raise HTTPException(status_code=409, detail="This quotation has already been accepted. Please contact us to change it.")
+    if answer == ACCEPTED and quotation.valid_until and quotation.valid_until < date.today():
+        raise HTTPException(status_code=400, detail="This quotation has expired and can no longer be accepted. You can ask for changes instead.")
+
+    quotation.response_status = answer
+    quotation.response_name = name
+    quotation.response_email = email
+    quotation.response_message = message if answer == CHANGES_REQUESTED else None
+    quotation.responded_at = datetime.utcnow()
+    number = quotation.quotation_number
+    log_activity(db, "customer_quotations", quotation.id, answer.upper(), None, {
+        "quotation_number": number, "name": name, "email": email,
+        "total_amount": str(quotation.total_amount), **({"message": message} if answer == CHANGES_REQUESTED else {}),
+    })
+    create_notifications(
+        db,
+        user_ids=_staff_to_tell(db, quotation),
+        title=f"Quotation {number} accepted" if answer == ACCEPTED else f"Changes requested on quotation {number}",
+        message=(
+            f"{name} ({email}) accepted {LABELS[quotation.kind].lower()} quotation {number} for ${_money(quotation.total_amount):,.2f}."
+            if answer == ACCEPTED else
+            # The bell shows the start; the whole message is on the quotation.
+            f"{name} ({email}) asked for changes to {LABELS[quotation.kind].lower()} quotation {number}: "
+            + (message if len(message) <= 300 else message[:300].rstrip() + "...")
+        ),
+        notification_type=NOTICE_TYPES[quotation.kind],
+        link_url=PAGES[quotation.kind],
+    )
+    db.commit()
+    return _document(_by_token(db, token))
+
+
+@router.get("/public/customer-quotations/{token}")
+def read_public_quotation(token: str, db: Session = Depends(get_db)) -> Any:
+    return _document(_by_token(db, token))
+
+
+@router.post("/public/customer-quotations/{token}/accept")
+def accept_public_quotation(token: str, payload: ResponseIn, request: Request, db: Session = Depends(get_db)) -> Any:
+    return _answer(db, request, token, payload, ACCEPTED)
+
+
+@router.post("/public/customer-quotations/{token}/request-changes")
+def request_public_quotation_changes(token: str, payload: ResponseIn, request: Request, db: Session = Depends(get_db)) -> Any:
+    return _answer(db, request, token, payload, CHANGES_REQUESTED)

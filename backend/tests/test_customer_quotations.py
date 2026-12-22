@@ -200,3 +200,91 @@ def test_a_pasted_paragraph_keeps_its_line_breaks(env):
     assert made.status_code == 201, made.text
     assert made.json()["line_items"][0]["description"] == pasted.strip(), "kept as written, over 500 characters"
     assert client.post(URL, json=body(line_items=[{**LINES[0], "description": "x" * 5001}])).status_code == 422
+
+
+def _link(client, quotation_id):
+    url = client.post(f"{URL}{quotation_id}/share", json={"channel": "link"}).json()["share_url"]
+    return "/api/v1/public/customer-quotations/" + url.rsplit("/", 1)[1]
+
+
+def test_the_customer_can_ask_for_changes_then_accept(env):
+    from app.models.notification import Notification
+    db, people, who, (acme, _), sent, client = env
+    quotation = client.post(URL, json=body(facility=acme)).json()
+    link = _link(client, quotation["id"])
+    shown = client.get(link).json()
+    assert (shown["response_status"], shown["expired"]) == (None, False)
+
+    you = {"name": "  Ann   Lee ", "email": "ann@x.example.com"}
+    assert client.post(f"{link}/request-changes", json=you).status_code == 400, "changes need a message"
+    assert client.post(f"{link}/request-changes", json={**you, "message": "   "}).status_code == 400
+    assert client.post(f"{link}/accept", json={**you, "email": "nope"}).status_code == 400
+    assert client.post(f"{link}/accept", json={**you, "name": "   "}).status_code == 400
+    assert client.post(f"{link}/accept", json={"email": you["email"]}).status_code == 422
+
+    asked = client.post(f"{link}/request-changes", json={**you, "message": "Please add a second pump."})
+    assert asked.status_code == 200, asked.text
+    assert (asked.json()["response_status"], asked.json()["response_name"], asked.json()["response_message"]) == \
+        ("changes_requested", "Ann Lee", "Please add a second pump.")
+    told = db.query(Notification).filter(Notification.title == "Changes requested on quotation QT-SVC-000001").all()
+    # Staff who can edit service quotations: the Super Admin and the unscoped Admin; not the technician.
+    assert sorted(n.user_id for n in told) == sorted([people[UserRole.SUPERADMIN].id, people[UserRole.ADMIN].id])
+    assert "Please add a second pump." in told[0].message and told[0].link_url == "/service-requests"
+    staff_row = client.get(URL, params={"kind": "service"}).json()["items"][0]
+    assert (staff_row["response_status"], staff_row["response_email"]) == ("changes_requested", "ann@x.example.com")
+    assert "response_email" not in client.get(link).json(), "the email given stays with staff"
+
+    accepted = client.post(f"{link}/accept", json={**you, "message": "ignored"})
+    assert accepted.status_code == 200, accepted.text
+    assert (accepted.json()["response_status"], accepted.json()["response_message"]) == ("accepted", None)
+    assert accepted.json()["responded_at"]
+    assert db.query(Notification).filter(Notification.title == "Quotation QT-SVC-000001 accepted").count() == 2
+    assert client.post(f"{link}/accept", json=you).status_code == 409, "accepted once"
+    assert client.post(f"{link}/request-changes", json={**you, "message": "x"}).status_code == 409
+
+
+def test_an_answer_is_kept_until_what_the_customer_sees_changes(env):
+    db, people, who, (acme, _), sent, client = env
+    quotation = client.post(URL, json=body(facility=acme)).json()
+    link = _link(client, quotation["id"])
+    assert client.post(f"{link}/accept", json={"name": "Ann", "email": "ann@x.example.com"}).status_code == 200
+    # Saved as it was: the acceptance stands.
+    same = client.put(f"{URL}{quotation['id']}", json=body(facility=acme)).json()
+    assert same["response_status"] == "accepted"
+    # A line changed: the customer accepted something else, so it waits again.
+    changed = client.put(f"{URL}{quotation['id']}", json=body(facility=acme, line_items=LINES[:1])).json()
+    assert (changed["response_status"], changed["response_name"], changed["responded_at"]) == (None, None, None)
+    assert client.post(f"{link}/accept", json={"name": "Ann", "email": "ann@x.example.com"}).status_code == 200, "and can be accepted again"
+    for change in ({"customer_phone": "555"}, {"notes": "Net 30"}, {"no_tax": True}, {"facility_id": None}):
+        client.post(f"{link}/accept", json={"name": "Ann", "email": "ann@x.example.com"})
+        edited = client.put(f"{URL}{quotation['id']}", json=body(facility=acme, line_items=LINES[:1], **change)).json()
+        assert edited["response_status"] is None, change
+
+
+def test_past_its_valid_until_it_can_only_be_asked_to_change(env):
+    from datetime import date
+    db, people, who, (acme, _), sent, client = env
+    quotation = client.post(URL, json=body(facility=acme, valid_until=str(date.today() - timedelta(days=1)))).json()
+    link = _link(client, quotation["id"])
+    assert client.get(link).json()["expired"] is True
+    refused = client.post(f"{link}/accept", json={"name": "Ann", "email": "ann@x.example.com"})
+    assert refused.status_code == 400 and "expired" in refused.json()["detail"]
+    assert client.post(f"{link}/request-changes", json={"name": "Ann", "email": "ann@x.example.com", "message": "Re-quote please"}).status_code == 200
+    today = client.post(URL, json=body(facility=acme, valid_until=str(date.today()))).json()
+    assert client.post(f"{_link(client, today['id'])}/accept", json={"name": "Ann", "email": "ann@x.example.com"}).status_code == 200, "its last day still counts"
+
+
+def test_answers_need_a_live_link_and_are_rate_limited(env):
+    db, people, who, (acme, _), sent, client = env
+    you = {"name": "Ann", "email": "ann@x.example.com", "message": "x"}
+    assert client.post("/api/v1/public/customer-quotations/not-a-token/accept", json=you).status_code == 404
+    quotation = client.post(URL, json=body(facility=acme)).json()
+    link = _link(client, quotation["id"])
+    row = db.get(CustomerQuotation, quotation["id"])
+    row.public_link_expires_at = datetime.utcnow() - timedelta(minutes=1)
+    db.commit()
+    assert client.post(f"{link}/accept", json=you).status_code == 410
+    assert db.get(CustomerQuotation, quotation["id"]).response_status is None
+    codes = [client.post(f"{link}/request-changes", json=you).status_code for _ in range(10)]
+    # Ten tries in ten minutes from one place, the 410 above included; the eleventh waits.
+    assert codes[:-1] == [410] * 9 and codes[-1] == 429, codes

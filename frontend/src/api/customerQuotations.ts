@@ -36,7 +36,16 @@ export interface QuotationDocument {
   no_tax: boolean
   tax_amount: string
   total_amount: string
+  /** Past its Valid until date: it can no longer be accepted, only changes asked for. */
+  expired?: boolean
+  /** The customer's answer through the link; null until they give one, and again once staff change the quotation. */
+  response_status?: QuotationResponseStatus | null
+  response_name?: string | null
+  response_message?: string | null
+  responded_at?: string | null
 }
+
+export type QuotationResponseStatus = 'accepted' | 'changes_requested'
 
 export interface CustomerQuotation extends QuotationDocument {
   id: number
@@ -46,6 +55,8 @@ export interface CustomerQuotation extends QuotationDocument {
   updated_at: string
   link_sent_at: string | null
   link_email: string | null
+  /** The email the customer gave with their answer. */
+  response_email?: string | null
 }
 
 export interface CustomerQuotationIn {
@@ -99,5 +110,22 @@ export const shareCustomerQuotation = async (
 
 export const fetchPublicCustomerQuotation = async (token: string): Promise<QuotationDocument> => {
   const res = await apiClient.get(`/public/customer-quotations/${token}`)
+  return res.data
+}
+
+export interface QuotationResponseIn {
+  name: string
+  email: string
+  /** Asked for with changes; not taken with an acceptance. */
+  message?: string
+}
+
+export const acceptPublicCustomerQuotation = async (token: string, data: QuotationResponseIn): Promise<QuotationDocument> => {
+  const res = await apiClient.post(`/public/customer-quotations/${token}/accept`, data)
+  return res.data
+}
+
+export const requestPublicCustomerQuotationChanges = async (token: string, data: QuotationResponseIn): Promise<QuotationDocument> => {
+  const res = await apiClient.post(`/public/customer-quotations/${token}/request-changes`, data)
   return res.data
 }

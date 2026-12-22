@@ -1,8 +1,9 @@
 """A quotation for service or inspection work, made before there is any request.
 
 It stands on its own: lines typed by staff, priced and taxed when saved, sent
-to the customer by email or link, viewed and saved as a PDF there. It creates
-nothing else and is paid for nowhere; the work it quotes is booked as usual.
+to the customer by email or link, viewed and saved as a PDF there, where the
+customer can accept it or ask for changes. It creates nothing else and is paid
+for nowhere; the work it quotes is booked as usual.
 """
 from datetime import datetime
 
@@ -45,6 +46,13 @@ class CustomerQuotation(Base):
     public_link_expires_at = Column(DateTime, nullable=True)
     public_link_sent_at = Column(DateTime, nullable=True)
     public_link_email = Column(String(320), nullable=True)
+    # The customer's answer through the link: "accepted" or "changes_requested",
+    # who gave it and when. Cleared when staff change what the customer sees.
+    response_status = Column(String(24), nullable=True)
+    response_name = Column(String(200), nullable=True)
+    response_email = Column(String(320), nullable=True)
+    response_message = Column(Text, nullable=True)
+    responded_at = Column(DateTime, nullable=True)
 
     facility = relationship("Facility")
     created_by = relationship("User", foreign_keys=[created_by_id])

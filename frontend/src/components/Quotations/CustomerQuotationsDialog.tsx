@@ -1,13 +1,14 @@
 /**
  * Service or inspection quotations made before any request: listed, made,
- * changed, viewed, saved as a PDF and sent to the customer by email or link.
+ * changed, viewed, saved as a PDF and sent to the customer by email or link,
+ * with the customer's answer (accepted, or changes asked for) shown.
  * Who may do which is the "service-requests" or "inspections" row of the
  * permission matrix, for staff only, as the server checks.
  */
 import { useDeferredValue, useMemo, useState, type MouseEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Alert, Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, FormControlLabel, IconButton, ListItemIcon,
+  Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, FormControlLabel, IconButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -24,7 +25,7 @@ import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import { toast } from 'react-toastify'
 import {
   createCustomerQuotation, deleteCustomerQuotation, fetchCustomerQuotations, updateCustomerQuotation,
-  type CustomerQuotation, type CustomerQuotationIn, type QuotationKind, type QuotationLine,
+  type CustomerQuotation, type CustomerQuotationIn, type QuotationKind, type QuotationLine, type QuotationResponseStatus,
 } from '@/api/customerQuotations'
 import { fetchFacilities, type Facility } from '@/api/facilities'
 import ServiceInvoiceFrame from '@/components/Billing/ServiceInvoiceFrame'
@@ -36,6 +37,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { downloadQuotationPdf, quotationHtml, quotationTotals } from '@/utils/customerQuotationDocument'
 import { facilityAddressLines } from '@/utils/facilityAddress'
 import { printHtmlDocument } from '@/utils/printHtmlDocument'
+import { asUtc } from '@/utils/attendanceTime'
 
 const PAGE_SIZE = 25
 const MODULE = { service: 'service-requests', inspection: 'inspections' } as const
@@ -43,6 +45,28 @@ const TITLE = { service: 'Service Quotations', inspection: 'Inspection Quotation
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const money = (amount: number | string) => `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const date = (value: string | null) => (value ? new Date(value).toLocaleDateString('en-US') : '-')
+// The server's timestamps are UTC without a zone mark.
+const answeredOn = (value: string | null | undefined) => (value ? new Date(asUtc(value)).toLocaleDateString('en-US') : '')
+const RESPONSE_CHIP: Record<QuotationResponseStatus, { label: string; color: string; bg: string }> = {
+  accepted: { label: 'Accepted', color: '#047857', bg: '#ECFDF5' },
+  changes_requested: { label: 'Changes requested', color: '#B45309', bg: '#FFFBEB' },
+}
+
+/** What the customer answered through the link, for staff. */
+const ResponseNote = ({ quotation }: { quotation: CustomerQuotation }) => {
+  if (!quotation.response_status) return null
+  const who = `${quotation.response_name}${quotation.response_email ? ` (${quotation.response_email})` : ''}`
+  return (
+    <Alert severity={quotation.response_status === 'accepted' ? 'success' : 'warning'} sx={{ '& .MuiAlert-message': { minWidth: 0 } }}>
+      {quotation.response_status === 'accepted'
+        ? `Accepted by ${who} on ${answeredOn(quotation.responded_at)}.`
+        : `${who} asked for changes on ${answeredOn(quotation.responded_at)}:`}
+      {quotation.response_message && (
+        <Typography component="div" sx={{ mt: 0.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{quotation.response_message}</Typography>
+      )}
+    </Alert>
+  )
+}
 
 const problem = (error: any, fallback: string) => {
   const detail = error?.response?.data?.detail
@@ -175,6 +199,14 @@ const QuotationForm = ({ kind, quotation, onDone }: FormProps) => {
       <Typography variant="overline" sx={{ color: '#6550BD', fontWeight: 700 }}>
         {quotation ? `Edit ${quotation.quotation_number}` : 'New quotation'}
       </Typography>
+      {quotation?.response_status && (
+        <>
+          <ResponseNote quotation={quotation} />
+          <Alert severity="info">
+            Saving a change the customer would see clears this answer, so the customer can accept the quotation as it then reads.
+          </Alert>
+        </>
+      )}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
         <SearchableSelect<number>
           label="Facility"
@@ -378,6 +410,7 @@ const CustomerQuotationsDialog = ({ open, onClose, kind }: Props) => {
                           <TableCell sx={{ fontWeight: 700 }} align="right">Total</TableCell>
                           <TableCell sx={{ fontWeight: 700, display: { xs: 'none', sm: 'table-cell' } }}>Date</TableCell>
                           <TableCell sx={{ fontWeight: 700, display: { xs: 'none', md: 'table-cell' } }}>Sent</TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>Response</TableCell>
                           <TableCell sx={{ width: 48 }} />
                         </TableRow>
                       </TableHead>
@@ -391,6 +424,17 @@ const CustomerQuotationsDialog = ({ open, onClose, kind }: Props) => {
                             <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' }, whiteSpace: 'nowrap' }}>{date(quotation.created_at)}</TableCell>
                             <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, whiteSpace: 'nowrap', color: quotation.link_sent_at ? '#047857' : '#9CA3AF' }}>
                               {quotation.link_sent_at ? date(quotation.link_sent_at) : 'Not sent'}
+                            </TableCell>
+                            <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                              {quotation.response_status ? (
+                                <Chip size="small" label={RESPONSE_CHIP[quotation.response_status].label}
+                                  title={`${quotation.response_name} on ${answeredOn(quotation.responded_at)}`}
+                                  sx={{ fontWeight: 600, color: RESPONSE_CHIP[quotation.response_status].color, bgcolor: RESPONSE_CHIP[quotation.response_status].bg }} />
+                              ) : quotation.expired ? (
+                                <Typography variant="body2" sx={{ color: '#9CA3AF' }}>Expired</Typography>
+                              ) : (
+                                <Typography variant="body2" sx={{ color: '#9CA3AF' }}>{quotation.link_sent_at ? 'Waiting' : '-'}</Typography>
+                              )}
                             </TableCell>
                             <TableCell>
                               <IconButton size="small" aria-label={`Actions for ${quotation.quotation_number}`}
@@ -435,6 +479,7 @@ const CustomerQuotationsDialog = ({ open, onClose, kind }: Props) => {
 
       <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} maxWidth="md" fullWidth>
         <DialogContent sx={{ p: 0, bgcolor: '#fff' }}>
+          {viewing?.response_status && <Box sx={{ p: 2, pb: 0 }}><ResponseNote quotation={viewing} /></Box>}
           {viewing && <ServiceInvoiceFrame html={quotationHtml(viewing)} title={`Quotation ${viewing.quotation_number}`} />}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
