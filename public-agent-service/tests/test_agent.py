@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.prompts import (ASK_CONTACT, ASK_REACH, CUSTOM, DEMO_BUTTON, ESCALATED, NO_ANSWER, PERSON, POSITIONING,  # noqa: E402
+from app.prompts import (ASK_CONTACT, ASK_REACH, CUSTOM, DEMO_BUTTON, ESCALATED, NO_ANSWER, PERSON,  # noqa: E402
                          SEARCH_DOWN, UNAVAILABLE)
 
 failures: list[str] = []
@@ -67,7 +67,14 @@ async def completions(request: Request):
             text = json.dumps(args)
             for part in (text[: len(text) // 2], text[len(text) // 2:]):  # arguments arrive in pieces
                 yield _chunk({"tool_calls": [{"index": i, "function": {"arguments": part}}]})
-        yield _chunk({}, "tool_calls" if reply.get("tools") else "stop")
+        last = json.loads(_chunk({}, "tool_calls" if reply.get("tools") else "stop")[6:])
+        usage = reply.get("usage")
+        if usage and usage[0] == "x_groq":  # Groq's own place for the counts, on the last chunk
+            last["x_groq"] = {"usage": usage[1]}
+        yield "data: " + json.dumps(last) + "\n\n"
+        if usage and usage[0] == "usage":  # the OpenAI form: a closing chunk with no choices
+            yield "data: " + json.dumps({"id": "x", "object": "chat.completion.chunk", "created": 0, "model": "m",
+                                         "choices": [], "usage": usage[1]}) + "\n\n"
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
@@ -157,9 +164,9 @@ ok("small talk: one model call, no search", len(seen) == 1 and searched == [])
 ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "medium")
 ok("rules come first (cacheable), the guide is never sent whole",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] in req["messages"][0]["content"]
-   and all(body[:150] not in req["messages"][0]["content"] or body[:150] in POSITIONING  # the positioning is in both, on purpose
-           for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
-ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 3, len(req["messages"][0]["content"]))
+   and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
+# The consultant prompt is about 10,000 characters (~2,500 tokens); half the guide still catches the guide being sent whole.
+ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 2, len(req["messages"][0]["content"]))
 ok("leads off: search, escalate and ask (needs only) offered, model chooses",
    names(req) == ["search_kb", "escalate_to_human", "ask_visitor"] and req["tool_choice"] == "auto"
    and req["tools"][2]["function"]["parameters"]["properties"]["topic"]["enum"] == ["needs"], req.get("tools"))
@@ -167,27 +174,35 @@ ok("no citation rule any more", "[Section" not in req["messages"][0]["content"])
 
 # ------------------------------------------------------------------ strict rules in the prompt
 system = req["messages"][0]["content"]
-ok("prompt: knows nothing about MedRad beyond the approved facts",
-   "Beyond the approved facts you know nothing about MedRad" in system and "Never guess" in system)
-ok("prompt: the approved positioning, loaded from positioning.md", POSITIONING in system and "output as a service" in POSITIONING
-   and "custom modules" in POSITIONING and "scoped by the MedRad team" in POSITIONING)
-ok("prompt: the representative: understands a need MedRad doesn't cover, never promises it, hands it to the team",
-   system.startswith("You are Crystal, MedRad's representative") and "You are an AI assistant" in system
-   and "Never promise it" in system and "kind custom_requirement" in system
-   and "A need MedRad doesn't cover is not an unanswered question" in system)
-ok("prompt: no comparisons, no stretched fit", "Never compare MedRad with other products" in system and "Never stretch a fit" in system)
+ok("prompt: knows nothing about MedRad; every product claim comes from search_kb",
+   "You have no independent knowledge of MedRad." in system and "ALL factual statements about the product must be supported" in system
+   and "Never invent, infer or exaggerate product capabilities." in system)
+ok("approved positioning is searchable in the guide, not stated from the prompt",
+   "output as a service" not in system and "output as a service" in knowledge.TEXT
+   and "always scoped by the MedRad team" in knowledge.TEXT)
+ok("prompt: the consultant: explores a need MedRad doesn't cover, never promises it, hands it to the team",
+   system.lstrip().startswith("You are Crystal, the AI business consultant") and "be transparent that" in system
+   and "Never promise feasibility" in system and "kind custom_requirement" in system
+   and "Only the MedRad team can scope and confirm custom work." in system)
+ok("prompt: no comparisons, no stretched fit", "Compare MedRad with competitors." in system and "Never stretch a fit to win a lead." in system)
 ok("escalation tool: kind and reason required", graph.ESCALATE_TOOL["function"]["parameters"]["required"] == ["kind", "reason"]
    and graph.ESCALATE_TOOL["function"]["parameters"]["properties"]["kind"]["enum"] == list(graph.REPLIES))
-ok("prompt: answer only what the passages state", "Answer only what the passages state" in system)
-ok("prompt: escalate when the guide has nothing", "call escalate_to_human" in system)
-ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "names especially" in system)
-ok("prompt: learns the visitor's needs, no feature recital", "Understand their organisation and what they need" in system and "don't recite features" in system)
-ok("prompt: questions about the visitor go through ask_visitor, one per reply", "goes through ask_visitor first" in system and "at most one question" in system)
+ok("prompt: answer only what the passages support", "Answer only what the retrieved passages support:" in system)
+ok("prompt: escalate when the guide has nothing", "Still no evidence: say you cannot confirm and escalate" in system
+   and "no_answer: question remains unanswered after two searches." in system)
+ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "account for transcription errors" in system)
+ok("prompt: learns the visitor's needs, no feature recital",
+   "Understand the visitor's organisation" in system and "Do not list features without understanding the context." in system)
+ok("prompt: questions about the visitor go through ask_visitor, one per reply",
+   "Required before asking the visitor about themselves." in system and "Ask one question at most per response." in system)
 ok("prompt: no canned questions", "By the way" not in system and "what should I call you" not in system)
-ok("prompt: unclear or side talk is not answered", "talk to someone else" in system and "Could you say it again?" in system)
-ok("prompt: always English", "Always reply in English" in system)
-ok("leads off: no contact details taken", "save_contact" not in system and "Do not take their contact details" in system)
-ok("introduces itself as Crystal", system.startswith("You are Crystal"))
+ok("prompt: unclear or side talk is not answered", "clearly intended for someone else" in system and "Could you say it again?" in system
+   and "Do not search or escalate unclear messages." in system)
+ok("prompt: the visitor's language when supported, else English",
+   "Respond in the visitor's language when supported. Otherwise" in system and "communicate clearly in English." in system)
+ok("leads off: no contact details collected", "LEADS DISABLED:" in system and "LEADS ENABLED:" not in system
+   and "Do not proactively collect personal or contact details." in system)
+ok("introduces itself as Crystal", system.lstrip().startswith("You are Crystal"))
 ok("visitor's message last", req["messages"][-1] == {"role": "user", "content": "Hello!"})
 
 r = ask("उसमें वो करवा दें? है ना?", [{"content": "should not be used"}], spoken=True)
@@ -326,11 +341,12 @@ ok("ask in the same step as the search: no extra model call", len(seen) == 2)
 ok("ask allowed: the model is told to ask that one thing", "Go ahead" in seen[1]["messages"][-1]["content"], seen[1]["messages"][-1])
 ok("the topic asked goes back to the backend", r["done"]["asked"] == "needs", r["done"])
 system = seen[0]["messages"][0]["content"]
-ok("leads on: needs before who they are; demo or pricing escalates, no own contact ask",
-   "Learn what they need before who they are" in system
-   and "ask for a demo, pricing, a call or a person, call escalate_to_human" in system and "don't ask yourself" in system)
-ok("prompt: never repeats what was already said", "Never repeat what you already told them" in system)
-ok("leads on: no promise the details were sent", "Never say their details have been sent" in system)
+ok("leads on: needs before who they are; demo or pricing escalates at once; the hand-off message is not repeated",
+   "LEADS ENABLED:" in system and "LEADS DISABLED:" not in system
+   and "Understand business needs before collecting contact details." in system
+   and "respect the request and escalate" in system and "do not duplicate" in system)
+ok("prompt: never repeats what was already said", "repeat explanations unnecessarily" in system)
+ok("leads on: no promise the details were sent", "claim details were forwarded or submitted." in system)
 note = seen[0]["messages"][-2]["content"]
 ok("leads on: state says nothing known yet", "Known about the visitor: nothing yet" in note and "Already asked" not in note, note)
 ok("leads on: every turn the note reminds to save what the visitor shares", "call save_contact with it in this step" in note, note)
@@ -493,6 +509,35 @@ response = api.post("/internal/v1/avatar-token", headers=KEY)
 ok("Anam refusal is a 502 without details", response.status_code == 502 and "anam-fake" not in response.text)
 settings.ANAM_API_KEY = ""
 ok("no Anam key: video off, chat on", api.get("/health").json()["video"] is False and api.get("/health").json()["chat"] is True)
+
+# ------------------------------------------------------------------ token counts, to see prompt caching
+import logging  # noqa: E402
+
+logged: list[str] = []
+
+
+class _Keep(logging.Handler):
+    def emit(self, record):
+        logged.append(record.getMessage())
+
+
+logging.getLogger("public_agent.llm").addHandler(_Keep())
+logging.getLogger("public_agent.llm").setLevel(logging.INFO)
+counts = {"prompt_tokens": 3100, "completion_tokens": 40, "total_tokens": 3140, "prompt_tokens_details": {"cached_tokens": 2944}}
+for form in ("usage", "x_groq"):
+    logged.clear()
+    result = ask("What is MedRad?", [{"content": "MedRad is service software.", "usage": (form, counts)}])
+    ok(f"usage asked for in the stream ({form})", seen[0].get("stream_options") == {"include_usage": True}, seen[0].get("stream_options"))
+    ok(f"prompt and cached tokens logged ({form})",
+       "Groq usage prompt_tokens=3100 cached_tokens=2944 completion_tokens=40" in logged, logged)
+    ok(f"answer unchanged by the counts ({form})", result["answer"] == "MedRad is service software.", result["answer"])
+logged.clear()
+ask("What is MedRad?", [{"content": "MedRad is service software.",
+                         "usage": ("usage", {"prompt_tokens": 3100, "completion_tokens": 40, "total_tokens": 3140})}])
+ok("no cache report counts as 0 cached", "Groq usage prompt_tokens=3100 cached_tokens=0 completion_tokens=40" in logged, logged)
+logged.clear()
+ask("What is MedRad?", [{"content": "MedRad is service software."}])
+ok("no counts sent: nothing logged, nothing breaks", not any("Groq usage" in m for m in logged), logged)
 
 server.should_exit = True
 print(f"\n{len(failures)} failed" if failures else "\nall passed")

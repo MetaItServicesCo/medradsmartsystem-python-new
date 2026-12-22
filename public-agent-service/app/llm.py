@@ -64,6 +64,21 @@ async def _open(request: dict[str, Any]):
             other_tries += 1
 
 
+def _field(value: Any, name: str) -> Any:
+    return value.get(name) if isinstance(value, dict) else getattr(value, name, None)
+
+
+def _log_usage(chunk: Any) -> None:
+    """Groq reports token counts in the last chunk, as usage or inside x_groq.
+    cached_tokens is the part of the prompt Groq reused from an earlier call (prompt caching)."""
+    usage = _field(chunk, "usage") or _field(_field(chunk, "x_groq"), "usage")
+    if not usage:
+        return
+    cached = _field(_field(usage, "prompt_tokens_details"), "cached_tokens") or 0
+    logger.info("Groq usage prompt_tokens=%s cached_tokens=%s completion_tokens=%s",
+                _field(usage, "prompt_tokens"), cached, _field(usage, "completion_tokens"))
+
+
 async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
                  on_text: Callable[[str], Awaitable[None] | None], tool_choice: str = "auto") -> Reply:
     """One completion. Text is handed to on_text as it arrives; tool calls are collected.
@@ -73,6 +88,7 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
         "messages": messages,
         "max_tokens": settings.PUBLIC_AGENT_MAX_TOKENS,
         "stream": True,
+        "stream_options": {"include_usage": True},  # token counts in the stream, to see prompt caching work
     }
     if tools:
         request["tools"] = tools
@@ -83,6 +99,7 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
     text: list[str] = []
     calls: dict[int, dict[str, Any]] = {}
     async for chunk in await _open(request):
+        _log_usage(chunk)
         if not chunk.choices:
             continue
         if chunk.choices[0].finish_reason == "length":
