@@ -165,7 +165,7 @@ ok("sent as one JSON object per line", r["content_type"].startswith("application
 req = seen[0]
 ok("small talk: one model call, no search", len(seen) == 1 and searched == [])
 ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss-120b" and req["stream"] is True and req.get("reasoning_effort") == "medium")
-ok("reply reserve kept close to what a reply needs", req["max_tokens"] == 400, req.get("max_tokens"))
+ok("reply reserve kept close to what a reply needs", req["max_tokens"] == 270, req.get("max_tokens"))
 ok("prompt comes first (cacheable), the guide is never sent whole, its rules section no longer appended",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] not in req["messages"][0]["content"]
    and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
@@ -209,7 +209,10 @@ ok("prompt: no canned questions", "By the way" not in system and "what should I 
 ok("prompt: unclear or side talk is not answered", "clearly intended for someone else, reply only:" in system and "Could you say it again?" in system
    and "Do not search or escalate unclear messages." in system)
 ok("prompt: the visitor's language when supported, else English",
-   "Respond in the visitor's language when supported. Otherwise communicate clearly in English." in system)
+   "Respond in the visitor's language when supported; otherwise use clear English." in system)
+ok("prompt: spoken replies kept short; overviews summarised, not every module listed",
+   "Normally respond in 2–3 short sentences (30–50 words)." in system
+   and "without listing every module or capability" in system)
 ok("leads off: no contact details collected", "LEADS DISABLED:" in system and "LEADS ENABLED:" not in system
    and "Do not proactively collect personal or contact details." in system)
 ok("introduces itself as Crystal", system.lstrip().startswith("You are Crystal"))

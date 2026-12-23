@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     # Empty sends no setting (for models that do not take one).
     PUBLIC_AGENT_REASONING_EFFORT: str = "medium"
     # Thinking plus answer. Groq counts it against the per-minute token limit before the model writes,
-    # so it is kept close to what a reply needs (a cut reply is logged). Live replies used at most 280.
-    PUBLIC_AGENT_MAX_TOKENS: int = 400
+    # so it is kept close to what a reply needs (a cut reply is logged). Live replies used up to 280 with the old prompt; the 30-50 word rule needs far less.
+    PUBLIC_AGENT_MAX_TOKENS: int = 270
     # Over the per-minute limit: wait and try again when Groq asks for a short wait, up to this many times.
     PUBLIC_AGENT_RATE_RETRIES: int = 2
     PUBLIC_AGENT_RATE_MAX_WAIT_SECONDS: float = 3.0
