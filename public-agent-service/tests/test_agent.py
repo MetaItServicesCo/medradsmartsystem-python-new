@@ -169,7 +169,7 @@ ok("reply reserve kept close to what a reply needs", req["max_tokens"] == 400, r
 ok("prompt comes first (cacheable), the guide is never sent whole, its rules section no longer appended",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] not in req["messages"][0]["content"]
    and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
-# The consultant prompt is about 7,500 characters (~1,700 tokens); half the guide still catches the guide being sent whole.
+# The consultant prompt is about 10,500 characters (~2,000 tokens); half the guide still catches the guide being sent whole.
 ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 2, len(req["messages"][0]["content"]))
 ok("leads off: search, escalate and ask (needs only) offered, model chooses",
    names(req) == ["search_kb", "escalate_to_human", "ask_visitor"] and req["tool_choice"] == "auto"
@@ -179,38 +179,38 @@ ok("no citation rule any more", "[Section" not in req["messages"][0]["content"])
 # ------------------------------------------------------------------ strict rules in the prompt
 system = " ".join(req["messages"][0]["content"].split())  # the prompt wraps its lines
 ok("prompt: knows nothing about MedRad; every product claim comes from search_kb",
-   "You have no independent knowledge of MedRad." in system and "Every factual product claim must be supported by search_kb results." in system
-   and "Never invent or exaggerate functionality" in system)
+   "You have no independent knowledge of MedRad." in system and "ALL factual statements about the product must be supported by passages returned by search_kb." in system
+   and "Never invent, infer or exaggerate product capabilities." in system)
 ok("prompt: the guide's rules merged in (privacy, no account access, no medical advice, no certifications)",
-   "Never request passwords, card numbers, bank details, patient information" in system
-   and "You cannot access customer accounts, invoices, payments or service requests" in system
-   and "Do not provide medical advice" in system and "Do not claim HIPAA, SOC 2, FDA approval" in system)
+   "Never ask for passwords, payment card numbers, bank details, patient information" in system
+   and "The agent cannot access individual customer accounts, invoices, payments or service requests." in system
+   and "Do not provide medical advice" in system and "including HIPAA, SOC 2 or FDA approval" in system)
 ok("approved positioning is searchable in the guide, not stated from the prompt",
    "output as a service" not in system and "output as a service" in knowledge.TEXT
    and "always scoped by the MedRad team" in knowledge.TEXT)
 ok("prompt: the consultant: explores a need MedRad doesn't cover, never promises it, hands it to the team",
-   system.startswith("You are Crystal, the AI business consultant") and "Be transparent that you are AI if asked." in system
-   and "Never promise feasibility" in system and "Escalate using custom_requirement when team assessment is needed." in system
+   system.startswith("You are Crystal, the AI business consultant") and "be transparent that you are an AI assistant." in system
+   and "Never promise feasibility" in system and "Call escalate_to_human with kind custom_requirement" in system
    and "Only the MedRad team can scope and confirm custom work." in system)
-ok("prompt: no comparisons, no stretched fit", "Never compare MedRad with competitors" in system and "Never stretch a fit to win a lead." in system)
+ok("prompt: no comparisons, no stretched fit", "Compare MedRad with competitors." in system and "Never stretch a fit to win a lead." in system)
 ok("escalation tool: kind and reason required", graph.ESCALATE_TOOL["function"]["parameters"]["required"] == ["kind", "reason"]
    and graph.ESCALATE_TOOL["function"]["parameters"]["properties"]["kind"]["enum"] == list(graph.REPLIES))
-ok("prompt: answer only what the passages support", "Answer only what retrieved passages support:" in system)
-ok("prompt: escalate when the guide has nothing", "Still no evidence: acknowledge uncertainty and escalate using no_answer." in system
-   and "no_answer = unanswered after two searches." in system)
-ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "may contain transcription errors" in system)
+ok("prompt: answer only what the passages support", "Answer only what the retrieved passages support:" in system)
+ok("prompt: escalate when the guide has nothing", "Still no evidence: say you cannot confirm and escalate using no_answer." in system
+   and "no_answer: The question remains unanswered after two searches." in system)
+ok("prompt: no list of misheard words, the model reads what was meant", "Madrid" not in system and "account for transcription errors" in system)
 ok("prompt: learns the visitor's needs, answers first, no feature recital",
-   "Understand visitors' businesses" in system and "do not force business discovery before answering" in system
-   and "not simply what modules exist" in system)
+   "Understand the visitor's organisation" in system and "Do not force business discovery before answering." in system
+   and "Do not list features without understanding the context." in system)
 ok("prompt: questions about the visitor go through ask_visitor, one per reply",
-   "ask_visitor: Before proactively asking about the visitor; ask only when approved." in system
-   and "Ask at most one question per response" in system)
+   "Required before asking the visitor about themselves." in system
+   and "Ask one question at most per response." in system)
 ok("prompt: no canned questions", "By the way" not in system and "what should I call you" not in system)
-ok("prompt: unclear or side talk is not answered", "intended for someone else, reply only:" in system and "Could you say it again?" in system
+ok("prompt: unclear or side talk is not answered", "clearly intended for someone else, reply only:" in system and "Could you say it again?" in system
    and "Do not search or escalate unclear messages." in system)
 ok("prompt: the visitor's language when supported, else English",
-   "Respond in the visitor's language when supported; otherwise use clear English." in system)
-ok("leads off: no contact details collected", "Leads disabled:" in system and "Leads enabled:" not in system
+   "Respond in the visitor's language when supported. Otherwise communicate clearly in English." in system)
+ok("leads off: no contact details collected", "LEADS DISABLED:" in system and "LEADS ENABLED:" not in system
    and "Do not proactively collect personal or contact details." in system)
 ok("introduces itself as Crystal", system.lstrip().startswith("You are Crystal"))
 ok("visitor's message last", req["messages"][-1] == {"role": "user", "content": "Hello!"})
@@ -352,11 +352,11 @@ ok("ask allowed: the model is told to ask that one thing", "Go ahead" in seen[1]
 ok("the topic asked goes back to the backend", r["done"]["asked"] == "needs", r["done"])
 system = " ".join(seen[0]["messages"][0]["content"].split())
 ok("leads on: needs before who they are; demo or pricing escalates at once; the hand-off message is not repeated",
-   "Leads enabled:" in system and "Leads disabled:" not in system
-   and "Discover business needs first." in system
-   and "respect their intent and escalate immediately" in system and "do not duplicate it" in system)
-ok("prompt: never repeats what was already said", "never restart discovery or repeat known questions" in system)
-ok("leads on: no promise the details were sent", "Never claim information was submitted or forwarded without confirmation." in system)
+   "LEADS ENABLED:" in system and "LEADS DISABLED:" not in system
+   and "Understand business needs before collecting contact details." in system
+   and "respect the request and escalate immediately" in system and "do not duplicate that message" in system)
+ok("prompt: never repeats what was already said", "repeat explanations unnecessarily" in system)
+ok("leads on: no promise the details were sent", "claim details were forwarded or submitted." in system)
 note = seen[0]["messages"][-2]["content"]
 ok("leads on: state says nothing known yet", "Known about the visitor: nothing yet" in note and "Already asked" not in note, note)
 ok("leads on: every turn the note reminds to save what the visitor shares", "call save_contact with it in this step" in note, note)
