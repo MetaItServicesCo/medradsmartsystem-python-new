@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, List, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.hr import (
     AnnouncementPriority, CandidateStatus, ContractStatus, DayStatus, HolidayType,
@@ -671,6 +671,8 @@ class PayrollConfigCreate(BaseModel):
     hourly_rate: Optional[Decimal] = None
     tax_percentage: float = 0.0
     overtime_multiplier: float = 1.5
+    mileage_rate: Optional[Decimal] = Field(default=None, ge=0)
+    mileage_taxed: bool = False
     pay_frequency: PayFrequency = PayFrequency.MONTHLY
     effective_from: date
 
@@ -680,6 +682,8 @@ class PayrollConfigUpdate(BaseModel):
     hourly_rate: Optional[Decimal] = None
     tax_percentage: Optional[float] = None
     overtime_multiplier: Optional[float] = None
+    mileage_rate: Optional[Decimal] = Field(default=None, ge=0)
+    mileage_taxed: Optional[bool] = None
     pay_frequency: Optional[PayFrequency] = None
     effective_from: Optional[date] = None
     is_active: Optional[bool] = None
@@ -692,6 +696,8 @@ class PayrollConfigResponse(BaseModel):
     hourly_rate: Optional[Decimal]
     tax_percentage: float
     overtime_multiplier: float
+    mileage_rate: Optional[Decimal] = None
+    mileage_taxed: bool = False
     pay_frequency: PayFrequency
     effective_from: date
     is_active: bool
@@ -714,6 +720,9 @@ class PayslipResponse(BaseModel):
     overtime_pay: Decimal = Decimal("0")
     overtime_currency: Optional[str] = None
     overtime_in_gross: bool = False
+    mileage_miles: float = 0
+    mileage_pay: Decimal = Decimal("0")
+    mileage_taxed: bool = False
     notes: Optional[str]
     created_at: datetime
     user: Optional[UserMini] = None
@@ -1079,6 +1088,7 @@ class TimesheetResponse(BaseModel):
     overtime_pay: Optional[float] = None
     overtime_currency: Optional[str] = None
     overtime_status: Optional[str] = None
+    miles: float = 0
     created_at: datetime
     updated_at: datetime
     user: Optional[UserMini] = None

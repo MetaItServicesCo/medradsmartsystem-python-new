@@ -54,7 +54,10 @@ import {
 import {
   createAttendanceEvent,
   createAttendanceProfile,
+  decideEventMiles,
   fetchAttendanceEvents,
+  fetchMileageRequests,
+  parseMiles,
   fetchAttendanceProfiles,
   fetchAttendanceSummary,
   recognizeAttendanceFace,
@@ -264,6 +267,7 @@ const Attendance = ({ view }: { view: number }) => {
   const [recognitionBusy, setRecognitionBusy] = useState(false)
   // Asked at every check-out scan: the break, for whoever did not mark one.
   const [stationBreakText, setStationBreakText] = useState('')
+  const [stationMilesText, setStationMilesText] = useState('')
   const [eventType, setEventType] = useState<AttendanceEventPayload['event_type']>('check_in')
   const [remark, setRemark] = useState('')
   const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null)
@@ -432,6 +436,7 @@ const Attendance = ({ view }: { view: number }) => {
     queryClient.invalidateQueries({ queryKey: ['attendance-summary'] })
     queryClient.invalidateQueries({ queryKey: ['attendance-events'] })
     queryClient.invalidateQueries({ queryKey: ['attendance-profiles'] })
+    queryClient.invalidateQueries({ queryKey: ['attendance-mileage-requests'] })
   }
 
   const createProfileMut = useMutation({
@@ -635,18 +640,26 @@ const Attendance = ({ view }: { view: number }) => {
       toast.warning('Enter the break in minutes, 0 to 720 (0 if no break was taken)')
       return
     }
+    const miles = parseMiles(stationMilesText)
+    if (checkingOut && miles === null) {
+      toast.warning('Enter the miles driven today, 0 to 1,000 (0 if none)')
+      return
+    }
     setRecognitionBusy(true)
     try {
       const result = await recognizeAttendanceFace(file, {
         event_type: attendanceEventType,
         device_label: 'Smart Attendance Camera',
         device_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        ...(checkingOut ? { break_minutes: breakMinutes } : {}),
+        ...(checkingOut ? { break_minutes: breakMinutes, miles: miles ?? 0 } : {}),
       })
       setRecognitionResult(result)
       setDetectedFaces(result.faces || [])
       // The next person scanned answers for their own break.
-      if (result.matched && !result.duplicate) setStationBreakText('')
+      if (result.matched && !result.duplicate) {
+        setStationBreakText('')
+        setStationMilesText('')
+      }
       if (result.matched && result.verification_status === 'verified') {
         toast.success(`${result.profile?.full_name || 'User'} matched, attendance marked`)
         invalidateAttendance()
@@ -720,6 +733,8 @@ const Attendance = ({ view }: { view: number }) => {
           </Box>
         </Box>
       </Card>
+
+      <MileageRequests />
 
       <Card component="section" aria-label="Attendance records" sx={{ ...cardSx, overflow: 'hidden', minWidth: 0, ...enterSx }}>
         {tab === 0 && (
@@ -981,6 +996,26 @@ const Attendance = ({ view }: { view: number }) => {
               </Button>
               <Typography sx={{ fontSize: 12.5, color: '#667085', flex: '1 1 220px' }}>
                 Asked at every check-out. Ignored if the break was already marked with Break Start and Break End.
+              </Typography>
+            </Box>
+          )}
+          {attendanceEventType === 'check_out' && (
+            <Box data-station-miles sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <TextField
+                label="Miles driven today"
+                type="number"
+                size="small"
+                value={stationMilesText}
+                onChange={(event) => setStationMilesText(event.target.value)}
+                inputProps={{ min: 0, max: 1000, step: 0.1, inputMode: 'decimal', 'data-station-miles-input': true }}
+                sx={{ width: 190 }}
+              />
+              <Button size="small" variant={stationMilesText === '0' ? 'contained' : 'outlined'} onClick={() => setStationMilesText('0')}
+                sx={{ minHeight: 40 }}>
+                No miles
+              </Button>
+              <Typography sx={{ fontSize: 12.5, color: '#667085', flex: '1 1 220px' }}>
+                Miles driven for work since check-in, paid at the employee's per-mile rate.
               </Typography>
             </Box>
           )}
@@ -1346,6 +1381,126 @@ const EventEvidence = ({ event }: { event: AttendanceEvent }) => (
 
 type ReviewHandler = (event: AttendanceEvent, status: 'verified' | 'rejected') => void
 
+const milesLabel = (miles?: number | null) =>
+  miles == null ? 'not asked' : `${Number(miles).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi`
+
+const smallButtonSx = { minHeight: 28, py: 0.25, px: 1, fontSize: 12.5, textTransform: 'none', fontWeight: 600 } as const
+
+// HR's mileage decisions: approve or reject an employee's change, or set the miles.
+const useMilesDecision = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: Parameters<typeof decideEventMiles>[1] }) => decideEventMiles(id, payload),
+    onSuccess: (_saved, { payload }) => {
+      toast.success(payload.action === 'approve' ? 'Mileage change approved'
+        : payload.action === 'reject' ? 'Mileage change rejected - the recorded miles stay' : 'Miles saved')
+      for (const key of ['attendance-summary', 'attendance-events', 'attendance-mileage-requests', 'hr-timesheets']) {
+        queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+    onError: (err: any) => toast.error(err.response?.data?.detail || 'The miles could not be saved'),
+  })
+}
+
+const MilesDecisionButtons = ({ event }: { event: AttendanceEvent }) => {
+  const decide = useMilesDecision()
+  return (
+    <Box sx={{ display: 'flex', gap: 0.5 }}>
+      <Button size="small" color="success" disabled={decide.isPending} sx={smallButtonSx}
+        onClick={() => decide.mutate({ id: event.id, payload: { action: 'approve' } })}>Approve</Button>
+      <Button size="small" color="error" disabled={decide.isPending} sx={smallButtonSx}
+        onClick={() => decide.mutate({ id: event.id, payload: { action: 'reject' } })}>Reject</Button>
+    </Box>
+  )
+}
+
+// A check-out's miles; HR can change them, and decide on the employee's change.
+const EventMiles = ({ event, manage }: { event: AttendanceEvent; manage: boolean }) => {
+  const decide = useMilesDecision()
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState('')
+  if (event.event_type !== 'check_out') return null
+  const save = () => {
+    const miles = parseMiles(text)
+    if (miles === null) {
+      toast.warning('Enter the miles, 0 to 1,000')
+      return
+    }
+    decide.mutate({ id: event.id, payload: { action: 'set', miles } }, { onSuccess: () => setEditing(false) })
+  }
+  return (
+    <Box data-event-miles>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexWrap: 'wrap' }}>
+        <Typography sx={{ fontSize: 12.5, color: '#475569', fontWeight: 600, whiteSpace: 'nowrap' }}>Miles: {milesLabel(event.miles)}</Typography>
+        {manage && (
+          <Button size="small" sx={smallButtonSx} data-edit-miles
+            onClick={() => { setText(event.miles != null ? String(event.miles) : ''); setEditing(true) }}>
+            Edit
+          </Button>
+        )}
+      </Box>
+      {event.miles_requested != null && (
+        <Box sx={{ mt: 0.25 }}>
+          <Typography sx={{ fontSize: 12.5, color: '#B45309', fontWeight: 600 }}>Employee asks for {milesLabel(event.miles_requested)}</Typography>
+          {manage && <MilesDecisionButtons event={event} />}
+        </Box>
+      )}
+      <Dialog open={editing} onClose={() => !decide.isPending && setEditing(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Miles for {event.user?.full_name || 'this check-out'}</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontSize: 14, color: '#475467', mb: 2 }}>
+            Check-out at {eventWhen(event.event_time, event.timezone)}. The change counts straight away
+            {event.miles_requested != null ? `, and replaces the employee's request for ${milesLabel(event.miles_requested)}` : ''}.
+          </Typography>
+          <TextField label="Miles" type="number" size="small" autoFocus fullWidth value={text}
+            onChange={e => setText(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') save() }}
+            inputProps={{ min: 0, max: 1000, step: 0.1, inputMode: 'decimal', 'data-edit-miles-input': true }}
+            helperText="0 to 1,000 a day" />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditing(false)} disabled={decide.isPending}>Cancel</Button>
+          <Button variant="contained" onClick={save} disabled={decide.isPending}>{decide.isPending ? 'Saving…' : 'Save miles'}</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  )
+}
+
+// Every employee's mileage change still waiting for HR, from any day.
+const MileageRequests = () => {
+  const requestsQ = useQuery({ queryKey: ['attendance-mileage-requests'], queryFn: fetchMileageRequests })
+  const items = requestsQ.data?.items || []
+  if (items.length === 0) return null
+  return (
+    <Card component="section" aria-label="Mileage changes waiting" data-mileage-requests
+      sx={{ ...cardSx, p: { xs: 1.5, md: 2 }, mb: 2, ...enterSx }}>
+      <Typography component="h2" sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 15, display: 'flex', alignItems: 'baseline' }}>
+        Mileage changes waiting
+        <Box component="span" sx={{ ml: 1, fontSize: 13, fontWeight: 500, color: '#667085', fontVariantNumeric: 'tabular-nums' }}>{items.length}</Box>
+      </Typography>
+      <Typography sx={{ color: '#667085', fontSize: 14, mb: 1 }}>
+        Employees changed these miles after checking out. The recorded miles are paid until you approve.
+      </Typography>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+        {items.map(event => (
+          <Box component="li" key={event.id} sx={{
+            display: 'grid', gap: 1, alignItems: 'center', py: 1, borderTop: '1px solid #EAECF0',
+            gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto' },
+          }}>
+            <Typography noWrap title={event.user?.full_name} sx={{ fontWeight: 600, color: '#1E1B4B', fontSize: 14 }}>{event.user?.full_name}</Typography>
+            <Typography sx={{ fontSize: 13, color: '#344054' }}>Check-out {eventWhen(event.event_time, event.timezone)}</Typography>
+            <Typography sx={{ fontSize: 13, color: '#344054', fontVariantNumeric: 'tabular-nums' }}>
+              {milesLabel(event.miles)} <Box component="span" sx={{ color: '#98A2B3' }}>to</Box> <Box component="strong" sx={{ color: '#B45309' }}>{milesLabel(event.miles_requested)}</Box>
+            </Typography>
+            <MilesDecisionButtons event={event} />
+          </Box>
+        ))}
+      </Box>
+    </Card>
+  )
+}
+
 const ReviewButtons = ({ event, onReview, large = false }: { event: AttendanceEvent; onReview: ReviewHandler; large?: boolean }) => (
   <Box sx={large
     ? { display: 'flex', gap: 1 }
@@ -1400,6 +1555,7 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
             )}
             lines={[
               <EventTime key="time" event={event} />,
+              ...(event.event_type === 'check_out' ? [<EventMiles key="miles" event={event} manage={Boolean(onReview)} />] : []),
               <Box key="status" sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <VerificationChip event={event} />
                 <Typography sx={{ fontSize: 12.5, color: '#6B7280', fontWeight: 700 }}>
@@ -1444,6 +1600,7 @@ const EventTable = ({ rows, onReview, loading = false }: { rows: AttendanceEvent
                 <Box sx={{ display: 'grid', gap: 0.5 }}>
                   <EventChip event={event} />
                   <EventTime event={event} />
+                  <EventMiles event={event} manage={Boolean(onReview)} />
                 </Box>
               </TableCell>
               <TableCell sx={{ verticalAlign: 'top' }}>

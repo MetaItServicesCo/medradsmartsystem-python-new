@@ -1643,6 +1643,27 @@ def process_payroll_run(
             for currency, amount in overtime_by_currency.items()
         )
 
+        # Miles at the per-mile rate of the wage in effect that day.
+        # shortcut: a wage whose currency changed mid-period still pays the
+        # earlier days' miles at their own rate in the new currency; split
+        # payroll at the change if that ever happens.
+        employee_configs = db.query(PayrollConfig).filter(
+            PayrollConfig.user_id == emp.id,
+            PayrollConfig.effective_from <= run.period_end,
+        ).order_by(PayrollConfig.effective_from.asc()).all()
+        mileage_miles = 0.0
+        mileage_pay = 0.0
+        for t in timesheets:
+            if not t.miles:
+                continue
+            day_config = next((c for c in reversed(employee_configs) if c.effective_from <= t.work_date), config)
+            mileage_miles += float(t.miles)
+            mileage_pay += float(t.miles) * float(day_config.mileage_rate or 0) if day_config else 0.0
+        mileage_pay = round(mileage_pay, 2)
+        mileage_taxed = bool(config.mileage_taxed) if config else False
+        if mileage_taxed:
+            gross_pay += mileage_pay
+
         taxable = max(0.0, gross_pay - deductions)
 
         # Per-employee tax percentage overrides bracket system when set
@@ -1655,6 +1676,9 @@ def process_payroll_run(
             tax_amount, tax_notes = _calc_tax(taxable)
 
         net_pay = max(0.0, taxable - tax_amount)
+        if not mileage_taxed:
+            # A reimbursement: added to net pay, never taxed.
+            net_pay += mileage_pay
 
         slip = Payslip(
             payroll_run_id=run.id,
@@ -1668,6 +1692,9 @@ def process_payroll_run(
             overtime_pay=overtime_pay,
             overtime_currency=overtime_currency,
             overtime_in_gross=overtime_in_gross,
+            mileage_miles=round(mileage_miles, 1),
+            mileage_pay=mileage_pay,
+            mileage_taxed=mileage_taxed,
             notes="; ".join(n for n in (tax_notes, overtime_notes) if n) or None,
         )
         db.add(slip)
@@ -2315,7 +2342,9 @@ def generate_timesheets(
     """
     from calendar import monthrange
 
-    from app.models.attendance import AttendanceEvent, AttendanceProfile, AttendanceVerificationStatus
+    from app.models.attendance import (
+        AttendanceEvent, AttendanceEventType, AttendanceProfile, AttendanceVerificationStatus,
+    )
     from app.utils.attendance_rules import (
         ABSENT, classify_range, deduction_for, overtime_hours_for, resolve_policy, wage_for,
     )
@@ -2380,6 +2409,11 @@ def generate_timesheets(
     events_by_user: dict[int, list] = {}
     for evt in raw_events:
         events_by_user.setdefault(evt.user_id, []).append(evt)
+    # Miles driven are on the check-outs; a day's miles are those of its own check-outs.
+    miles_by_event = {
+        evt.id: float(evt.miles) for evt in raw_events
+        if evt.miles and evt.event_type == AttendanceEventType.CHECK_OUT
+    }
 
     payroll_configs = {}
     for config in db.query(PayrollConfig).filter(
@@ -2465,12 +2499,18 @@ def generate_timesheets(
                 overtime_currency=policy.overtime_currency if overtime else None,
             )
             overtime_status = "pending" if overtime else None
+            row_data["miles"] = round(sum(miles_by_event.get(i, 0.0) for i in verdict.event_ids), 1)
 
             existing = existing_rows.get((emp.id, verdict.day))
             if existing:
                 # A row an employee has already submitted or that HR has
-                # ruled on is not silently rewritten underneath them.
+                # ruled on is not silently rewritten underneath them. Its
+                # miles still follow the check-outs: HR decides on those
+                # one by one, in Attendance.
                 if existing.status in (TimesheetStatus.APPROVED, TimesheetStatus.REJECTED):
+                    if float(existing.miles or 0) != row_data["miles"]:
+                        existing.miles = row_data["miles"]
+                        updated += 1
                     continue
                 if existing.source == "manual":
                     continue

@@ -563,7 +563,7 @@ const currencySymbol = (code: string | null | undefined) => {
   return CURRENCIES.find(c => c.code === code)?.symbol ?? code
 }
 
-const EMPTY_WAGE_FORM = { currency: 'USD', base_salary: '', hourly_rate: '', tax_percentage: '', pay_frequency: 'monthly', effective_from: localIsoDate() }
+const EMPTY_WAGE_FORM = { currency: 'USD', base_salary: '', hourly_rate: '', tax_percentage: '', mileage_rate: '', mileage_taxed: false, pay_frequency: 'monthly', effective_from: localIsoDate() }
 
 function EmployeesSection() {
   const qc = useQueryClient()
@@ -594,7 +594,7 @@ function EmployeesSection() {
   const openWage = (emp: any) => {
     const existing = wageMap[emp.id]
     setWageForm(existing
-      ? { currency: existing.currency ?? 'USD', base_salary: existing.base_salary ?? '', hourly_rate: existing.hourly_rate ?? '', tax_percentage: existing.tax_percentage ?? '', pay_frequency: existing.pay_frequency ?? 'monthly', effective_from: existing.effective_from }
+      ? { currency: existing.currency ?? 'USD', base_salary: existing.base_salary ?? '', hourly_rate: existing.hourly_rate ?? '', tax_percentage: existing.tax_percentage ?? '', mileage_rate: existing.mileage_rate ?? '', mileage_taxed: Boolean(existing.mileage_taxed), pay_frequency: existing.pay_frequency ?? 'monthly', effective_from: existing.effective_from }
       : { ...EMPTY_WAGE_FORM })
     setWageDlg({ open: true, emp })
   }
@@ -614,8 +614,9 @@ function EmployeesSection() {
     const currency = cfg.currency || 'USD'
     const prefix = currency === 'USD' ? '$' : `${currency} `
     const tax = cfg.tax_percentage && Number(cfg.tax_percentage) > 0 ? ` · ${cfg.tax_percentage}% tax` : ''
-    if (cfg.hourly_rate && Number(cfg.hourly_rate) > 0) return `${prefix}${Number(cfg.hourly_rate).toFixed(2)}/hr${tax}`
-    if (cfg.base_salary && Number(cfg.base_salary) > 0) return `${prefix}${Number(cfg.base_salary).toLocaleString()}/mo${tax}`
+    const miles = cfg.mileage_rate && Number(cfg.mileage_rate) > 0 ? ` · ${prefix}${Number(cfg.mileage_rate).toFixed(2)}/mi` : ''
+    if (cfg.hourly_rate && Number(cfg.hourly_rate) > 0) return `${prefix}${Number(cfg.hourly_rate).toFixed(2)}/hr${tax}${miles}`
+    if (cfg.base_salary && Number(cfg.base_salary) > 0) return `${prefix}${Number(cfg.base_salary).toLocaleString()}/mo${tax}${miles}`
     return null
   }
 
@@ -730,6 +731,25 @@ function EmployeesSection() {
             helperText="Auto-deducted from net pay every payroll run. Leave 0 to use tax brackets instead."
           />
           <TextField
+            label={`Per Mile Rate (${currencySymbol(wageForm.currency)})`}
+            type="number" size="small" fullWidth
+            value={wageForm.mileage_rate}
+            inputProps={{ min: 0, step: 0.01, 'data-mileage-rate': true }}
+            onChange={e => setWageForm((p: any) => ({ ...p, mileage_rate: e.target.value }))}
+            helperText="Paid for the miles the employee enters at each check-out. Leave blank for no mileage pay."
+          />
+          <FormControlLabel
+            sx={{ mt: -1 }}
+            control={<Checkbox size="small" checked={Boolean(wageForm.mileage_taxed)} inputProps={{ 'data-mileage-taxed': true } as any}
+              onChange={e => setWageForm((p: any) => ({ ...p, mileage_taxed: e.target.checked }))} />}
+            label={<Box>
+              <Typography variant="body2">Mileage is taxed</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {wageForm.mileage_taxed ? 'Added to gross pay and taxed with the wage.' : 'Not taxed: a reimbursement added to net pay.'}
+              </Typography>
+            </Box>}
+          />
+          <TextField
             label="Effective From"
             type="date" size="small" fullWidth
             value={wageForm.effective_from}
@@ -748,6 +768,8 @@ function EmployeesSection() {
               hourly_rate: wageForm.hourly_rate ? Number(wageForm.hourly_rate) : null,
               base_salary: wageForm.base_salary ? Number(wageForm.base_salary) : 0,
               tax_percentage: wageForm.tax_percentage ? Number(wageForm.tax_percentage) : 0,
+              mileage_rate: wageForm.mileage_rate !== '' && wageForm.mileage_rate != null ? Number(wageForm.mileage_rate) : null,
+              mileage_taxed: Boolean(wageForm.mileage_taxed),
               pay_frequency: wageForm.pay_frequency,
               effective_from: wageForm.effective_from,
             })}
@@ -2482,11 +2504,11 @@ function AttendanceTimesheetsTab() {
         <TableContainer>
           <Table size="small">
             <TableHead><TableRow>
-              {['#','Employee','Date','Day Status','Hours','Daily Wage','Overtime','Project','Review Status','Actions'].map(h => <Th key={h}>{h}</Th>)}
+              {['#','Employee','Date','Day Status','Hours','Miles','Daily Wage','Overtime','Project','Review Status','Actions'].map(h => <Th key={h}>{h}</Th>)}
             </TableRow></TableHead>
             <TableBody>
               {list.length === 0
-                ? <TableRow><TableCell colSpan={10} align="center" sx={{ py: 4 }}>No timesheet records for this month. Use "Generate from Attendance" to auto-populate.</TableCell></TableRow>
+                ? <TableRow><TableCell colSpan={11} align="center" sx={{ py: 4 }}>No timesheet records for this month. Use "Generate from Attendance" to auto-populate.</TableCell></TableRow>
                 : list.map((ts: any, i: number) => {
                   const rowNumber = tsPage * TS_PAGE_SIZE + i + 1
                   const ds = DAY_STATUS_META[ts.day_status] ?? { label: ts.day_status ?? '—', color: 'default' }
@@ -2509,6 +2531,11 @@ function AttendanceTimesheetsTab() {
                       </TableCell>
                       <TableCell sx={{ fontWeight: 700, color: 'primary.main' }}>
                         {(ts.hours_worked ?? ts.hours ?? 0).toFixed(2)}h
+                      </TableCell>
+                      <TableCell data-timesheet-miles sx={{ whiteSpace: 'nowrap' }}>
+                        {Number(ts.miles) > 0
+                          ? `${Number(ts.miles).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi`
+                          : <Typography variant="caption" color="text.disabled">—</Typography>}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>
                         {ts.daily_wage_earned != null
@@ -2940,7 +2967,7 @@ function PayrollSection() {
           <TableContainer>
             <Table size="small">
               <TableHead><TableRow>
-                {['Employee', 'Hours', 'Overtime', 'Gross Pay', 'Deductions', 'Tax', 'Net Pay', ''].map(h => <Th key={h}>{h}</Th>)}
+                {['Employee', 'Hours', 'Overtime', 'Mileage', 'Gross Pay', 'Deductions', 'Tax', 'Net Pay', ''].map(h => <Th key={h}>{h}</Th>)}
               </TableRow></TableHead>
               <TableBody>
                 {(slipRun?.payslips ?? []).map((p: any) => (
@@ -2962,6 +2989,19 @@ function PayrollSection() {
                             {Number(p.overtime_pay) > 0 && !p.overtime_in_gross && <Typography variant="caption" color="warning.main">Not in gross pay</Typography>}
                           </Box>
                         </Tooltip>
+                      ) : <Typography variant="caption" color="text.disabled">—</Typography>}
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }} data-payslip-mileage>
+                      {Number(p.mileage_miles) > 0 ? (
+                        <Box>
+                          <Typography variant="body2" fontWeight={600}>
+                            {Number(p.mileage_miles).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi
+                            {Number(p.mileage_pay) > 0 ? ` · ${Number(p.mileage_pay).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : ''}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {Number(p.mileage_pay) > 0 ? (p.mileage_taxed ? 'Taxed, in gross pay' : 'Untaxed, added to net pay') : 'No per-mile rate: not paid'}
+                          </Typography>
+                        </Box>
                       ) : <Typography variant="caption" color="text.disabled">—</Typography>}
                     </TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>{Number(p.gross_pay ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
@@ -2990,6 +3030,7 @@ function PayrollSection() {
                     <TableRow sx={{ bgcolor: 'rgba(101,80,189,0.07)' }}>
                       <TableCell><Typography fontWeight={600}>Total</Typography></TableCell>
                       <TableCell><Typography fontWeight={700}>{totalHrs.toFixed(1)}h</Typography></TableCell>
+                      <TableCell />
                       <TableCell />
                       <TableCell><Typography fontWeight={700}>{Number(slipRun.total_gross ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</Typography></TableCell>
                       <TableCell><Typography fontWeight={700} color="error.main">{totalDed > 0 ? `−${totalDed.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : '—'}</Typography></TableCell>

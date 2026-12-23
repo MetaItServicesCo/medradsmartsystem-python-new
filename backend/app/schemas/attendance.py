@@ -99,6 +99,8 @@ class AttendanceEventResponse(BaseModel):
     original_event_time: Optional[datetime] = None
     reviewed_at: Optional[datetime] = None
     break_minutes: Optional[int] = None
+    miles: Optional[float] = None
+    miles_requested: Optional[float] = None
     created_by_id: Optional[int] = None
     created_at: datetime
     user: AttendanceUserBrief

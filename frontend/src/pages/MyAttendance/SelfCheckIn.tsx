@@ -21,6 +21,7 @@ import { toast } from 'react-toastify'
 
 import {
   fetchMyAttendanceStatus, markMyAttendance, type AttendanceEventType, type MyAttendanceMark,
+  parseMiles,
 } from '@/api/attendance'
 import { asUtc } from '@/utils/attendanceTime'
 import type { LocationProblem } from '@/utils/markLocation'
@@ -105,6 +106,7 @@ const SelfCheckIn = () => {
   const [note, setNote] = useState('')
   // The break asked at check-out, as typed.
   const [breakText, setBreakText] = useState('')
+  const [milesText, setMilesText] = useState('')
   // undefined while it is being read, so nothing is marked before it is known.
   const [location, setLocation] = useState<Location | null | undefined>(undefined)
   const [locationProblem, setLocationProblem] = useState<LocationProblem | null>(null)
@@ -158,6 +160,7 @@ const SelfCheckIn = () => {
     setNote('')
     // The policy's break as a starting answer; with no policy break it starts empty, to be answered.
     setBreakText(statusQ.data?.break_minutes ? String(statusQ.data.break_minutes) : '')
+    setMilesText('')
     setPhoto(null)
     setPhotoUrl('')
     setPhase('camera')
@@ -213,13 +216,25 @@ const SelfCheckIn = () => {
     return { break_minutes: minutes }
   }
 
+  // Every check-out asks for the miles driven; 0 when none.
+  const checkOutFields = (): { break_minutes?: number; miles?: number } | null => {
+    const breakAnswer = breakFields()
+    if (!breakAnswer || action !== 'check_out') return breakAnswer
+    const miles = parseMiles(milesText)
+    if (miles === null) {
+      toast.warning('Enter the miles you drove today, 0 to 1,000 (0 if none)')
+      return null
+    }
+    return { ...breakAnswer, miles }
+  }
+
   const takePhotoAndMark = () => {
     const video = videoRef.current
     if (!action || !video || !video.videoWidth) {
       setProblem('The camera is not ready yet.')
       return
     }
-    const breakAnswer = breakFields()
+    const breakAnswer = checkOutFields()
     if (!breakAnswer) return
     const canvas = document.createElement('canvas')
     canvas.width = video.videoWidth
@@ -243,7 +258,7 @@ const SelfCheckIn = () => {
       toast.warning('Say why it is marked by hand')
       return
     }
-    const breakAnswer = breakFields()
+    const breakAnswer = checkOutFields()
     if (!breakAnswer) return
     mark.mutate({ event_type: action, photo, manual: true, note: note.trim(), ...locationFields(), ...breakAnswer })
   }
@@ -330,6 +345,29 @@ const SelfCheckIn = () => {
                 <Button size="small" variant={breakText === '0' ? 'contained' : 'outlined'} data-no-break
                   onClick={() => setBreakText('0')} sx={{ textTransform: 'none', fontWeight: 600 }}>
                   No break
+                </Button>
+              </Box>
+            </Box>
+          )}
+          {action === 'check_out' && (
+            <Box data-miles-question sx={{ mb: 1.5, p: 1.5, borderRadius: '12px', bgcolor: '#F9FAFB', border: '1px solid #EAECF0' }}>
+              <Typography sx={{ fontWeight: 600, color: '#1E1B4B' }}>Miles driven today</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                Miles you drove for work since you checked in. Enter 0 if you drove none.
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                <TextField
+                  label="Miles"
+                  type="number"
+                  size="small"
+                  value={milesText}
+                  onChange={event => setMilesText(event.target.value)}
+                  inputProps={{ min: 0, max: 1000, step: 0.1, inputMode: 'decimal', 'data-miles-input': true }}
+                  sx={{ width: 160 }}
+                />
+                <Button size="small" variant={milesText === '0' ? 'contained' : 'outlined'} data-no-miles
+                  onClick={() => setMilesText('0')} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                  No miles
                 </Button>
               </Box>
             </Box>

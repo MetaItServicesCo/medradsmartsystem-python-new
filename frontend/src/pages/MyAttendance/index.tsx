@@ -19,7 +19,7 @@ import { EventAvailable, KeyboardArrowDown, KeyboardArrowUp, LaptopWindowsOutlin
 import { FilterCard, ListCard, PageHeader, StatSummary, StatusChip, cardSx, hideBelow, listHeadCellSx, listTableSx } from '@/components/ui'
 
 import {
-  fetchMyAttendanceRegister, noteMyAttendanceEvent, type RegisterDay, type RegisterScan,
+  fetchMyAttendanceRegister, noteMyAttendanceEvent, parseMiles, requestMyMilesChange, type RegisterDay, type RegisterScan,
 } from '@/api/attendance'
 import { apiErrorMessage } from '@/utils/apiError'
 import { clock12, eventClock12, eventLocalDate, zoneShortName } from '@/utils/attendanceTime'
@@ -105,6 +105,21 @@ const MyAttendance = () => {
     setNoting(scan)
     setNoteText(scan.employee_note || '')
     saveNote.reset()
+  }
+  // Changing my miles: it waits for HR, and the recorded miles are paid until HR approves.
+  const [milesScan, setMilesScan] = useState<RegisterScan | null>(null)
+  const [milesText, setMilesText] = useState('')
+  const saveMiles = useMutation({
+    mutationFn: () => requestMyMilesChange(milesScan!.id, parseMiles(milesText)!),
+    onSuccess: () => {
+      setMilesScan(null)
+      queryClient.invalidateQueries({ queryKey: ['my-attendance-register'] })
+    },
+  })
+  const startMiles = (scan: RegisterScan) => {
+    setMilesScan(scan)
+    setMilesText(String(scan.miles_requested ?? scan.miles ?? ''))
+    saveMiles.reset()
   }
   const rangeValid = Boolean(from && to && from <= to)
 
@@ -324,6 +339,20 @@ const MyAttendance = () => {
                                         {scan.break_minutes === 0 ? 'You said you took no break' : `You said your break was ${scan.break_minutes} minutes`}
                                       </Typography>
                                     )}
+                                    {scan.event_type === 'check_out' && (
+                                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 0.5 }} data-my-miles={scan.id}>
+                                        <Typography variant="caption" color="text.secondary">
+                                          {scan.miles == null ? 'No miles recorded' : `Miles driven: ${formatMiles(scan.miles)}`}
+                                        </Typography>
+                                        {scan.miles_requested != null && (
+                                          <Chip size="small" color="warning" variant="outlined" label={`Change to ${formatMiles(scan.miles_requested)} waiting for HR`} />
+                                        )}
+                                        <Button size="small" onClick={e => { e.stopPropagation(); startMiles(scan) }} data-change-miles={scan.id}
+                                          sx={{ minHeight: 28, py: 0, textTransform: 'none' }}>
+                                          Change miles
+                                        </Button>
+                                      </Box>
+                                    )}
                                     {scan.employee_note && (
                                       <Typography variant="body2" sx={{ mt: 0.5 }} data-my-note><b>Your note:</b> {scan.employee_note}</Typography>
                                     )}
@@ -387,8 +416,40 @@ const MyAttendance = () => {
           </Button>
         </DialogActions>
       </Dialog>
+      <Dialog open={Boolean(milesScan)} onClose={() => !saveMiles.isPending && setMilesScan(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Change your miles</DialogTitle>
+        <DialogContent>
+          {milesScan && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+              Check-out at {eventClock12(milesScan.event_time, milesScan.timezone)} on {eventLocalDate(milesScan.event_time, milesScan.timezone)}.
+              Recorded: {milesScan.miles == null ? 'none' : formatMiles(milesScan.miles)}.
+            </Typography>
+          )}
+          <Alert severity="info" sx={{ mb: 2 }} data-miles-hr-note>
+            HR will review this change before it is paid. Until then, the miles already recorded are paid.
+          </Alert>
+          <TextField
+            autoFocus fullWidth size="small" type="number" label="Miles driven"
+            value={milesText} onChange={e => setMilesText(e.target.value)}
+            inputProps={{ min: 0, max: 1000, step: 0.1, inputMode: 'decimal', 'data-miles-change-input': true }}
+            helperText="0 to 1,000 a day"
+          />
+          {saveMiles.isError && (
+            <Alert severity="error" sx={{ mt: 1.5 }}>{apiErrorMessage(saveMiles.error, 'The change could not be sent.')}</Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setMilesScan(null)} disabled={saveMiles.isPending}>Cancel</Button>
+          <Button variant="contained" onClick={() => saveMiles.mutate()} data-save-miles
+            disabled={parseMiles(milesText) === null || saveMiles.isPending}>
+            Send to HR
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }
+
+const formatMiles = (miles: number) => `${Number(miles).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi`
 
 export default MyAttendance

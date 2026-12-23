@@ -58,6 +58,9 @@ export interface AttendanceEvent {
   original_event_time?: string | null
   /** When HR decided on it; the employee's note is locked from then. */
   reviewed_at?: string | null
+  /** On a check-out: the miles paid, and an employee's change waiting for HR. */
+  miles?: number | null
+  miles_requested?: number | null
   created_by_id?: number | null
   created_at: string
   user: AttendanceUserBrief
@@ -226,6 +229,8 @@ export const recognizeAttendanceFace = async (
     device_timezone?: string
     /** On a check-out: the break taken, when none was marked. 0 = no break. */
     break_minutes?: number
+    /** On a check-out: the miles driven. 0 = none. */
+    miles?: number
   } = { event_type: 'check_in' }
 ): Promise<AttendanceFaceRecognitionResponse> => {
   const form = new FormData()
@@ -235,6 +240,7 @@ export const recognizeAttendanceFace = async (
   if (payload.device_label) form.append('device_label', payload.device_label)
   if (payload.device_timezone) form.append('device_timezone', payload.device_timezone)
   if (payload.break_minutes != null) form.append('break_minutes', String(payload.break_minutes))
+  if (payload.miles != null) form.append('miles', String(payload.miles))
   const res = await apiClient.post('/attendance/face/recognize', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
@@ -342,6 +348,8 @@ export interface MyAttendanceMark {
   location_problem?: string
   /** On a check-out: the break taken, when none was recorded. 0 = no break. */
   break_minutes?: number
+  /** On a check-out: the miles driven. 0 = none. */
+  miles?: number
 }
 
 /** A mark's photo. Biometric, so never a public link: fetched with the user's login. */
@@ -363,6 +371,7 @@ export const markMyAttendance = async (mark: MyAttendanceMark): Promise<MyAttend
   if (mark.manual) form.append('manual', 'true')
   if (mark.note) form.append('note', mark.note)
   if (mark.break_minutes !== undefined) form.append('break_minutes', String(mark.break_minutes))
+  if (mark.miles !== undefined) form.append('miles', String(mark.miles))
   if (mark.latitude !== undefined && mark.longitude !== undefined) {
     form.append('latitude', String(mark.latitude))
     form.append('longitude', String(mark.longitude))
@@ -421,6 +430,9 @@ export interface RegisterScan {
   reviewed: boolean
   /** On a check-out: the break the employee said they took. */
   break_minutes?: number | null
+  /** On a check-out: the miles paid, and the employee's change waiting for HR. */
+  miles?: number | null
+  miles_requested?: number | null
 }
 
 export interface RegisterTotals {
@@ -507,5 +519,37 @@ export const fetchMyAttendanceRegister = async (
 /** Add or change your note on one of your own scans; HR sees it for review. */
 export const noteMyAttendanceEvent = async (eventId: number, note: string): Promise<AttendanceEvent> => {
   const res = await apiClient.post(`/attendance/me/events/${eventId}/dispute`, { reason: note })
+  return res.data
+}
+
+// ── Mileage ──────────────────────────────────────────────────────────────────
+
+/** The most miles a day can carry; the server refuses more. */
+export const MAX_DAY_MILES = 1000
+
+/** Reads a miles answer: 0 to 1,000, one decimal. Null when it is not one. */
+export const parseMiles = (text: string): number | null => {
+  if (text.trim() === '') return null
+  const miles = Number(text)
+  return Number.isFinite(miles) && miles >= 0 && miles <= MAX_DAY_MILES ? Math.round(miles * 10) / 10 : null
+}
+
+/** Ask to change the miles on my own check-out; HR approves it before it is paid. */
+export const requestMyMilesChange = async (eventId: number, miles: number): Promise<AttendanceEvent> => {
+  const res = await apiClient.post(`/attendance/me/events/${eventId}/miles`, { miles })
+  return res.data
+}
+
+/** HR: approve or reject an employee's change, or set the miles outright. */
+export const decideEventMiles = async (
+  eventId: number,
+  payload: { action: 'approve' | 'reject' } | { action: 'set'; miles: number },
+): Promise<AttendanceEvent> => {
+  const res = await apiClient.patch(`/attendance/events/${eventId}/miles`, payload)
+  return res.data
+}
+
+export const fetchMileageRequests = async (): Promise<AttendanceEventListResponse> => {
+  const res = await apiClient.get('/attendance/mileage-requests')
   return res.data
 }

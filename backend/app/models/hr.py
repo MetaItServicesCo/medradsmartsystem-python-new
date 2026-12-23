@@ -453,6 +453,9 @@ class PayrollConfig(Base):
     hourly_rate          = Column(Numeric(10, 4), nullable=True)
     tax_percentage       = Column(Float, default=0.0, nullable=False)
     overtime_multiplier  = Column(Float, default=1.5, nullable=False)
+    # Paid per mile driven, in `currency`; taxed with the wage, or added to net pay untaxed.
+    mileage_rate         = Column(Numeric(10, 4), nullable=True)
+    mileage_taxed        = Column(Boolean, default=False, server_default=false(), nullable=False)
     pay_frequency        = Column(SQLEnum(PayFrequency), default=PayFrequency.MONTHLY, nullable=False)
     effective_from       = Column(Date, nullable=False)
     is_active            = Column(Boolean, default=True, nullable=False)
@@ -498,6 +501,10 @@ class Payslip(Base):
     overtime_pay      = Column(Numeric(12, 2), default=0, server_default="0", nullable=False)
     overtime_currency = Column(String(3), nullable=True)
     overtime_in_gross = Column(Boolean, default=False, server_default=false(), nullable=False)
+    # Miles driven and their pay, in the pay currency; in gross pay (taxed) or added to net pay.
+    mileage_miles   = Column(Float, default=0, server_default="0", nullable=False)
+    mileage_pay     = Column(Numeric(12, 2), default=0, server_default="0", nullable=False)
+    mileage_taxed   = Column(Boolean, default=False, server_default=false(), nullable=False)
     notes           = Column(Text, nullable=True)
     created_at      = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at      = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -699,6 +706,8 @@ class Timesheet(Base):
     overtime_pay            = Column(Float, nullable=True)
     overtime_currency       = Column(String(3), nullable=True)
     overtime_status         = Column(String(10), nullable=True, index=True)
+    # Miles driven that day: the sum of its check-outs' miles.
+    miles                   = Column(Float, default=0, server_default="0", nullable=False)
     created_at              = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at              = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 

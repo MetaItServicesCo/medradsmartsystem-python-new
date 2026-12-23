@@ -108,6 +108,11 @@ class AttendanceEvent(Base):
     reviewed_at = Column(DateTime, nullable=True)
     # On a check-out with no break recorded: the break the employee says they took.
     break_minutes = Column(Integer, nullable=True)
+    # On a check-out: the miles driven, as counted for pay. An employee's later
+    # change waits in miles_requested until HR approves it (then it becomes miles).
+    miles = Column(Float, nullable=True)
+    miles_requested = Column(Float, nullable=True)
+    miles_requested_at = Column(DateTime, nullable=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

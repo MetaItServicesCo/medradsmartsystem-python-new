@@ -132,6 +132,8 @@ def _event_payload(event: AttendanceEvent) -> dict[str, Any]:
         "original_event_time": event.original_event_time,
         "reviewed_at": event.reviewed_at,
         "break_minutes": event.break_minutes,
+        "miles": event.miles,
+        "miles_requested": event.miles_requested,
         "created_by_id": event.created_by_id,
         "created_at": event.created_at,
         "user": {
@@ -667,11 +669,14 @@ def recognize_face_attendance(
     device_timezone: Optional[str] = Form(None),
     # On a check-out: the break taken, when none was marked. 0 = no break.
     break_minutes: Optional[int] = Form(None),
+    # On a check-out: the miles driven since the check-in. 0 = none.
+    miles: Optional[float] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_attendance_manager),
 ) -> Any:
     if break_minutes is not None and not 0 <= break_minutes <= 720:
         raise HTTPException(status_code=422, detail="A break is 0 to 720 minutes")
+    miles = _checked_miles(miles)
     image, content = _read_upload_image(file)
     embedding, face, faces, top_face = _extract_embedding(image)
     if not face or not embedding:
@@ -764,6 +769,10 @@ def recognize_face_attendance(
         break_minutes is not None and not _break_answer_applies(db, best_profile.user_id)
     ):
         break_minutes = None
+    if event_enum != AttendanceEventType.CHECK_OUT:
+        miles = None
+    elif miles is not None:
+        _check_day_miles(db, best_profile.user_id, miles, datetime.utcnow())
 
     os.makedirs(ATTENDANCE_UPLOAD_DIR, exist_ok=True)
     stored_name = f"face_event_{uuid.uuid4().hex}.jpg"
@@ -796,6 +805,7 @@ def recognize_face_attendance(
         device_label=device_label,
         image_url=image_url,
         break_minutes=break_minutes,
+        miles=miles,
         created_by_id=current_user.id,
     )
     db.add(event)
@@ -812,6 +822,7 @@ def recognize_face_attendance(
             "verification_status": verification_status.value,
             "event_type": event_enum.value,
             "break_minutes": break_minutes,
+            "miles": miles,
             "liveness_score": round(liveness_score, 4),
             "liveness_mode": liveness_mode,
         },
@@ -1186,6 +1197,8 @@ def _register_scan(event: AttendanceEvent) -> dict[str, Any]:
         "location_place": event.location_place,
         "reviewed": event.reviewed_at is not None,
         "break_minutes": event.break_minutes,
+        "miles": event.miles,
+        "miles_requested": event.miles_requested,
     }
 
 
@@ -1295,6 +1308,171 @@ def dispute_my_attendance_event(
                  current_user, {"reason": reason[:500]})
     db.commit()
     return _event_payload(_event_query(db).filter(AttendanceEvent.id == event.id).first())
+
+
+# ── Mileage ──────────────────────────────────────────────────────────────────
+# Miles driven are asked at every check-out and paid in payroll at the wage's
+# per-mile rate. HR may change them at any time; an employee's own change waits
+# for HR, and can be made only until payroll for that day has been processed.
+
+MAX_DAY_MILES = 1000.0
+
+
+def _checked_miles(miles: Optional[float]) -> Optional[float]:
+    if miles is None:
+        return None
+    if not 0 <= miles <= MAX_DAY_MILES:
+        raise HTTPException(status_code=422, detail="Miles are 0 to 1,000 a day")
+    return round(float(miles), 1)
+
+
+def _check_day_miles(db: Session, user_id: int, miles: float, at: datetime,
+                     exclude_id: Optional[int] = None) -> None:
+    """Refuse more than 1,000 miles in a day, counting the other check-outs.
+
+    shortcut: "a day" is the 24 hours before the check-out, not the calendar
+    day; enough to stop a typo, upgrade if split shifts across midnight matter.
+    """
+    query = db.query(AttendanceEvent).filter(
+        AttendanceEvent.user_id == user_id,
+        AttendanceEvent.event_type == AttendanceEventType.CHECK_OUT,
+        AttendanceEvent.event_time >= at - timedelta(hours=24),
+        AttendanceEvent.event_time <= at,
+        AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
+    )
+    if exclude_id is not None:
+        query = query.filter(AttendanceEvent.id != exclude_id)
+    others = sum(float(e.miles or 0) for e in query.all())
+    if others + miles > MAX_DAY_MILES:
+        raise HTTPException(
+            status_code=422,
+            detail="That makes {:,.1f} miles in a day; the most is 1,000".format(others + miles),
+        )
+
+
+def _payroll_processed_for(db: Session, day: Optional[date]) -> bool:
+    from app.models.hr import PayrollRun, PayrollRunStatus
+    if day is None:
+        return False
+    return db.query(PayrollRun.id).filter(
+        PayrollRun.period_start <= day,
+        PayrollRun.period_end >= day,
+        PayrollRun.status.in_([PayrollRunStatus.PROCESSED, PayrollRunStatus.PAID]),
+    ).first() is not None
+
+
+def _refresh_timesheet_miles(db: Session, event: AttendanceEvent, current_user: User) -> None:
+    """Carry a mileage change into the timesheet rows already written for that
+    month, so payroll pays it without HR regenerating by hand. A month nobody
+    has generated yet is left alone; generating it later picks the miles up."""
+    from app.api.v1.endpoints.hr import generate_timesheets
+    from app.models.hr import Timesheet
+    from app.schemas.hr import GenerateTimesheetRequest
+    day = local_date_of(event)
+    if day is None:
+        return
+    # The day before too: a night shift's check-out belongs to the day it started.
+    for month_day in sorted({day.replace(day=1), (day - timedelta(days=1)).replace(day=1)}):
+        next_month = (month_day + timedelta(days=32)).replace(day=1)
+        written = db.query(Timesheet.id).filter(
+            Timesheet.user_id == event.user_id,
+            Timesheet.source == "attendance",
+            Timesheet.work_date >= month_day,
+            Timesheet.work_date < next_month,
+        ).first()
+        if written:
+            generate_timesheets(GenerateTimesheetRequest(
+                year=month_day.year, month=month_day.month, user_id=event.user_id,
+            ), db=db, current_user=current_user)
+
+
+class MilesChange(BaseModel):
+    miles: float = Field(ge=0, le=MAX_DAY_MILES)
+
+
+@router.post("/me/events/{event_id}/miles")
+def request_my_miles_change(
+    event_id: int,
+    payload: MilesChange,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_my_attendance),
+) -> Any:
+    """Ask to change the miles on one of my own check-outs. HR approves it
+    before it is paid; until then the miles already recorded are paid."""
+    event = db.query(AttendanceEvent).filter(
+        AttendanceEvent.id == event_id,
+        AttendanceEvent.user_id == current_user.id,
+    ).first()
+    if not event or event.event_type != AttendanceEventType.CHECK_OUT:
+        raise HTTPException(status_code=404, detail="Check-out not found")
+    if _payroll_processed_for(db, local_date_of(event)):
+        raise HTTPException(status_code=400, detail="Payroll for this day has been processed, so ask HR to change the miles")
+    miles = _checked_miles(payload.miles)
+    _check_day_miles(db, current_user.id, miles, event.event_time, exclude_id=event.id)
+    if event.miles is not None and miles == round(float(event.miles), 1):
+        # Back to what is already recorded: nothing left for HR to approve.
+        event.miles_requested = None
+        event.miles_requested_at = None
+    else:
+        event.miles_requested = miles
+        event.miles_requested_at = datetime.utcnow()
+    log_activity(db, "attendance_events", event.id, "ATTENDANCE_MILES_REQUESTED", current_user,
+                 {"miles": event.miles, "requested": miles})
+    db.commit()
+    return _event_payload(_event_query(db).filter(AttendanceEvent.id == event.id).first())
+
+
+class MilesDecision(BaseModel):
+    # approve or reject the employee's change; or set the miles outright.
+    action: str = Field(pattern="^(approve|reject|set)$")
+    miles: Optional[float] = Field(default=None, ge=0, le=MAX_DAY_MILES)
+
+
+@router.patch("/events/{event_id}/miles")
+def decide_event_miles(
+    event_id: int,
+    payload: MilesDecision,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_attendance_manager),
+) -> Any:
+    event = _apply_facility_scope(_event_query(db), AttendanceEvent.facility_id, db, current_user) \
+        .filter(AttendanceEvent.id == event_id).first()
+    if not event or event.event_type != AttendanceEventType.CHECK_OUT:
+        raise HTTPException(status_code=404, detail="Check-out not found")
+    before = event.miles
+    if payload.action == "set":
+        if payload.miles is None:
+            raise HTTPException(status_code=422, detail="Enter the miles")
+        miles = _checked_miles(payload.miles)
+        _check_day_miles(db, event.user_id, miles, event.event_time, exclude_id=event.id)
+        event.miles = miles
+    elif event.miles_requested is None:
+        raise HTTPException(status_code=400, detail="There is no mileage change waiting on this check-out")
+    elif payload.action == "approve":
+        _check_day_miles(db, event.user_id, event.miles_requested, event.event_time, exclude_id=event.id)
+        event.miles = event.miles_requested
+    requested = event.miles_requested
+    event.miles_requested = None
+    event.miles_requested_at = None
+    log_activity(db, "attendance_events", event.id, "ATTENDANCE_MILES_" + payload.action.upper(), current_user,
+                 {"from": before, "to": event.miles, "requested": requested})
+    db.flush()
+    if event.miles != before:
+        _refresh_timesheet_miles(db, event, current_user)
+    db.commit()
+    return _event_payload(_event_query(db).filter(AttendanceEvent.id == event.id).first())
+
+
+@router.get("/mileage-requests")
+def read_mileage_requests(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_attendance_manager),
+) -> Any:
+    """Every employee mileage change still waiting for HR, oldest first."""
+    query = _apply_facility_scope(_event_query(db), AttendanceEvent.facility_id, db, current_user) \
+        .filter(AttendanceEvent.miles_requested.isnot(None))
+    items = query.order_by(AttendanceEvent.miles_requested_at.asc()).limit(500).all()
+    return {"items": [_event_payload(e) for e in items], "total": len(items)}
 
 
 # ── Self check-in ────────────────────────────────────────────────────────────
@@ -1413,6 +1591,7 @@ def mark_my_attendance(
     device_timezone: Optional[str] = Form(None),
     device_label: Optional[str] = Form(None),
     break_minutes: Optional[int] = Form(None),
+    miles: Optional[float] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_my_attendance),
 ) -> Any:
@@ -1434,8 +1613,10 @@ def mark_my_attendance(
     note = (note or "").strip()[:1000] or None
     if event_enum != AttendanceEventType.CHECK_OUT:
         break_minutes = None
+        miles = None
     elif break_minutes is not None and not 0 <= break_minutes <= 720:
         raise HTTPException(status_code=422, detail="A break is 0 to 720 minutes")
+    miles = _checked_miles(miles)
 
     recent = (
         db.query(AttendanceEvent)
@@ -1459,6 +1640,8 @@ def mark_my_attendance(
 
     if break_minutes is not None and not _break_answer_applies(db, current_user.id):
         break_minutes = None
+    if miles is not None:
+        _check_day_miles(db, current_user.id, miles, datetime.utcnow())
 
     profile, references = _own_face_references(db, current_user)
     content: Optional[bytes] = None
@@ -1541,6 +1724,7 @@ def mark_my_attendance(
         location_accuracy_m=location_accuracy_m,
         location_problem=location_problem,
         break_minutes=break_minutes,
+        miles=miles,
         created_by_id=current_user.id,
     )
     db.add(event)
@@ -1548,6 +1732,7 @@ def mark_my_attendance(
     log_activity(db, "attendance_events", event.id, "ATTENDANCE_SELF_CHECKIN", current_user, {
         "event_type": event_enum.value,
         "break_minutes": break_minutes,
+        "miles": miles,
         "source": source.value,
         "verification_status": verification_status.value,
         "located": latitude is not None,
