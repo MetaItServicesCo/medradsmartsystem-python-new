@@ -26,7 +26,7 @@ from app import anam, contact, graph, kb, knowledge  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.prompts import (ASK_CONTACT, ASK_REACH, CUSTOM, DEMO_BUTTON, ESCALATED, NO_ANSWER, PERSON,  # noqa: E402
-                         SEARCH_DOWN, UNAVAILABLE)
+                         POSITIONING, SEARCH_DOWN, UNAVAILABLE)
 
 failures: list[str] = []
 
@@ -168,7 +168,9 @@ ok("model, streaming and reasoning effort sent", req["model"] == "openai/gpt-oss
 ok("reply reserve kept close to what a reply needs", req["max_tokens"] == 270, req.get("max_tokens"))
 ok("prompt comes first (cacheable), the guide is never sent whole, its rules section no longer appended",
    req["messages"][0]["role"] == "system" and knowledge.RULES[:200] not in req["messages"][0]["content"]
-   and all(body[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS), len(req["messages"][0]["content"]))
+   # the guide's "MedRad in brief" is built from positioning.md, which the prompt carries on purpose
+   and all(body.removeprefix(POSITIONING).strip()[:150] not in req["messages"][0]["content"] for _h, body in knowledge.SECTIONS),
+   len(req["messages"][0]["content"]))
 # The consultant prompt is about 10,500 characters (~2,000 tokens); half the guide still catches the guide being sent whole.
 ok("prompt is far smaller than the guide", len(req["messages"][0]["content"]) < len(knowledge.TEXT) / 2, len(req["messages"][0]["content"]))
 ok("leads off: search, escalate and ask (needs only) offered, model chooses",
@@ -185,9 +187,13 @@ ok("prompt: the guide's rules merged in (privacy, no account access, no medical 
    "Never ask for passwords, payment card numbers, bank details, patient information" in system
    and "The agent cannot access individual customer accounts, invoices, payments or service requests." in system
    and "Do not provide medical advice" in system and "including HIPAA, SOC 2 or FDA approval" in system)
-ok("approved positioning is searchable in the guide, not stated from the prompt",
-   "output as a service" not in system and "output as a service" in knowledge.TEXT
-   and "always scoped by the MedRad team" in knowledge.TEXT)
+ok("approved positioning in the prompt, read from positioning.md, and still in the guide for search",
+   " ".join(POSITIONING.split()) in system and "## ABOUT MedRad" in req["messages"][0]["content"]
+   and "built for companies that service, inspect, sell and rent medical equipment" in system
+   and "Approved facts about MedRad: state them without searching." in system
+   and any(body.startswith(POSITIONING) for _h, body in knowledge.SECTIONS))
+ok("positioning comes before the rules and the state note (fixed part, cacheable)",
+   req["messages"][0]["content"].index("## ABOUT MedRad") < req["messages"][0]["content"].index("## 1. MISSION"))
 ok("prompt: the consultant: explores a need MedRad doesn't cover, never promises it, hands it to the team",
    system.startswith("You are Crystal, the AI business consultant") and "be transparent that you are an AI assistant." in system
    and "Never promise feasibility" in system and "Call escalate_to_human with kind custom_requirement" in system

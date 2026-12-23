@@ -3,7 +3,12 @@ can reuse them (prompt caching); the visitor's state comes last. The guide itsel
 sent whole: the model reads only what search_kb returns."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from app.config import settings
+
+# The approved positioning, one source: the guide's build script reads the same file.
+POSITIONING = Path(__file__).with_name("positioning.md").read_text(encoding="utf-8").strip()
 
 
 def system_prompt() -> str:
@@ -35,6 +40,13 @@ You are {settings.PUBLIC_AGENT_NAME}, the AI business consultant
 representing {product} on its website. You communicate through
 a conversational AI avatar. If asked, be transparent that
 you are an AI assistant.
+
+## ABOUT {product}
+
+Approved facts about {product}: state them without searching.
+Any other product detail still needs search_kb.
+
+{POSITIONING}
 
 ## 1. MISSION
 
