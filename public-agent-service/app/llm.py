@@ -68,10 +68,13 @@ def _field(value: Any, name: str) -> Any:
     return value.get(name) if isinstance(value, dict) else getattr(value, name, None)
 
 
-def _log_usage(chunk: Any) -> None:
-    """Groq reports token counts in the last chunk, as usage or inside x_groq.
-    cached_tokens is the part of the prompt Groq reused from an earlier call (prompt caching)."""
-    usage = _field(chunk, "usage") or _field(_field(chunk, "x_groq"), "usage")
+def _usage(chunk: Any) -> Any:
+    """Groq's token counts, on the last chunks: as usage, inside x_groq, or both (logged once)."""
+    return _field(chunk, "usage") or _field(_field(chunk, "x_groq"), "usage")
+
+
+def _log_usage(usage: Any) -> None:
+    """cached_tokens is the part of the prompt Groq reused from an earlier call (prompt caching)."""
     if not usage:
         return
     cached = _field(_field(usage, "prompt_tokens_details"), "cached_tokens") or 0
@@ -98,8 +101,9 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
 
     text: list[str] = []
     calls: dict[int, dict[str, Any]] = {}
+    usage = None
     async for chunk in await _open(request):
-        _log_usage(chunk)
+        usage = _usage(chunk) or usage
         if not chunk.choices:
             continue
         if chunk.choices[0].finish_reason == "length":
@@ -118,6 +122,7 @@ async def stream(messages: list[dict[str, Any]], tools: list[dict[str, Any]],
                 call["name"] += part.function.name or ""
                 call["arguments"] += part.function.arguments or ""
 
+    _log_usage(usage)
     tool_calls = []
     for call in calls.values():
         try:
