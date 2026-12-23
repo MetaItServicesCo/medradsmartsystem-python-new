@@ -1330,23 +1330,35 @@ def _check_day_miles(db: Session, user_id: int, miles: float, at: datetime,
                      exclude_id: Optional[int] = None) -> None:
     """Refuse more than 1,000 miles in a day, counting the other check-outs.
 
-    shortcut: "a day" is the 24 hours before the check-out, not the calendar
-    day; enough to stop a typo, upgrade if split shifts across midnight matter.
+    A day is the 24 hours before a check-out. Every such day holding this
+    check-out is checked, so changing an earlier check-out counts later ones.
+
+    shortcut: "a day" is a rolling 24 hours, not the calendar day; enough to
+    stop a typo, upgrade if split shifts across midnight matter.
     """
-    query = db.query(AttendanceEvent).filter(
+    if exclude_id is not None:
+        recorded = db.query(AttendanceEvent.miles).filter(AttendanceEvent.id == exclude_id).scalar()
+        if recorded is not None and miles <= float(recorded):
+            return  # lowering never breaks the limit, and must stay possible on a day already over it
+    day = timedelta(hours=24)
+    query = db.query(AttendanceEvent.event_time, AttendanceEvent.miles).filter(
         AttendanceEvent.user_id == user_id,
         AttendanceEvent.event_type == AttendanceEventType.CHECK_OUT,
-        AttendanceEvent.event_time >= at - timedelta(hours=24),
-        AttendanceEvent.event_time <= at,
+        AttendanceEvent.event_time >= at - day,
+        AttendanceEvent.event_time <= at + day,
         AttendanceEvent.verification_status != AttendanceVerificationStatus.REJECTED,
     )
     if exclude_id is not None:
         query = query.filter(AttendanceEvent.id != exclude_id)
-    others = sum(float(e.miles or 0) for e in query.all())
-    if others + miles > MAX_DAY_MILES:
+    others = [(when, float(other or 0)) for when, other in query.all()]
+    most = max(
+        miles + sum(other for when, other in others if end - day <= when <= end)
+        for end in [at] + [when for when, _ in others if when > at]
+    )
+    if most > MAX_DAY_MILES:
         raise HTTPException(
             status_code=422,
-            detail="That makes {:,.1f} miles in a day; the most is 1,000".format(others + miles),
+            detail="That makes {:,.1f} miles in a day; the most is 1,000".format(most),
         )
 
 

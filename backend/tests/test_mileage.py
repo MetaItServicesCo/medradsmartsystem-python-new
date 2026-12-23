@@ -263,6 +263,29 @@ ok("  HR setting more than 1,000 is refused", as_user("hr").patch(f"/api/v1/atte
                                                                    json={"action": "set", "miles": 1200}).status_code == 422)
 ok("  set needs the miles", as_user("hr").patch(f"/api/v1/attendance/events/{out.id}/miles",
                                                 json={"action": "set"}).status_code == 422)
+# A later check-out the same day (as in the emulator test: 960 on an earlier one was let through).
+_db = Session()
+_db.add(AttendanceEvent(user_id=IDS["tech"], event_type=AttendanceEventType.CHECK_OUT, miles=42.5,
+                        event_time=datetime.utcnow() + timedelta(minutes=50), timezone="Asia/Karachi",
+                        source=AttendanceSource.FACE, verification_status=AttendanceVerificationStatus.VERIFIED))
+_db.commit()
+_db.close()
+r = as_user("tech").post(f"/api/v1/attendance/me/events/{out.id}/miles", json={"miles": 960})
+ok("raising an earlier check-out counts the later one that day", r.status_code == 422 and "1,002.5" in r.text, r.text[:160])
+ok("  HR setting it is refused the same way", as_user("hr").patch(f"/api/v1/attendance/events/{out.id}/miles",
+                                                                  json={"action": "set", "miles": 960}).status_code == 422)
+r = as_user("tech").post(f"/api/v1/attendance/me/events/{out.id}/miles", json={"miles": 957.5})
+ok("  exactly 1,000 with the later one is allowed", r.status_code == 200 and r.json()["miles_requested"] == 957.5, r.text[:160])
+_db = Session()
+_db.get(AttendanceEvent, out.id).miles = 990  # a day already over, from before this check existed
+_db.commit()
+_db.close()
+r = as_user("hr").patch(f"/api/v1/attendance/events/{out.id}/miles", json={"action": "set", "miles": 44})
+ok("  lowering is allowed on a day already over 1,000", r.status_code == 200, r.text[:160])
+_db = Session()
+_db.query(AttendanceEvent).filter(AttendanceEvent.user_id == IDS["tech"], AttendanceEvent.miles == 42.5).delete()
+_db.commit()
+_db.close()
 r = as_user("tech").get(f"/api/v1/attendance/me/register?date_from={date.today()}&date_to={date.today()}")
 scans = [s for d in r.json()["items"][0]["days"] for s in d["scans"]]
 ok("the employee's own register shows the miles", any(s["id"] == out.id and s["miles"] == 44 for s in scans), r.text[:200])
