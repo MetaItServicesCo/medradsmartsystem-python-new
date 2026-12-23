@@ -29,13 +29,17 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import TaskAltIcon from '@mui/icons-material/TaskAlt'
 import PriceCheckIcon from '@mui/icons-material/PriceCheck'
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
+import HistoryIcon from '@mui/icons-material/History'
+import UndoIcon from '@mui/icons-material/Undo'
+import { refundGoesToCard } from '@/utils/refundDestination'
 import { toast } from 'react-toastify'
 
 import { fetchAllInspectionQuotations, fetchInspectionQuotations, updateInspectionInvoice, type InspectionInvoice } from '@/api/inspections'
-import { fetchRentalInvoices, updateRentalInvoice, type RentalInvoice } from '@/api/rentals'
+import { fetchRentalInvoices, refundRentalInvoice, updateRentalInvoice, type RentalInvoice } from '@/api/rentals'
 import {
   fetchClientSalesQuotations,
   fetchSalesInvoices,
+  refundSalesInvoice,
   updateSalesInvoice,
   type SalesInvoice,
 } from '@/api/sales'
@@ -79,6 +83,9 @@ import {
   approveInvoiceForBilling,
   approveInvoicePaymentProof,
   fetchInvoicePaymentEvidence,
+  fetchInvoiceRevisions,
+  refundBillingInvoice,
+  type InvoiceRevision,
   fetchPaymentProofQueue,
   openPaymentProofFile,
   markInvoicePaid,
@@ -385,6 +392,19 @@ const paidAndRefunded = (invoice: InvoiceRefunds & { amount_paid: number; status
   status: invoiceStatus(invoice),
 })
 
+/** Paid beyond what the invoice now charges, after an edit lowered it: to give back. */
+const refundDue = (item: BillingItem) => (
+  item.billingKind === 'service_quotation' ? 0 : Math.max(0, Number((item.paid - item.amount).toFixed(2)))
+)
+
+/** The ledger as the server sends it, with which entries Square made: decides where a refund goes. */
+const refundTransactions = (item: BillingItem) => (
+  ((item.raw as { transactions?: { transaction_type: string; amount: number; is_square?: boolean }[] }).transactions) || []
+)
+
+/** Changed after payment: its paid versions are kept. */
+const hasPaidVersions = (item: BillingItem) => (item.transactions || []).some(t => t.transaction_type === 'edited_after_payment')
+
 const invoiceTransactions = (invoice: SalesInvoice | RentalInvoice | InspectionInvoice | ServiceInvoice): BillingTransaction[] => (
   (invoice.transactions || []).map(transaction => ({
     id: transaction.id,
@@ -492,6 +512,10 @@ const Billing = () => {
   const [shareTarget, setShareTarget] = useState<ServiceInvoiceShareTarget | null>(null)
   const [printDocumentType, setPrintDocumentType] = useState<PrintDocumentType>('invoice')
   const [editItem, setEditItem] = useState<BillingItem | null>(null)
+  const [refundItem, setRefundItem] = useState<BillingItem | null>(null)
+  const [refundForm, setRefundForm] = useState({ amount: '', payment_method: '', notes: '' })
+  const [versionsItem, setVersionsItem] = useState<BillingItem | null>(null)
+  const [versionItem, setVersionItem] = useState<BillingItem | null>(null)
   const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null)
   const [actionItem, setActionItem] = useState<BillingItem | null>(null)
   const [markPaidItem, setMarkPaidItem] = useState<BillingItem | null>(null)
@@ -1093,6 +1117,7 @@ const Billing = () => {
         line_items: data.line_items,
         labels: data.labels,
         summary_rows: data.summary_rows,
+        ...(data.edit_reason ? { edit_reason: data.edit_reason } : {}),
       }
 
       if (item.source === 'sales') {
@@ -1113,15 +1138,67 @@ const Billing = () => {
     onSuccess: async (updatedInvoice, variables) => {
       await invalidateBilling()
       setEditItem(null)
+      const due = Math.max(0, Number(updatedInvoice.amount_paid || 0) - Number(updatedInvoice.refunded_amount || 0) - Number(updatedInvoice.total_amount || 0))
       toast.success(
-        requiresBillingApproval(variables.item) && updatedInvoice.billing_approval_status === 'pending'
-          ? 'Invoice updated; billing approval is required'
-          : 'Invoice updated',
+        due > 0
+          ? `Invoice updated; ${money(due)} is due back to the customer. Use Record Refund.`
+          : requiresBillingApproval(variables.item) && updatedInvoice.billing_approval_status === 'pending'
+            ? 'Invoice updated; billing approval is required'
+            : 'Invoice updated',
       )
       publishBillingActivity(variables.item, 'Invoice details updated.')
     },
     onError: (err: any) => toast.error(err.response?.data?.detail || 'Failed to update invoice'),
   })
+
+  const refundMut = useMutation({
+    mutationFn: ({ item, amount, method, notes }: { item: BillingItem; amount: number; method: string; notes: string }) => {
+      const data = { amount, payment_method: method || undefined, notes: notes || undefined }
+      if (item.source === 'sales') return refundSalesInvoice(item.id, data)
+      if (item.source === 'rental') return refundRentalInvoice(item.id, data)
+      return refundBillingInvoice(item.id, data)
+    },
+    onSuccess: async (_result, variables) => {
+      await invalidateBilling()
+      setRefundItem(null)
+      toast.success(refundGoesToCard(refundTransactions(variables.item), variables.method)
+        ? `${money(variables.amount)} refunded to the card and recorded`
+        : `${money(variables.amount)} refund recorded in the invoice ledger`)
+      publishBillingActivity(variables.item, `Refund of ${money(variables.amount)} recorded.`)
+    },
+    onError: (err: any) => toast.error(err.response?.data?.detail || 'Could not record the refund'),
+  })
+
+  const versionsQ = useQuery({
+    queryKey: ['invoice-revisions', versionsItem?.id],
+    queryFn: () => fetchInvoiceRevisions(versionsItem!.id),
+    enabled: Boolean(versionsItem),
+  })
+
+  const openRefund = (item: BillingItem) => {
+    const due = refundDue(item)
+    setRefundForm({ amount: (due > 0 ? due : item.paid).toFixed(2), payment_method: '', notes: due > 0 ? 'Refund due after the invoice was changed' : '' })
+    setRefundItem(item)
+  }
+
+  // An invoice as it was when paid, from its kept copy: shown and printed with the standard layout.
+  const versionBillingItem = (item: BillingItem, revision: InvoiceRevision): BillingItem => {
+    const raw = revision.snapshot as any
+    return {
+      ...item,
+      number: raw.invoice_number || item.number,
+      customer: raw.customer_name || item.customer,
+      customerEmail: raw.customer_email ?? item.customerEmail,
+      amount: Number(raw.total_amount || 0),
+      ...paidAndRefunded(raw),
+      balance: Number(raw.balance_due || 0),
+      date: raw.issue_date || raw.created_at || item.date,
+      dueDate: raw.due_date ?? item.dueDate,
+      paymentMethod: raw.payment_method ?? item.paymentMethod,
+      transactions: invoiceTransactions(raw),
+      raw,
+    }
+  }
 
   const resetPayForm = () => {
     setPayMethod('credit_card')
@@ -1766,7 +1843,10 @@ const Billing = () => {
                         {money(item.paid)}
                         {Number(item.refunded || 0) > 0 && <Typography sx={{ color: '#B45309', fontSize: 11, fontWeight: 600 }}>{money(item.refunded)} refunded</Typography>}
                       </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: item.balance > 0 ? '#DC2626' : '#059669', whiteSpace: 'nowrap' }}>{money(item.balance)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: item.balance > 0 ? '#DC2626' : '#059669', whiteSpace: 'nowrap' }}>
+                        {money(item.balance)}
+                        {refundDue(item) > 0 && <Typography sx={{ color: '#B45309', fontSize: 11, fontWeight: 700 }}>Refund due {money(refundDue(item))}</Typography>}
+                      </TableCell>
                       <TableCell>
                         <Tooltip
                           title={
@@ -1970,6 +2050,18 @@ const Billing = () => {
             Print
           </MenuItem>
         )}
+        {actionItem && canApproveBilling && actionItem.billingKind !== 'service_quotation' && actionItem.paid > 0 && (
+          <MenuItem sx={ACTION_MENU_ITEM} onClick={() => { openRefund(actionItem); closeActions() }}>
+            <ListItemIcon><UndoIcon fontSize="small" sx={{ color: '#B45309' }} /></ListItemIcon>
+            {refundDue(actionItem) > 0 ? `Record Refund (${money(refundDue(actionItem))} due)` : 'Record Refund'}
+          </MenuItem>
+        )}
+        {actionItem && canEditInvoices && hasPaidVersions(actionItem) && (
+          <MenuItem sx={ACTION_MENU_ITEM} onClick={() => { setVersionsItem(actionItem); closeActions() }}>
+            <ListItemIcon><HistoryIcon fontSize="small" sx={{ color: '#6550BD' }} /></ListItemIcon>
+            Paid Versions
+          </MenuItem>
+        )}
         {/* Invoices go out only while there is a balance; service and inspection invoices once approved for billing.
             A sales or rental invoice paid another way (its lease, a saved card) is told when opened. */}
         {actionItem && canApproveBilling && (serviceInvoiceId(actionItem) != null || ['inspection', 'sales', 'rental'].includes(actionItem.source)) && actionItem.balance > 0 && String(actionItem.status) !== 'cancelled' && (
@@ -2134,6 +2226,136 @@ const Billing = () => {
         onOpenPaymentProof={(proofId, filename) => {
           void openPaymentProofFile(proofId, filename).catch(() => toast.error('Could not open payment proof'))
         }}
+      />
+
+      <Dialog open={Boolean(refundItem)} onClose={() => !refundMut.isPending && setRefundItem(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>Record Refund</DialogTitle>
+        <DialogContent dividers>
+          {refundItem && (
+            <Box sx={{ display: 'grid', gap: 2, pt: 1 }}>
+              <Card sx={{ p: 2, borderRadius: '14px', bgcolor: '#FFF7ED', border: '1px solid #FED7AA', boxShadow: 'none' }}>
+                <Typography sx={{ fontWeight: 600 }}>{refundItem.number}</Typography>
+                <Typography sx={{ color: '#9A3412', fontWeight: 600 }}>Refundable: {money(refundItem.paid)}</Typography>
+                {refundDue(refundItem) > 0 && (
+                  <Typography sx={{ color: '#9A3412', fontSize: 13 }}>
+                    {money(refundDue(refundItem))} is due back: the invoice now charges {money(refundItem.amount)}.
+                  </Typography>
+                )}
+                {refundGoesToCard(refundTransactions(refundItem), refundForm.payment_method) ? (
+                  <Typography sx={{ color: '#047857', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
+                    This will refund the amount to the customer's card through Square.
+                  </Typography>
+                ) : (
+                  <Typography sx={{ color: '#92400E', fontSize: 12, fontWeight: 600, mt: 0.5 }}>
+                    Recorded as a manual refund (return the money via the original method).
+                  </Typography>
+                )}
+              </Card>
+              <TextField
+                label="Refund Amount"
+                type="number"
+                value={refundForm.amount}
+                onChange={e => setRefundForm(prev => ({ ...prev, amount: e.target.value }))}
+                inputProps={{ min: 0, step: '0.01' }}
+                error={Number(refundForm.amount) > refundItem.paid}
+                helperText={Number(refundForm.amount) > refundItem.paid ? `At most ${money(refundItem.paid)}` : ' '}
+              />
+              {!refundGoesToCard(refundTransactions(refundItem), 'cheque') && (
+                <TextField select label="Refund Method" value={refundForm.payment_method} onChange={e => setRefundForm(prev => ({ ...prev, payment_method: e.target.value }))}>
+                  <MenuItem value="">Use original method</MenuItem>
+                  <MenuItem value="credit_card">Credit Card</MenuItem>
+                  <MenuItem value="cheque">Cheque</MenuItem>
+                  <MenuItem value="bank_transfer">Bank Transfer</MenuItem>
+                </TextField>
+              )}
+              <TextField label="Refund Notes" value={refundForm.notes} onChange={e => setRefundForm(prev => ({ ...prev, notes: e.target.value }))} multiline rows={3} inputProps={{ maxLength: 2000 }} />
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setRefundItem(null)} disabled={refundMut.isPending} sx={{ fontWeight: 600 }}>Cancel</Button>
+          <Button
+            variant="contained"
+            disabled={!refundItem || !(Number(refundForm.amount) > 0) || Number(refundForm.amount) > (refundItem?.paid || 0) || refundMut.isPending}
+            onClick={() => refundItem && refundMut.mutate({
+              item: refundItem,
+              amount: Number(Number(refundForm.amount).toFixed(2)),
+              method: refundForm.payment_method,
+              notes: refundForm.notes.trim(),
+            })}
+            sx={{ borderRadius: '12px', fontWeight: 600, textTransform: 'none' }}
+          >
+            {refundMut.isPending ? 'Processing…' : refundItem && refundGoesToCard(refundTransactions(refundItem), refundForm.payment_method) ? 'Refund to card' : 'Record Refund'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(versionsItem)} onClose={() => setVersionsItem(null)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: '22px' } }}>
+        <DialogTitle sx={{ fontWeight: 600, color: '#1E1B4B' }}>
+          Paid Versions · {versionsItem?.number}
+          <Typography sx={{ color: '#6B7280', fontSize: 13 }}>The invoice as it stood each time it was changed after payment.</Typography>
+        </DialogTitle>
+        <DialogContent dividers>
+          {versionsQ.isLoading ? (
+            <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={24} /></Box>
+          ) : versionsQ.isError ? (
+            <Alert severity="error">Could not load the paid versions.</Alert>
+          ) : (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Version</TableCell>
+                    <TableCell>Changed</TableCell>
+                    <TableCell>Reason</TableCell>
+                    <TableCell align="right">Total</TableCell>
+                    <TableCell align="right">Paid</TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(versionsQ.data?.items || []).map(revision => (
+                    <TableRow key={revision.id}>
+                      <TableCell sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{revision.revision_number}</TableCell>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                        {new Date(revision.created_at).toLocaleString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                        <Typography sx={{ color: '#6B7280', fontSize: 12 }}>{revision.created_by_name || '-'}</Typography>
+                      </TableCell>
+                      <TableCell sx={{ maxWidth: 280, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{revision.reason}</TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{money(revision.total_amount)}</TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{money(Number(revision.amount_paid) - Number(revision.refunded_amount))}</TableCell>
+                      <TableCell align="right">
+                        <Button size="small" startIcon={<VisibilityOutlinedIcon />} onClick={() => versionsItem && setVersionItem(versionBillingItem(versionsItem, revision))} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {!(versionsQ.data?.items || []).length && (
+                    <TableRow><TableCell colSpan={6} sx={{ color: '#6B7280' }}>No paid versions kept.</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setVersionsItem(null)} sx={{ fontWeight: 600 }}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* A paid version, from its kept copy: the standard layout, never the live invoice's document. */}
+      <InvoicePrintDialog
+        open={Boolean(versionItem)}
+        onClose={() => setVersionItem(null)}
+        invoice={printableItem(versionItem)}
+        lineItems={printableLineItems(versionItem)}
+        ledgerTransactions={printableLedgerTransactions(versionItem)}
+        paidQuotations={printablePaidQuotations(versionItem)}
+        moduleLabel={versionItem ? SOURCE_LABEL[versionItem.source] : 'Billing'}
+        primaryDocumentLabel="Invoice"
+        accent={versionItem ? SOURCE_COLOR[versionItem.source] : '#6550BD'}
+        quantityLabel={versionItem?.source === 'service' && versionItem.billingKind === 'service_invoice' ? 'Hours' : 'Qty'}
       />
 
       <InvoicePrintDialog

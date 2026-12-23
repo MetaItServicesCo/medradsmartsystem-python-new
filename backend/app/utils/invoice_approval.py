@@ -182,15 +182,47 @@ def _ensure_bulk_edit_allowed(invoice: Invoice, update_data: dict[str, Any]) -> 
         )
 
 
-def ensure_financial_edit_allowed(invoice: Invoice, update_data: dict[str, Any]) -> None:
-    _ensure_bulk_edit_allowed(invoice, update_data)
-    if has_financial_edits(invoice, update_data) and (
-        _money(invoice.amount_paid) > 0 or invoice.status == InvoiceStatus.PAID
-    ):
+def invoice_has_payment(invoice: Invoice) -> bool:
+    return _money(invoice.amount_paid) > 0 or invoice.status == InvoiceStatus.PAID
+
+
+def _ensure_paid_edit_allowed(invoice: Invoice, update_data: dict[str, Any], editor: User | None) -> None:
+    """An invoice with a payment changes only by an Admin or Super Admin, with a
+    reason, outside any bulk invoice, and not together with a payment."""
+    if editor is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Financial details cannot be changed after a payment has been recorded",
         )
+    if not is_invoice_approver(editor):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only an Admin or Super Admin can change an invoice that has a payment",
+        )
+    bulk = getattr(invoice, "bulk_invoice", None) if invoice.bulk_invoice_id else None
+    if bulk is not None and getattr(bulk.status, "value", bulk.status) != "cancelled":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Invoice {invoice.invoice_number} was billed in bulk invoice {bulk.bulk_number}, so its amounts cannot be changed",
+        )
+    if not str(update_data.get("edit_reason") or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Give the reason for changing an invoice that has a payment",
+        )
+    if update_data.get("amount_paid") is not None and _money(update_data["amount_paid"]) != _money(invoice.amount_paid):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Save the change to the invoice first, then record the payment",
+        )
+
+
+def ensure_financial_edit_allowed(invoice: Invoice, update_data: dict[str, Any], editor: User | None = None) -> None:
+    """`editor` is the person editing in Billing; without one (an invoice rebuilt
+    from its source) an invoice with a payment keeps its amounts."""
+    _ensure_bulk_edit_allowed(invoice, update_data)
+    if has_financial_edits(invoice, update_data) and invoice_has_payment(invoice):
+        _ensure_paid_edit_allowed(invoice, update_data, editor)
     # An invoice from before the exemption keeps its tax, or has it lowered.
     if _money(update_data.get("tax_amount")) > _money(invoice.tax_amount) and invoice_is_tax_exempt(invoice):
         raise HTTPException(

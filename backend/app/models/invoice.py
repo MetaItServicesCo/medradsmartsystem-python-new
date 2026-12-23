@@ -268,3 +268,32 @@ class PaymentProof(Base):
         foreign_keys=[quotation_payment_id],
         back_populates="payment_proofs",
     )
+
+
+class InvoiceRevision(Base):
+    """The invoice as it stood, paid, before an Admin changed it.
+
+    One row per edit of an invoice that had a payment. `snapshot` is the invoice
+    exactly as its screens showed it, so the paid version can be viewed and
+    printed again; the money columns are kept beside it for lists and audits.
+    """
+    __tablename__ = "invoice_revisions"
+    __table_args__ = (
+        UniqueConstraint("invoice_id", "revision_number", name="uq_invoice_revisions_invoice_number"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    invoice_id = Column(Integer, ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, index=True)
+    revision_number = Column(Integer, nullable=False)
+    reason = Column(Text, nullable=False)
+    status = Column(String(40), nullable=False)
+    total_amount = Column(Numeric(10, 2), nullable=False)
+    amount_paid = Column(Numeric(10, 2), nullable=False)
+    refunded_amount = Column(Numeric(10, 2), nullable=False)
+    card_fee_amount = Column(Numeric(10, 2), nullable=False)
+    snapshot = Column(JSON, nullable=False)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    invoice = relationship("Invoice")
+    created_by = relationship("User")

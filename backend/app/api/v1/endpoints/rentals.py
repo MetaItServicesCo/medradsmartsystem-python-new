@@ -45,6 +45,7 @@ from app.utils.invoice_editing import compose_invoice_edit_notes, editable_label
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.payment_receipts import deliver_payment_receipt, queue_rental_payment_receipt
 from app.utils.invoice_refunds import execute_square_invoice_refund, issue_invoice_refund, mark_refund_failed
+from app.utils.paid_invoice_edit import finish_paid_edit, start_paid_edit
 from app.utils.invoice_approval import (
     approval_response,
     ensure_financial_edit_allowed,
@@ -381,6 +382,8 @@ class RentalInvoiceUpdate(BaseModel):
     # Billing typed the tax in themselves: it is kept as typed. Otherwise a
     # change to the lines recalculates it, as the invoice was first calculated.
     tax_overridden: bool = False
+    # Why an invoice with a payment is being changed; required for that change.
+    edit_reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 class RentalInvoiceRefundCreate(BaseModel):
@@ -3442,7 +3445,8 @@ def update_rental_invoice(
     if not (internal_editor or facility_payer):
         raise HTTPException(status_code=403, detail="Not authorized to update this invoice")
 
-    ensure_financial_edit_allowed(invoice, update_data)
+    ensure_financial_edit_allowed(invoice, update_data, current_user)
+    paid_edit = start_paid_edit(db, invoice, update_data, current_user, lambda: _invoice_response(invoice))
     financial_edit = has_financial_edits(invoice, update_data)
     requested_paid = _money(update_data.get("amount_paid", invoice.amount_paid))
     validate_requested_payment_status(invoice, update_data, requested_paid)
@@ -3511,6 +3515,7 @@ def update_rental_invoice(
     elif _money(invoice.amount_paid) > 0 and invoice.status != InvoiceStatus.CANCELLED:
         invoice.status = InvoiceStatus.PARTIALLY_PAID
         
+    finish_paid_edit(db, invoice, paid_edit, current_user)
     if invoice.rental:
         if invoice.status == InvoiceStatus.PAID:
             _append_history(invoice.rental, "invoice_paid", current_user, {"invoice_id": invoice.id})

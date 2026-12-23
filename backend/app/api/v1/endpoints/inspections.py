@@ -27,6 +27,7 @@ from app.utils.modality_forms import form_for_new_asset, require_type
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.tax_exemption import is_tax_exempt
+from app.utils.paid_invoice_edit import finish_paid_edit, start_paid_edit
 from app.utils.invoice_approval import (
     BILLING_APPROVAL_APPROVED,
     approval_response,
@@ -249,6 +250,8 @@ class InspectionInvoiceUpdate(BaseModel):
     summary_rows: Optional[list[dict[str, Any]]] = None
     # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
     document_notes: Optional[str] = Field(default=None, max_length=5000)
+    # Why an invoice with a payment is being changed; required for that change.
+    edit_reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 class InspectionFormUpdate(BaseModel):
@@ -3918,7 +3921,8 @@ def update_inspection_invoice(
     if not (internal_editor or facility_payer):
         raise HTTPException(status_code=403, detail="Not authorized to update this invoice")
 
-    ensure_financial_edit_allowed(invoice, update_data)
+    ensure_financial_edit_allowed(invoice, update_data, current_user)
+    paid_edit = start_paid_edit(db, invoice, update_data, current_user, lambda: _invoice_response(invoice))
     financial_edit = has_financial_edits(invoice, update_data)
     requested_paid = _money(update_data.get("amount_paid", invoice.amount_paid))
     validate_requested_payment_status(invoice, update_data, requested_paid)
@@ -3948,7 +3952,7 @@ def update_inspection_invoice(
             "customer_name", "customer_email", "customer_phone", "customer_address",
             "subtotal", "tax_amount", "discount_amount", "total_amount",
             "amount_paid", "issue_date", "due_date", "payment_terms", "payment_method",
-            "status", "notes", "line_items", "labels", "summary_rows", "document_notes",
+            "status", "notes", "line_items", "labels", "summary_rows", "document_notes", "edit_reason",
         }
         disallowed_fields = set(update_data) - billing_only_fields
         if disallowed_fields:
@@ -4018,6 +4022,7 @@ def update_inspection_invoice(
         invoice.status = InvoiceStatus.PARTIALLY_PAID
     elif facility_payer:
         invoice.status = InvoiceStatus.PENDING
+    finish_paid_edit(db, invoice, paid_edit, current_user)
     invoice.updated_at = datetime.utcnow()
     record_payment_delta(db, invoice, previous_paid, invoice.amount_paid, current_user, invoice.payment_method, update_data.get("notes"))
     record_status_change(db, invoice, previous_status, current_user)

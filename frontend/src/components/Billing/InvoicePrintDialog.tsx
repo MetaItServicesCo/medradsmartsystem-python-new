@@ -217,6 +217,8 @@ export interface PrintableInvoiceEditPayload {
   summary_rows?: PrintableInvoiceSummaryRow[]
   /** The tax was typed in by hand, so it is kept rather than recalculated. */
   tax_overridden?: boolean
+  /** Why an invoice that has a payment is being changed. */
+  edit_reason?: string
 }
 
 interface InvoicePrintDialogProps {
@@ -648,6 +650,8 @@ const InvoicePrintDialog = ({
   const [documentType, setDocumentType] = useState<PrintDocumentType>(initialDocumentType)
   // Set once the tax is typed in by hand: from then on it is not recalculated.
   const [taxOverridden, setTaxOverridden] = useState(false)
+  // Why an invoice with a payment is changed: required to save it.
+  const [editReason, setEditReason] = useState('')
   const [editForm, setEditForm] = useState({
     customer_name: '',
     customer_email: '',
@@ -704,6 +708,7 @@ const InvoicePrintDialog = ({
     setEditLabels(mergeInvoiceLabels(invoice.labels))
     setEditSummaryRows((invoice.summary_rows || []).map(row => ({ ...row })))
     setTaxOverridden(false)
+    setEditReason('')
     setRowEditor(null)
     setSummaryEditor(null)
     setCustomSummaryEditor(null)
@@ -711,6 +716,12 @@ const InvoicePrintDialog = ({
   // rerenders create new line-item array references and must not overwrite active edits.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, invoice?.invoice_number, initialDocumentType])
+
+  // Paid already (less refunds); an edit of an invoice with a payment keeps the paid version.
+  const keptPaid = Math.max(0, Number(invoice?.amount_paid || 0) - Number(invoice?.refunded_amount || 0))
+  const hasPayment = isEditMode && Number(invoice?.amount_paid || 0) > 0
+  // Charged on top when the invoice was paid by card: part of its total, kept through an edit.
+  const cardFee = Number(invoice?.card_fee_amount || 0)
 
   const displayInvoice = useMemo<PrintableInvoice | null>(() => {
     if (!invoice || !isEditMode) return invoice
@@ -727,7 +738,7 @@ const InvoicePrintDialog = ({
       discount_amount: Number(editForm.discount_amount || 0),
       total_amount: totalAmount,
       amount_paid: amountPaid,
-      balance_due: Math.max(0, totalAmount - amountPaid),
+      balance_due: Math.max(0, totalAmount - (amountPaid - Number(invoice.refunded_amount || 0))),
       issue_date: editForm.issue_date || null,
       due_date: editForm.due_date || null,
       status: editForm.status || invoice.status,
@@ -798,6 +809,7 @@ const InvoicePrintDialog = ({
       labels: editLabels,
       summary_rows: editSummaryRows,
       tax_overridden: taxOverridden,
+      ...(hasPayment ? { edit_reason: editReason.trim() } : {}),
       line_items: editRows.map(row => ({
         ...row,
         quantity: Number(row.quantity || 0),
@@ -828,7 +840,7 @@ const InvoicePrintDialog = ({
         ...prev,
         subtotal: subtotal.toFixed(2),
         ...(recalculated !== null ? { tax_amount: recalculated.toFixed(2) } : {}),
-        total_amount: Math.max(0, subtotal + additional + tax - Number(prev.discount_amount || 0)).toFixed(2),
+        total_amount: (Math.max(0, subtotal + additional + tax - Number(prev.discount_amount || 0)) + cardFee).toFixed(2),
       }
     })
   }
@@ -902,6 +914,30 @@ const InvoicePrintDialog = ({
                 <Chip label={`Balance ${money(displayInvoice.balance_due)}`} sx={{ bgcolor: '#fff', fontWeight: 900 }} />
               </Box>
             </Box>
+
+            {hasPayment && (
+              <Box sx={{ display: 'grid', gap: 1.2, p: 2, borderRadius: '14px', border: '1px solid #FED7AA', bgcolor: '#FFF7ED' }}>
+                <Typography sx={{ fontWeight: 900, color: '#9A3412' }}>
+                  {money(keptPaid)} has been paid on this invoice
+                </Typography>
+                <Typography sx={{ color: '#7C2D12', fontSize: 13 }}>
+                  Saving keeps the paid version in its history. The payments stay as they are: a higher total leaves the rest to pay;
+                  a lower one leaves a refund due{cardFee > 0 ? ', with the card fee charged on that amount' : ''}, to give back with Record Refund.
+                  {Number(displayInvoice.total_amount || 0) < keptPaid
+                    ? ` At this total about ${money(keptPaid - Number(displayInvoice.total_amount || 0))} is due back${cardFee > 0 ? ', plus its card fee' : ''}.`
+                    : ''}
+                </Typography>
+                <TextField
+                  size="small"
+                  required
+                  label="Reason for the change"
+                  value={editReason}
+                  onChange={event => setEditReason(event.target.value)}
+                  inputProps={{ maxLength: 2000 }}
+                  sx={{ bgcolor: '#fff' }}
+                />
+              </Box>
+            )}
 
             <Card sx={{ borderRadius: '18px', border: '1px solid #E5E7EB', bgcolor: '#fff', overflow: 'hidden', boxShadow: '0 18px 45px rgba(15,23,42,0.08)' }}>
               {usesDocument && (documentHtml
@@ -1317,7 +1353,7 @@ const InvoicePrintDialog = ({
       <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose} sx={{ fontWeight: 900 }}>Close</Button>
         {isEditMode ? (
-          <Button disabled={saving} onClick={handleSave} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, bgcolor: accent, '&:hover': { bgcolor: accent } }}>
+          <Button disabled={saving || (hasPayment && !editReason.trim())} onClick={handleSave} variant="contained" sx={{ borderRadius: '12px', fontWeight: 900, bgcolor: accent, '&:hover': { bgcolor: accent } }}>
             {saving ? 'Saving...' : 'Save Invoice'}
           </Button>
         ) : isViewMode && !usesDocument ? null : (

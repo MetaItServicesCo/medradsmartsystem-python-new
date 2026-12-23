@@ -1330,3 +1330,126 @@ def reject_payment_proof(
     db.commit()
     db.refresh(proof)
     return payment_proof_response(proof, include_ocr_text=True)
+
+
+class InvoiceRefundCreate(BaseModel):
+    amount: Decimal
+    payment_method: Optional[str] = None
+    notes: Optional[str] = Field(default=None, max_length=2000)
+    idempotency_key: Optional[str] = None
+
+
+# Sales and rental invoices are refunded from their own modules, which also return stock or deposits.
+BILLING_REFUND_TYPES = (InvoiceType.SERVICE, InvoiceType.INSPECTION)
+
+
+@router.post("/invoices/{invoice_id}/refund")
+def refund_invoice(
+    invoice_id: int,
+    payload: InvoiceRefundCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    """Refund a service or inspection invoice: to the card through Square when it
+    was paid by card, otherwise recorded as a cash, cheque or other refund."""
+    from app.utils.invoice_ledger import refund_response
+    from app.utils.invoice_refunds import issue_invoice_refund, mark_refund_failed
+
+    if not is_invoice_approver(current_user):
+        raise HTTPException(status_code=403, detail="Only an Admin or Super Admin can issue a refund")
+    if not has_module_permission(current_user, "billing", "edit"):
+        raise HTTPException(status_code=403, detail="Billing edit permission is required")
+    if payload.amount <= 0:
+        raise HTTPException(status_code=400, detail="Refund amount must be greater than zero")
+    if payload.amount != payload.amount.quantize(Decimal("0.01")):
+        raise HTTPException(status_code=400, detail="Enter the refund in dollars and cents")
+
+    invoice = (
+        db.query(Invoice)
+        .filter(Invoice.id == invoice_id, Invoice.invoice_type.in_(BILLING_REFUND_TYPES))
+        .with_for_update(of=Invoice)
+        .first()
+    )
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Service or inspection invoice not found")
+    _require_invoice_facility_access(db, current_user, invoice)
+
+    operation, replay = get_or_create_operation(
+        db,
+        idempotency_key=payload.idempotency_key or f"billing-refund-{invoice.id}-{uuid4()}",
+        fingerprint=payment_fingerprint(
+            "invoice_refund",
+            invoice_id=invoice.id,
+            amount=payload.amount,
+            attributes={"payment_method": payload.payment_method or invoice.payment_method},
+        ),
+        operation_type="invoice_refund",
+        invoice_id=invoice.id,
+        amount=payload.amount,
+        provider="square" if invoice.payment_method == "square_card" else "manual",
+        created_by_id=current_user.id,
+    )
+    # Already done: answer as before. A refund that failed is tried again.
+    if replay and replay_or_raise(operation) is not None:
+        db.refresh(invoice)
+        return {"invoice_id": invoice.id, **refund_response(invoice)}
+
+    refundable = max(_money(invoice.amount_paid) - _money(invoice.refunded_amount), Decimal("0"))
+    if payload.amount > refundable:
+        raise HTTPException(status_code=400, detail=f"Refund cannot exceed the ${refundable:.2f} kept from payments")
+
+    try:
+        result = issue_invoice_refund(
+            db,
+            invoice,
+            payload.amount,
+            payment_method=payload.payment_method,
+            notes=payload.notes,
+            user=current_user,
+        )
+    except SquareRequestError as exc:
+        mark_refund_failed(operation, exc)
+        db.commit()
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+    log_activity(
+        db,
+        "invoices",
+        invoice.id,
+        "REFUND_INVOICE",
+        current_user,
+        {"amount": str(payload.amount), "refund_status": invoice.refund_status, "method": result["method"]},
+    )
+    mark_operation_succeeded(
+        operation,
+        provider_reference=result["square_refund_id"],
+        response_data={"invoice_id": invoice.id, "square_refund_id": result["square_refund_id"]},
+    )
+    db.commit()
+    db.refresh(invoice)
+    return {"invoice_id": invoice.id, "method": result["method"], **refund_response(invoice)}
+
+
+@router.get("/invoices/{invoice_id}/revisions")
+def list_invoice_revisions(
+    invoice_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Any:
+    """The paid versions of an invoice, kept each time it was changed after payment, newest first."""
+    from app.models.invoice import InvoiceRevision
+    from app.utils.paid_invoice_edit import revision_response
+
+    if is_facility_billing_user(current_user) or not has_module_permission(current_user, "billing", "view"):
+        raise HTTPException(status_code=403, detail="Not enough permissions to view invoice history")
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    _require_invoice_facility_access(db, current_user, invoice)
+    revisions = (
+        db.query(InvoiceRevision)
+        .options(joinedload(InvoiceRevision.created_by))
+        .filter(InvoiceRevision.invoice_id == invoice.id)
+        .order_by(InvoiceRevision.revision_number.desc())
+        .all()
+    )
+    return {"items": [revision_response(revision) for revision in revisions]}

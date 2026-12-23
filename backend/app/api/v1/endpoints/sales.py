@@ -34,6 +34,7 @@ from app.utils.invoice_editing import compose_invoice_edit_notes, editable_label
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
 from app.utils.invoice_refunds import issue_invoice_refund, mark_refund_failed
 from app.utils.square_payments import SquareRequestError
+from app.utils.paid_invoice_edit import finish_paid_edit, start_paid_edit
 from app.utils.invoice_approval import (
     approval_response,
     ensure_financial_edit_allowed,
@@ -202,6 +203,8 @@ class SalesInvoiceUpdate(BaseModel):
     summary_rows: Optional[list[dict[str, Any]]] = None
     # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
     document_notes: Optional[str] = Field(default=None, max_length=5000)
+    # Why an invoice with a payment is being changed; required for that change.
+    edit_reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 class SalesInvoiceCreate(BaseModel):
@@ -2962,7 +2965,8 @@ def update_sales_invoice(
     if not (internal_editor or facility_payer):
         raise HTTPException(status_code=403, detail="Not authorized to update this invoice")
 
-    ensure_financial_edit_allowed(invoice, update_data)
+    ensure_financial_edit_allowed(invoice, update_data, current_user)
+    paid_edit = start_paid_edit(db, invoice, update_data, current_user, lambda: _invoice_response(invoice))
     financial_edit = has_financial_edits(invoice, update_data)
     requested_paid = _money(update_data.get("amount_paid", invoice.amount_paid))
     validate_requested_payment_status(invoice, update_data, requested_paid)
@@ -3013,6 +3017,7 @@ def update_sales_invoice(
         invoice.status = InvoiceStatus.PAID
     elif _money(invoice.amount_paid) > 0 and invoice.status != InvoiceStatus.CANCELLED:
         invoice.status = InvoiceStatus.PARTIALLY_PAID
+    finish_paid_edit(db, invoice, paid_edit, current_user)
     if invoice.sales_quotation:
         invoice.sales_quotation.paid_status = "paid" if invoice.status == InvoiceStatus.PAID else "unpaid"
         invoice.sales_quotation.payment_method = invoice.payment_method

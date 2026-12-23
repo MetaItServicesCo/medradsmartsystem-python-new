@@ -172,3 +172,39 @@ export const fetchInvoicePaymentEvidence = async (invoiceId: number): Promise<In
   const response = await apiClient.get(`/billing/invoices/${invoiceId}/payment-evidence`)
   return response.data
 }
+
+/** Refund a service or inspection invoice: to the card through Square when it was paid by card, otherwise recorded. */
+export const refundBillingInvoice = async (
+  invoiceId: number,
+  data: { amount: number; payment_method?: string; notes?: string },
+) => {
+  const fingerprint = `invoice-refund:${invoiceId}:${Number(data.amount).toFixed(2)}:${data.payment_method || ''}`
+  const response = await apiClient.post(`/billing/invoices/${invoiceId}/refund`, {
+    ...data,
+    idempotency_key: paymentRequestKey(fingerprint),
+  })
+  completePaymentRequest(fingerprint)
+  return response.data
+}
+
+/** One paid version of an invoice, kept when it was changed after payment. */
+export interface InvoiceRevision {
+  id: number
+  invoice_id: number
+  revision_number: number
+  reason: string
+  status: string
+  total_amount: string
+  amount_paid: string
+  refunded_amount: string
+  card_fee_amount: string
+  created_by_name?: string | null
+  created_at: string
+  /** The invoice as its screens showed it then. */
+  snapshot: Record<string, any>
+}
+
+export const fetchInvoiceRevisions = async (invoiceId: number): Promise<{ items: InvoiceRevision[] }> => {
+  const response = await apiClient.get(`/billing/invoices/${invoiceId}/revisions`)
+  return response.data
+}

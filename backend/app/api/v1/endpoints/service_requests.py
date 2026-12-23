@@ -63,6 +63,7 @@ from app.utils.service_tax import (
 )
 from app.utils.invoice_editing import compose_invoice_edit_notes, editable_labels, editable_line_items, editable_summary_rows, invoice_document_notes, parse_invoice_edit_metadata, strip_invoice_edit_metadata
 from app.utils.invoice_ledger import add_invoice_transaction, record_invoice_created, record_invoice_edit, record_payment_delta, record_status_change, refund_response, transaction_response
+from app.utils.paid_invoice_edit import finish_paid_edit, start_paid_edit
 from app.utils.invoice_approval import (
     approval_response,
     approve_invoice_for_billing,
@@ -203,6 +204,8 @@ class ServiceInvoiceUpdate(BaseModel):
     summary_rows: Optional[list[dict[str, Any]]] = None
     # The Notes box on the customer's copy and link; null on a sales invoice shows its quotation's.
     document_notes: Optional[str] = Field(default=None, max_length=5000)
+    # Why an invoice with a payment is being changed; required for that change.
+    edit_reason: Optional[str] = Field(default=None, max_length=2000)
 
 
 def _money(value: Any) -> Decimal:
@@ -1359,7 +1362,8 @@ def update_service_invoice(
     edit_before_line_items = editable_line_items(invoice.notes)
     edit_before_summary_rows = editable_summary_rows(invoice.notes)
     update_data = payload.model_dump(exclude_unset=True)
-    ensure_financial_edit_allowed(invoice, update_data)
+    ensure_financial_edit_allowed(invoice, update_data, current_user)
+    paid_edit = start_paid_edit(db, invoice, update_data, current_user, lambda: _service_invoice_response(invoice))
     financial_edit = has_financial_edits(invoice, update_data)
 
     requested_paid = _money(update_data.get("amount_paid", invoice.amount_paid))
@@ -1425,6 +1429,7 @@ def update_service_invoice(
         invoice.status = InvoiceStatus.PARTIALLY_PAID
     elif not _is_internal_service_user(current_user):
         invoice.status = InvoiceStatus.PENDING
+    finish_paid_edit(db, invoice, paid_edit, current_user)
     invoice.updated_at = datetime.utcnow()
 
     if invoice.service_request:
